@@ -397,6 +397,13 @@ dialog:has(#acct .acctTabs){height:min(560px,92vh);height:min(560px,92dvh)}
 #detail .st-row b{flex:1;font-weight:600}#detail .st-row small{color:var(--dim);font-size:12px}#detail .st-row i{font-style:normal;color:var(--dim)}
 #detail .up-hero{position:relative;height:176px;border-radius:22px;overflow:hidden;background:linear-gradient(120deg,#cfe0ff,#e9f0ff 55%,#d9f7ee)}
 #detail .up-hero svg{position:absolute;inset:0;width:100%;height:100%}
+.up-planet{animation:up-float 4.5s ease-in-out infinite}
+.up-ring{animation:up-ring 4.5s ease-in-out infinite}
+.up-spark{stroke-dasharray:7 193;opacity:.85;animation:up-spark 3.2s linear infinite}
+@keyframes up-float{50%{transform:translateY(-6px)}}
+@keyframes up-ring{50%{opacity:.75}}
+@keyframes up-spark{from{stroke-dashoffset:7}to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.up-planet,.up-ring{animation:none}.up-spark{display:none}}
 dialog>.row:first-child+#detail{margin-top:9px}
 dialog>.row:first-child h2{margin-right:auto}
 dialog .row #toNotes.icon{flex:none;width:auto;height:38px;margin:0 8px 0 0;padding:0 14px;color:var(--act);font-size:13px;font-weight:700;white-space:nowrap}
@@ -922,7 +929,7 @@ function paintScore(){
  view.querySelector('.scoreAlert').textContent=risk?'활성 알림 '+report.active.length+'건 · 가장 높은 경고를 우선 표시합니다.':'';
 }
 $('#scoreBtn').onclick=()=>{
- openBox('NAS 건강 점수','<div id="scoreView"><div class="scoreSummary"><strong></strong><h3></h3><small></small></div><div class="scoreAlert"></div><div class="scoreRows"></div><p>항목별 가장 높은 경고를 기준으로 주의는 배점의 절반, 위험은 0점으로 계산합니다. 반영된 배점 합계를 100점으로 환산합니다.</p><p>확인할 수 없는 항목은 제외합니다. Docker와 수집 경고는 상태에만 반영합니다.</p></div>');noteBack();
+ openBox('NAS 건강 점수','<div id="scoreView"><div class="scoreSummary"><strong></strong><h3></h3><small></small></div><div class="scoreAlert"></div><div class="scoreRows"></div><p>항목별 가장 높은 경고를 기준으로 주의는 배점의 절반, 위험은 0점으로 계산합니다. 반영된 배점 합계를 100점으로 환산합니다.</p><p>확인할 수 없는 항목은 제외합니다. Docker와 수집 경고는 상태에만 반영합니다.</p></div>');
  paintScore();detail.scrollTop=0
 };
 
@@ -2102,11 +2109,12 @@ function clockSetting(){
 }
 
 // Update screen: one place for "up to date", "ready to install" and "scheduled".
-const UPDATE_ART='<svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="upP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0d6"/><stop offset=".5" stop-color="#8fb4ff"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient><linearGradient id="upR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14b89a" stop-opacity="0"/><stop offset=".55" stop-color="#14b89a"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient></defs><ellipse cx="200" cy="96" rx="170" ry="38" fill="none" stroke="url(#upR)" stroke-width="5" stroke-linecap="round" transform="rotate(-13 200 96)" opacity=".45"/><circle cx="200" cy="88" r="58" fill="url(#upP)"/><path d="M36 134C80 162 250 138 372 58" fill="none" stroke="url(#upR)" stroke-width="7" stroke-linecap="round"/><circle cx="372" cy="58" r="8" fill="#1f5fd8"/></svg>';
+const UPDATE_ART='<svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="upP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0d6"/><stop offset=".5" stop-color="#8fb4ff"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient><linearGradient id="upR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14b89a" stop-opacity="0"/><stop offset=".55" stop-color="#14b89a"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient></defs><ellipse class="up-ring" cx="200" cy="96" rx="170" ry="38" fill="none" stroke="url(#upR)" stroke-width="5" stroke-linecap="round" transform="rotate(-13 200 96)" opacity=".45"/><circle class="up-planet" cx="200" cy="88" r="58" fill="url(#upP)"/><path d="M36 134C80 162 250 138 372 58" fill="none" stroke="url(#upR)" stroke-width="7" stroke-linecap="round"/><path class="up-spark" d="M36 134C80 162 250 138 372 58" pathLength="100" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle class="up-moon" r="8" fill="#1f5fd8"><animateMotion dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .35 1" path="M36 134C80 162 250 138 372 58"/></circle></svg>';
 function openUpdate(){
  openBox('소프트웨어 업데이트','');
  const info=appInfo,available=!!info?.available;
- make('div','up-hero',null,detail).innerHTML=UPDATE_ART;
+ const hero=make('div','up-hero',null,detail);hero.innerHTML=UPDATE_ART;
+ if(entryReduced.matches){const moon=hero.querySelector('.up-moon');moon.replaceChildren();moon.setAttribute('cx',372);moon.setAttribute('cy',58)}
  make('span','up-name','Orbit Hub '+shortVer(available?info.latest:info?.current||'{{version}}'),detail);
  const scheduled=available&&info.scheduled?new Date(info.scheduled*1000).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
  make('span','up-state',!available?'최신 버전입니다':scheduled?'설치가 예약됐습니다':'업데이트 설치 준비 완료',detail);
