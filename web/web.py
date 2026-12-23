@@ -881,8 +881,9 @@ class Web(Accounts,BaseHTTPRequestHandler):
             audit('제어',profile['name'],detail)
             tmp.write_text(json.dumps(dict(order,at=time.time())))
             tmp.replace(CONTROL/'in'/(key+'.json'))
-            if command not in ('logs','check') and order.get('op')!='plan' and push_service:
-                label=dict(start='컨테이너 시작',stop='컨테이너 중지',restart='컨테이너 재시작',task='작업 실행',up='프로젝트 추가',delete='프로젝트 삭제',update='업데이트',schedule='업데이트 예약',unschedule='업데이트 예약 취소')[order.get('op',command)]
+            if command not in ('logs','check','images') and order.get('op')!='plan' and push_service:
+                label=dict(start='컨테이너 시작',stop='컨테이너 중지',restart='컨테이너 재시작',task='작업 실행',up='프로젝트 추가',delete='프로젝트 삭제',update='업데이트',schedule='업데이트 예약',unschedule='업데이트 예약 취소',
+                    rollback='이전 버전으로 되돌리기',**{'auto-on':'자동 업데이트 켜기','auto-off':'자동 업데이트 끄기'}).get(order.get('op',command),command)
                 push_service.notify(dict(title=label+' 요청',body=push.clip(name+' · '+profile['name'],200),tag='control-'+key))
             return self.response(id=key)
         except (ValueError,TypeError,AttributeError,RecursionError):return self.reply(400)

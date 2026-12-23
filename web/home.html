@@ -1678,7 +1678,7 @@ const controlButton=$('#control');
 async function controlCall(action,extra={}){
  const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(15000)});
  if(r.status===401){expired();throw Error('다시 로그인하세요.')}
- if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'처리할 수 없습니다. 잠시 후 다시 시도하세요.');
+ if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'처리할 수 없습니다. 잠시 후 다시 시도하세요. (오류 '+r.status+')');
  return r.json()
 }
 if(admin)controlCall('state').then(()=>{controlButton.hidden=false}).catch(()=>{});
