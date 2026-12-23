@@ -329,6 +329,12 @@ dialog>#detail::-webkit-scrollbar-track,.orbitList::-webkit-scrollbar-track{marg
 #sky span:has(+ #land){display:block}#sky #land{display:inline-flex;vertical-align:middle}@media(max-width:700px){#sky #appUpdate .appName{display:none}#sky #appUpdate{margin-left:6px}}#sky #appUpdate{margin:14px 0 0 8px;vertical-align:middle}
 #appUpdate[hidden],#dsmUpdate[hidden]{display:none}
 body .metrics[data-volumes="1"] .metric:nth-child(4){display:none}@media(min-width:701px){body .metrics[data-volumes="1"]{grid-template-columns:repeat(3,1fr)}}
+dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;border-radius:26px}
+.ask-mark svg{width:46px;height:46px;stroke:var(--act)}
+.ask h2{margin:12px 0 6px;font-size:18px}.ask p{margin:0;color:var(--dim);line-height:1.6;word-break:keep-all}
+.ask-actions{display:flex;gap:10px;margin-top:20px}
+.ask-actions button{flex:1;margin:0;padding:14px 8px;border:0;border-radius:30px;font-size:15px;font-weight:800;background:var(--track);color:var(--ink)}
+.ask-actions button.main{background:var(--act);color:var(--card)}.ask.danger .ask-actions button.main{background:#d9480f;color:#fff}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:44px;height:44px;flex:none;stroke:var(--act)}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}
@@ -1604,12 +1610,12 @@ async function controlWork(label,command,target,seconds){
  try{controlShow(await controlSend(command,target,seconds))}catch(err){msg.textContent=err.message}
  return controlPaint()
 }
-function controlRun(action,label,name,target){
- if(action!=='logs'&&!confirm(name+(action==='task'?' 작업을 ':' 컨테이너를 ')+label+'할까요?'))return;
+async function controlRun(action,label,name,target){
+ if(action!=='logs'&&!await ask(label+'할까요?',name+(action==='task'?' 작업을 ':' 컨테이너를 ')+label+'합니다.',label,action==='stop'))return;
  return controlWork(name+' '+label,action,target)
 }
-function projectUp(name){
- if(confirm(name+' 프로젝트를 추가할까요?'))return controlWork(name+' 추가 (몇 분 걸릴 수 있음)','project',{project:name,op:'up'},900)
+async function projectUp(name){
+ if(await ask('프로젝트를 추가할까요?',name+' 프로젝트를 추가합니다.','추가'))return controlWork(name+' 추가 (몇 분 걸릴 수 있음)','project',{project:name,op:'up'},900)
 }
 async function projectAsk(name){
  const list=$('#ctlList'),msg=$('#ctlMsg');
@@ -1689,9 +1695,22 @@ function offerUpdate(){
  }catch{return}
  openUpdate()
 }
+// The dashboard's own "are you sure?" window, in place of the browser's.
+function ask(title,text,yes,danger){
+ return new Promise(done=>{
+  const box=document.createElement('dialog');box.className='ask'+(danger?' danger':'');box.setAttribute('aria-labelledby','askTitle');box.setAttribute('aria-describedby','askText');
+  const add=(tag,cls,value,parent)=>{const el=document.createElement(tag);el.className=cls;el.textContent=value;parent.append(el);return el};
+  const mark=$('.brand svg')?.cloneNode(true);if(mark){mark.removeAttribute('id');add('div','ask-mark','',box).append(mark)}
+  add('h2','',title,box).id='askTitle';add('p','',text,box).id='askText';
+  const row=add('div','ask-actions','',box),no=add('button','','취소',row),ok=add('button','main',yes,row);
+  no.type=ok.type='button';no.onclick=()=>box.close();ok.onclick=()=>box.close('yes');
+  box.onclose=()=>{box.remove();done(box.returnValue==='yes')};
+  document.body.append(box);box.showModal();no.focus()
+ })
+}
 async function appUpdate(button,message){
  const other=$('#schedule')||$('#unschedule');
- if(!confirm('Orbit Hub를 업데이트할까요? 1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다.'))return;
+ if(!await ask('Orbit Hub를 업데이트할까요?','1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다. NAS는 재부팅되지 않습니다.','지금 설치'))return;
  button.disabled=true;if(other)other.disabled=true;message.textContent='업데이트를 요청하는 중…';
  try{
   const {id}=await controlCall('run',{command:'update'});
@@ -1957,7 +1976,7 @@ async function checkUpdate(button,message){
  button.disabled=false
 }
 async function scheduleUpdate(button,message,command){
- if(command==='schedule'&&!confirm('오늘 밤(새벽 3시)에 자동으로 설치할까요?'))return;
+ if(command==='schedule'&&!await ask('설치를 예약할까요?','오늘 밤(새벽 3시)에 자동으로 설치합니다. 예약은 언제든 취소할 수 있습니다.','예약'))return;
  button.disabled=true;message.textContent='요청하는 중…';
  try{
   const r=await askNas(command,message);
@@ -2011,7 +2030,7 @@ async function accounts(tab='users',note=''){
   if(!owner){l.disabled=true;d.disabled=modes.dsm;box.querySelector('button').disabled=modes.dsm;box.querySelector('p').textContent='DSM 최고 관리자가 설정합니다. 자체 관리자는 DSM 로그인을 다시 켤 수 있습니다.'}
   box.querySelector('form').onsubmit=async e=>{
    e.preventDefault();
-   if((!d.checked&&modes.dsm||!l.checked&&modes.local)&&!confirm('해당 로그인 방식의 모든 세션을 종료할까요?'))return;
+   if((!d.checked&&modes.dsm||!l.checked&&modes.local)&&!await ask('로그인 방식을 끌까요?','해당 로그인 방식의 모든 세션이 종료됩니다.','끄기',true))return;
    try{const v=await accountPost('accounts/modes',{dsm:d.checked,local:l.checked});if(v.reload)location.replace('/login');else accounts('modes','저장했습니다.')}catch(err){accountError(err.message)}
   }
  }else{
