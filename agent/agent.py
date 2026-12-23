@@ -181,9 +181,19 @@ def projects(items=None):
 
 
 def project_rows(items=None):
-    return [dict(name=p['name'], allowed=p['allowed'], present=bool(p['files']), containers=len(p['items']),
-                 running=sum(i['State']['Status'] == 'running' for i in p['items']))
-            for p in sorted(projects(items).values(), key=lambda p: p['name'])]
+    data = load_images()
+    rows = []
+    for p in sorted(projects(items).values(), key=lambda p: p['name']):
+        row = dict(name=p['name'], allowed=p['allowed'], present=bool(p['files']), containers=len(p['items']),
+                   running=sum(i['State']['Status'] == 'running' for i in p['items']))
+        found = data['projects'].get(p['name'])
+        if found and p['items']:
+            row.update(images=found['state'], new=[n['ref'] for n in found['new']],
+                       signature=' '.join(n['digest'][-12:] for n in found['new']))
+        if p['name'] in data['backups']:
+            row['backup'] = data['backups'][p['name']]['at']
+        rows.append(row)
+    return rows
 
 
 def compose(p, *args, timeout=600):
@@ -290,6 +300,273 @@ def delete_project(name, options):
     return dict(ok=not failed, message=message)
 
 
+# --- image updates ---------------------------------------------------------
+# A check only asks the registry which image a tag points to; nothing is downloaded.
+IMAGES_EVERY, BACKUP_KEEP = 24 * 3600, 7 * 86400
+SETTLE, HEALTH_LIMIT = 30, 180
+ACCEPT = ', '.join(('application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json',
+                    'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'))
+FIXED_TAG = re.compile(r'v?\d+\.\d+\.\d+|RELEASE\..+')
+images_lock = threading.Lock()
+
+
+def split_ref(ref):
+    """(registry, repository, tag) of an image as written in a compose file, or None if it cannot move."""
+    if not ref or '@' in ref or ref.startswith('sha256:'):
+        return None
+    name, tag = ref, 'latest'
+    if ':' in ref.rsplit('/', 1)[-1]:
+        name, tag = ref.rsplit(':', 1)
+    first, _, rest = name.partition('/')
+    if rest and ('.' in first or ':' in first or first == 'localhost'):
+        host, repo = first, rest
+    else:
+        host, repo = 'docker.io', name
+    if host in ('docker.io', 'index.docker.io', 'registry-1.docker.io'):
+        host, repo = 'registry-1.docker.io', repo if '/' in repo else 'library/' + repo
+    if not re.fullmatch(r'[A-Za-z0-9.-]+(:\d+)?', host) or not re.fullmatch(r'[a-z0-9._/-]+', repo) \
+            or not re.fullmatch(r'[A-Za-z0-9._-]{1,128}', tag):
+        return None
+    return host, repo, tag
+
+
+def remote_digest(host, repo, tag):
+    import urllib.error, urllib.parse, urllib.request
+    url = 'https://%s/v2/%s/manifests/%s' % (host, repo, tag)
+
+    def head(token):
+        headers = {'Accept': ACCEPT}
+        if token:
+            headers['Authorization'] = 'Bearer ' + token
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers, method='HEAD'), timeout=10) as reply:
+            return reply.headers.get('Docker-Content-Digest')
+
+    try:
+        return head(None)
+    except urllib.error.HTTPError as err:
+        auth = err.headers.get('WWW-Authenticate', '')
+        if err.code != 401 or not auth.startswith('Bearer '):
+            raise
+    fields = dict(re.findall(r'(\w+)="([^"]*)"', auth))
+    if not fields.get('realm', '').startswith('https://'):
+        raise ValueError('no token server')
+    query = urllib.parse.urlencode({'service': fields.get('service', ''), 'scope': 'repository:%s:pull' % repo})
+    with urllib.request.urlopen(fields['realm'] + '?' + query, timeout=10) as reply:
+        answer = json.loads(reply.read(65536))
+    return head(answer.get('token') or answer.get('access_token'))
+
+
+def local_digests(image):
+    code, out = docker('image', 'inspect', '-f', '{{json .RepoDigests}}', image)
+    return set() if code else {d.rsplit('@', 1)[-1] for d in json.loads(out.decode() or 'null') or []}
+
+
+def load_images():
+    try:
+        data = json.loads((HOME / 'images.json').read_text(encoding='utf-8'))
+        if not isinstance(data, dict):
+            raise ValueError
+    except (OSError, ValueError):
+        data = {}
+    data.setdefault('projects', {})
+    data.setdefault('backups', {})
+    return data
+
+
+def save_images(data):
+    tmp = HOME / 'images.tmp'
+    tmp.write_text(json.dumps(data), encoding='utf-8')
+    tmp.replace(HOME / 'images.json')
+
+
+def project_images(p):
+    """One entry per image a running service of the project uses."""
+    found = {}
+    for item in p['items']:
+        service = label(item, 'service')
+        if service and item['State']['Status'] == 'running':
+            entry = found.setdefault(item['Config'].get('Image') or '', dict(id=item['Image'], services=set()))
+            entry['services'].add(service)
+    return found
+
+
+def check_images():
+    with images_lock:
+        answers, rows = {}, {}
+        for name, p in projects().items():
+            # The dashboard updates itself, signed; it is never offered here.
+            if any(label(i, 'project') == name and (i['Config'].get('Labels') or {}).get('orbit.agent') for i in p['items']) \
+                    or 'orbit-hub' in Path(p['dir']).parts or any(overlaps(src, os.path.realpath(str(CONTROL)))
+                                                                for i in p['items'] for src in sources(i)):
+                continue
+            new, fixed, local, failed, total = [], 0, 0, 0, 0
+            for ref, entry in sorted(project_images(p).items()):
+                total += 1
+                parts, have = split_ref(ref), local_digests(entry['id'])
+                if not parts:
+                    fixed += 1
+                    continue
+                if not have:
+                    local += 1  # built on this NAS
+                    continue
+                try:
+                    if ref not in answers:
+                        answers[ref] = remote_digest(*parts)
+                    digest = answers[ref]
+                    if not digest:
+                        raise ValueError('no digest')
+                except (OSError, ValueError, KeyError, AttributeError):
+                    failed += 1
+                    continue
+                if digest not in have:
+                    new.append(dict(ref=ref, digest=digest))
+                elif FIXED_TAG.match(parts[2]):
+                    fixed += 1
+            if not total:
+                continue
+            state = ('available' if new else 'unknown' if failed else 'local' if local == total
+                     else 'fixed' if fixed + local == total else 'current')
+            rows[name] = dict(state=state, new=new)
+        data = load_images()
+        data.update(at=int(time.time()), projects=rows)
+        save_images(data)
+    return rows
+
+
+def forget_backup(data, name):
+    for tag in (data['backups'].pop(name, None) or {}).get('tags', {}).values():
+        docker('rmi', tag)  # only the extra name; an image still in use stays
+
+
+def run_images(wait=False):
+    """Daily, on the side: a slow registry must not hold up the dashboard."""
+    data = load_images()
+    old = [n for n, b in data['backups'].items() if time.time() - b.get('at', 0) > BACKUP_KEEP]
+    if old and not images_lock.locked():
+        for name in old:
+            forget_backup(data, name)
+        save_images(data)
+    if time.time() - data.get('at', 0) < IMAGES_EVERY or images_lock.locked():
+        return None
+
+    def work():
+        try:
+            check_images()
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as err:
+            print('image check:', type(err).__name__, err, flush=True)
+            data = load_images()
+            data['at'] = int(time.time()) - IMAGES_EVERY + 3600  # try again in an hour
+            save_images(data)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    if wait:
+        thread.join()
+    return thread
+
+
+def healthy(name, services):
+    """True once every service stays up (and passes its health check) for SETTLE seconds."""
+    end, since, restarts = time.time() + HEALTH_LIMIT, None, None
+    while True:
+        items = [i for i in inspect_all() if label(i, 'project') == name and label(i, 'service') in services]
+        good = bool(items) and {label(i, 'service') for i in items} == set(services) and all(
+            i['State']['Status'] == 'running' and (i['State'].get('Health') or {}).get('Status', 'healthy') == 'healthy'
+            for i in items)
+        counts = sorted((i['Name'], i.get('RestartCount', 0)) for i in items)
+        if not good or (since is not None and counts != restarts):
+            since = None
+        elif since is None:
+            since, restarts = time.time(), counts
+        if since is not None and time.time() - since >= SETTLE:
+            return True
+        if time.time() >= end:
+            return False
+        time.sleep(min(3, SETTLE or 0.01))
+
+
+def sharing(name, services):
+    """The services plus those that borrow their network: left alone, they would lose their connection."""
+    items = [i for i in inspect_all() if label(i, 'project') == name]
+    wanted = set(services)
+    while True:
+        lent = {'container:' + i['Id'] for i in items if label(i, 'service') in wanted and i.get('Id')}
+        more = {label(i, 'service') for i in items if (i.get('HostConfig') or {}).get('NetworkMode') in lent} - wanted
+        if not more - {None}:
+            return sorted(wanted)
+        wanted |= more - {None}
+
+
+def recreate(p, services):
+    return compose(p, 'up', '-d', '--no-deps', '--force-recreate', '--pull', 'never', *services, timeout=600)
+
+
+def put_back(p, backup):
+    """Points the image names at the kept images again and recreates the services from them."""
+    for ref, image in backup['refs'].items():
+        if docker('tag', image, ref)[0]:
+            return False
+    return not recreate(p, backup['services'])[0] and healthy(p['name'], backup['services'])
+
+
+def update_project(p):
+    name = p['name']
+    with images_lock:
+        data = load_images()
+        wanted = {n['ref'] for n in (data['projects'].get(name) or {}).get('new', [])}
+        used = {ref: e for ref, e in project_images(p).items() if ref in wanted}
+        if not used:
+            return dict(ok=False, message=name + ' 업데이트할 이미지가 없습니다. 다시 확인해 주세요.')
+        services = sorted({s for e in used.values() for s in e['services']})
+        forget_backup(data, name)
+        tags = {}
+        for number, ref in enumerate(sorted(used)):
+            tags[ref] = 'orbit-backup/%s:%d' % (name, number)
+            if docker('tag', used[ref]['id'], tags[ref])[0]:
+                return dict(ok=False, message=name + ' 지금 이미지를 보관하지 못해 업데이트하지 않았습니다.')
+        # Read now: once a container is replaced, nothing shows any more who borrowed its network.
+        restart = sharing(name, services)
+        backup = dict(at=int(time.time()), refs={r: e['id'] for r, e in used.items()}, tags=tags, services=restart)
+        # Recorded before anything changes, so that the way back survives a restart.
+        data['backups'][name] = backup
+        save_images(data)
+        code, out = compose(p, 'pull', *services, timeout=900)
+        if code:
+            forget_backup(data, name)
+            save_images(data)
+            return dict(ok=False, message=name + ' 새 이미지를 받지 못했습니다. 바뀐 것은 없습니다.',
+                        log=out[-4000:].decode('utf-8', 'replace'))
+        code, out = recreate(p, restart)
+        if not code and healthy(name, restart):
+            data['projects'][name] = dict(state='current', new=[])
+            save_images(data)
+            return dict(ok=True, message=name + ' 업데이트 완료. 7일 동안 이전 버전으로 되돌릴 수 있습니다.')
+        log = out if code else b''
+        for service in services:
+            log += compose(p, 'logs', '--tail', '30', service, timeout=45)[1]
+        restored = put_back(p, backup)
+        return dict(ok=False, message=name + (' 새 버전이 정상 실행되지 않아 이전 버전으로 되돌렸습니다.' if restored
+                                             else ' 업데이트와 복구에 모두 실패했습니다. Container Manager에서 확인하세요.'),
+                    log=log[-4000:].decode('utf-8', 'replace'))
+
+
+def rollback_project(p):
+    name = p['name']
+    with images_lock:
+        data = load_images()
+        backup = data['backups'].get(name)
+        if not backup:
+            return dict(ok=False, message=name + ' 되돌릴 이전 버전이 없습니다.')
+        if not put_back(p, backup):
+            return dict(ok=False, message=name + ' 이전 버전으로 되돌리지 못했습니다. Container Manager에서 확인하세요.')
+        data['backups'].pop(name)
+        data['at'] = 0  # look again: the newer image is once more an update
+        for tag in backup['tags'].values():
+            docker('rmi', tag)
+        save_images(data)
+    return dict(ok=True, message=name + ' 이전 버전으로 되돌렸습니다.')
+
+
 def update_status():
     import updater
     return updater.status(HOME)
@@ -344,7 +621,7 @@ def run_scheduled():
 
 def project_action(request):
     name, op = request.get('project'), request.get('op')
-    if not isinstance(name, str) or not PROJECT_NAME.fullmatch(name) or op not in ('plan', 'up', 'delete'):
+    if not isinstance(name, str) or not PROJECT_NAME.fullmatch(name) or op not in ('plan', 'up', 'delete', 'update', 'rollback'):
         return dict(ok=False, message='알 수 없는 요청입니다.')
     try:
         if op == 'plan':
@@ -357,6 +634,15 @@ def project_action(request):
             print(time.strftime('%F %T'), 'up', name, 'ok' if not code else 'failed', flush=True)
             return dict(ok=not code, message=name + (' 추가 완료' if not code else ' 추가 실패'),
                         log=None if not code else out[-4000:].decode('utf-8', 'replace'))
+        if op in ('update', 'rollback'):
+            p = projects().get(name)
+            if not p or not p['allowed'] or not p['files']:
+                raise PermissionError(name)
+            if request.get('confirm') != name:
+                return dict(ok=False, message='확인 값이 맞지 않아 실행하지 않았습니다.')
+            result = update_project(p) if op == 'update' else rollback_project(p)
+            print(time.strftime('%F %T'), op, name, 'ok' if result['ok'] else 'failed', flush=True)
+            return result
         options = request.get('options')
         keys = ('volumes', 'data', 'images', 'files')
         if request.get('confirm') != name or not isinstance(options, dict) or any(type(options.get(k)) != bool for k in keys):
@@ -670,6 +956,12 @@ def perform(request):
         return run_task(number)
     if action == 'check':
         return check_action()
+    if action == 'images':
+        if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
+            return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
+        found = check_images()
+        count = sum(r['state'] == 'available' for r in found.values())
+        return dict(ok=True, message='새 이미지가 있는 프로젝트 %d개' % count if count else '모두 최신입니다.')
     if action in ('schedule', 'unschedule', 'auto-on', 'auto-off'):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -815,6 +1107,8 @@ def main(duration=57, service=False):
             if handle_requests():
                 refresh = 0
             run_scheduled()
+            if service:
+                run_images()
             if time.time() >= refresh:
                 publish_state()
                 refresh = time.time() + 6

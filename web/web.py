@@ -81,6 +81,16 @@ def app_version():
         except (OSError,ValueError,KeyError,TypeError):v=''
     return v if re.fullmatch(r'\d+\.\d+\.\d+',v) else '—'
 
+def announce_images():
+    """One alert for each new set of images, only for projects that can be updated from here."""
+    try:
+        stacks=json.loads((CONTROL/'out'/'state.json').read_bytes())['projects']
+        rows=sorted((str(r['name']),str(r.get('signature',''))) for r in stacks if r.get('allowed') and r.get('images')=='available')
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return
+    if rows:
+        push_service.announce('images',' '.join(a+':'+b for a,b in rows),dict(tag='image-update',
+            title='컨테이너 업데이트',body=push.clip(', '.join(a for a,_ in rows)+' 프로젝트에 새 이미지가 있습니다.',200)))
+
 def announce_app(now):
     info=app_status(now)
     if not info:return
@@ -825,7 +835,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 return self.reply(200,data,'application/json')
             if action!='run':return self.reply(400)
             command,name=a.get('command'),a.get('name')
-            if command not in ('start','stop','restart','logs','task','project','update','check','schedule','unschedule','auto-on','auto-off'):return self.reply(400)
+            if command not in ('start','stop','restart','logs','task','project','images','update','check','schedule','unschedule','auto-on','auto-off'):return self.reply(400)
             if not alive:return self.response(503,error='NAS Agent의 응답이 없습니다.')
             if command=='task':
                 number=a.get('task')
@@ -835,6 +845,8 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 name,order=str(job['name']),dict(action=command,task=number)
             elif command=='check':
                 name,order='Orbit Hub',dict(action=command)
+            elif command=='images':
+                name,order='이미지 확인',dict(action=command)
             elif command in ('schedule','unschedule','auto-on','auto-off'):
                 if not owner(profile):return self.response(403,error='업데이트는 소유자만 할 수 있습니다.')
                 name,order='Orbit Hub',dict(action=command)
@@ -846,10 +858,13 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 name,order='Orbit Hub '+info['latest'],dict(action=command)
             elif command=='project':
                 op,name=a.get('op'),a.get('project')
-                if op not in ('plan','up','delete'):return self.reply(400)
+                if op not in ('plan','up','delete','update','rollback'):return self.reply(400)
                 if not any(r.get('name')==name and r.get('allowed') for r in stacks):
                     return self.response(403,error='NAS에서 허용하지 않은 프로젝트입니다.')
                 order=dict(action=command,project=name,op=op)
+                if op in ('update','rollback'):
+                    if a.get('confirm')!=name:return self.response(400,error='확인 값이 맞지 않습니다.')
+                    order['confirm']=name
                 if op=='delete':
                     picked=a.get('options')
                     keys=('volumes','data','images','files')
@@ -1357,6 +1372,7 @@ def watch_health():
                     push_service.announce('dsm',name,dict(title='DSM 새 업데이트',
                         body=push.clip((info['latest'] or '새 버전')+' · 현재 '+info['version'],200),tag='dsm-update'))
                 announce_app(now)
+                announce_images()
             tick+=1
         except Exception as exc:print('health monitor:',type(exc).__name__,flush=True)
         time.sleep(5)

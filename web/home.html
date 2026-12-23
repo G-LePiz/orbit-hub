@@ -334,6 +334,7 @@ dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;b
 .ask h2{margin:12px 0 6px;font-size:18px}.ask p{margin:0;color:var(--dim);line-height:1.6;word-break:keep-all}
 .ask-actions{display:flex;gap:10px;margin-top:20px}
 .ask-actions button{flex:1;margin:0;padding:14px 8px;border:0;border-radius:30px;font-size:15px;font-weight:800;background:var(--track);color:var(--ink)}
+.ask-actions button:disabled{opacity:.45;cursor:default}
 .ask-actions button.main{background:var(--act);color:var(--card)}.ask.danger .ask-actions button.main{background:#d9480f;color:#fff}
 #detail small.field-error,.field-error{display:block;margin:5px 2px 2px;color:#d9480f;font-size:12px;font-weight:700;text-align:left}
 [aria-invalid="true"]{outline:2px solid #d9480f}
@@ -1717,11 +1718,19 @@ async function controlPaint(){
   return
  }
  if(tab==='projects'){
+  const imageStates={available:'업데이트 있음',current:'최신 이미지',fixed:'고정 버전',local:'직접 만든 이미지',unknown:'업데이트 확인 못 함'};
   for(const p of s.projects||[]){
    const actions=[];
+   if(p.images==='available')actions.push(['업데이트',()=>projectImages(p,'update')]);
+   if(p.backup)actions.push(['이전 버전',()=>projectImages(p,'rollback')]);
    if(p.present&&!p.containers)actions.push(['추가',()=>projectUp(p.name)]);
    if(p.present||p.containers)actions.push(['삭제',()=>projectAsk(p.name)]);
-   add(p.name,p.containers?'컨테이너 '+p.containers+'개 · 실행 '+p.running+'개':'올라가 있지 않음',p.allowed,actions)
+   const image=imageStates[p.images]?' · '+imageStates[p.images]+(p.images==='available'?' (이미지 '+p.new.length+'개)':''):'';
+   add(p.name,(p.containers?'컨테이너 '+p.containers+'개 · 실행 '+p.running+'개':'올라가 있지 않음')+image,p.allowed,actions)
+  }
+  if(s.projects?.length){
+   const check=document.createElement('button');check.className='link';check.textContent='새 이미지 지금 확인';
+   check.disabled=!s.agent||!s.fresh;check.onclick=()=>controlWork('새 이미지 확인','images',{},180);list.append(check)
   }
   if(!s.projects?.length)list.textContent='프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.';
   return
@@ -1760,6 +1769,27 @@ async function controlRun(action,label,name,target){
 }
 async function projectUp(name){
  if(await ask('프로젝트를 추가할까요?',name+' 프로젝트를 추가합니다.','추가'))return controlWork(name+' 추가 (몇 분 걸릴 수 있음)','project',{project:name,op:'up'},900)
+}
+// An update keeps the old image for a way back, but not the old data: say so before doing it.
+async function projectImages(p,op){
+ const name=p.name,list=$('#ctlList');
+ $('#ctlMsg').textContent='';$('#ctlLog').hidden=true;
+ const put=(tag,text,parent=list)=>{const el=document.createElement(tag);el.textContent=text;el.style.overflowWrap='anywhere';parent.append(el);return el};
+ if(op==='rollback'){
+  if(await ask('이전 버전으로 되돌릴까요?',name+' 프로젝트를 업데이트 전 이미지로 다시 실행합니다. 그동안 바뀐 데이터는 그대로입니다.','되돌리기',true))
+   return controlWork(name+' 되돌리기','project',{project:name,op,confirm:name},600);
+  return
+ }
+ list.replaceChildren();
+ put('h3','"'+name+'" 업데이트');
+ put('p','새 이미지: '+p.new.join(', '));
+ put('p','서비스가 잠시 멈춥니다. 새 버전이 정상 실행되지 않으면 이전 이미지로 되돌립니다. 새 버전이 데이터를 바꾼 뒤에는 이미지를 되돌려도 데이터는 돌아오지 않습니다.');
+ const label=put('label',''),box=document.createElement('input');box.type='checkbox';label.style.display='block';
+ label.append(box,' 데이터 백업을 확인했습니다');
+ const row=put('div',''),back=put('button','취소',row),go=put('button','업데이트',row);
+ row.className='ask-actions';go.className='main';go.disabled=true;back.onclick=()=>controlPaint();
+ box.onchange=()=>{go.disabled=!box.checked};
+ go.onclick=()=>controlWork(name+' 업데이트 (몇 분 걸릴 수 있음)','project',{project:name,op,confirm:name},900)
 }
 async function projectAsk(name){
  const list=$('#ctlList'),msg=$('#ctlMsg');
