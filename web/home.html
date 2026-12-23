@@ -346,8 +346,8 @@ dialog:has(#acct .acctTabs){height:min(620px,92vh);height:min(620px,92dvh)}
 #acctBody.slide{animation:acct-in .28s cubic-bezier(.2,.74,.24,1)}#acctBody.slide.back{animation-name:acct-back}
 @keyframes acct-in{from{opacity:0;transform:translateX(22px)}}@keyframes acct-back{from{opacity:0;transform:translateX(-22px)}}
 @media(prefers-reduced-motion:reduce){#acctBody.slide{animation:none}}
-#detail .st-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#detail .st-line .st-small{margin:12px 0 4px;padding:5px 12px;border:0;border-radius:20px;background:var(--track);color:var(--act);font-size:12px;font-weight:700}
+#detail .st-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;margin:18px 0 12px}#detail .st-line .st-title{margin:0 4px}
+#detail .st-line .st-small{margin:0;padding:5px 12px;border:0;border-radius:20px;background:var(--track);color:var(--act);font-size:12px;font-weight:700}
 #detail .st-card .healthRow{margin:0;padding:13px 16px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);transform:none}
 #detail .st-card .healthRow+.healthRow{border-top:1px solid var(--line)}#detail .st-card .healthRow:hover{background:var(--track)}
 #detail .healthRow span{flex:1;min-width:0}#detail .st-foot{margin:12px 4px 0;font-size:12px;color:var(--dim);line-height:1.6}
