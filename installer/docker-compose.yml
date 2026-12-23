@@ -1,0 +1,16 @@
+# Installs Orbit Hub from Container Manager: create a project from this folder and run it once.
+# The container has the same rights as a root task, installs on the NAS itself and then stops.
+version: "3.8"
+services:
+  installer:
+    image: python:3.12-alpine
+    command: ["sh", "/installer/boot.sh"]
+    privileged: true
+    pid: host
+    network_mode: none
+    restart: "no"
+    environment:
+      # Leave empty to use https://dash.<your synology.me DDNS name>
+      ADDRESS: ""
+    volumes:
+      - ./:/installer:ro

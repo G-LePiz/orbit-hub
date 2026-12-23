@@ -3,21 +3,24 @@
 Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
 
 ## 처음 설치
-1. **Container Manager**와 **Python**(python3)이 있는지 확인합니다.
+1. **Container Manager**와 **Python**(python3)이 있는지 확인하고, **synology.me DDNS**와 인증서를 만들어 둡니다.
 2. 이 폴더를 `docker` 공유 폴더에 `orbit-hub` 이름으로 넣습니다. 이 폴더에 쓸 수 있는 사람은 본인만 두세요.
-3. 접속할 주소를 정합니다. DDNS가 `이름.synology.me`라면 `dash.이름.synology.me`처럼 앞에 붙여 쓰면 됩니다.
-   **역방향 프록시는 4번의 설치 스크립트가 만듭니다.** 만들지 못하면 `setup.log`의 안내대로
-   **제어판 → 로그인 포털 → 고급 → 역방향 프록시**에서 직접 만듭니다. 인증서 경고가 보이면 **제어판 → 보안 → 인증서 → 설정**에서 연결합니다.
-4. **작업 스케줄러**에서 `root` 사용자 작업을 만들어 **한 번 실행**합니다. 주소는 3번에서 정한 주소입니다.
-   ```
-   sh /volume1/docker/orbit-hub/agent/setup.sh https://dashboard.example.synology.me
-   ```
-   DSM 주소가 `:5001` 기본값과 다르면 뒤에 하나 더 적습니다.
-5. 대시보드 주소에 접속하면 **계정 만들기** 화면이 나옵니다. `agent/setup.log`의 **설치 코드**를 넣고 아이디와 비밀번호를 정합니다.
-6. 끝입니다. NAS Agent는 `orbit-hub-agent` 컨테이너로 계속 실행되며, 4번의 작업은 지워도 됩니다.
-   `setup.log`에 컨테이너를 만들지 못했다고 나오면, `root` 작업으로 `python3 /volume1/@orbit-agent/agent.py` 를 **1분마다** 실행합니다.
+3. **Container Manager → 프로젝트 → 생성**: 프로젝트 이름 `orbit-hub-installer`, 경로 `docker/orbit-hub/installer`,
+   안에 있는 `docker-compose.yml`을 사용해 실행합니다.
+4. 프로젝트 **로그**(또는 `agent/setup.log`)에서 **접속 주소**와 **설치 코드**를 확인합니다.
+5. 접속 주소에서 설치 코드로 계정을 만듭니다. 설치용 프로젝트는 한 번 실행하고 멈추며, 삭제해도 됩니다.
 
-`docker` 폴더가 `volume2`에 있으면 4번의 경로도 `volume2`로 바꿉니다.
+접속 주소는 `https://dash.이름.synology.me`로 정하고 역방향 프록시도 만듭니다. 다른 주소를 쓰려면
+`installer/docker-compose.yml`의 `ADDRESS`에 적습니다. 설치용 컨테이너는 **NAS 전체 권한**으로 실행됩니다.
+외부에서 접속하려면 공유기의 443 포트가 NAS로 열려 있어야 합니다.
+
+### 작업 스케줄러로 설치 (위 방법이 안 될 때)
+`root` 사용자 작업을 만들어 **한 번 실행**합니다.
+```
+sh /volume1/docker/orbit-hub/agent/setup.sh https://dash.이름.synology.me
+```
+`docker` 폴더가 `volume2`에 있으면 경로도 `volume2`로 바꿉니다. DSM 주소가 `:5001` 기본값과 다르면 뒤에 하나 더 적습니다.
+`setup.log`에 Agent 컨테이너를 만들지 못했다고 나오면, `root` 작업으로 `python3 /volume1/@orbit-agent/agent.py` 를 **1분마다** 실행합니다.
 
 ## NAS Agent 컨테이너
 - `orbit-hub-agent`는 DSM 작업, 업데이트 정보, 디스크 상태를 다루려고 **NAS 전체 권한(privileged)** 으로 실행됩니다.

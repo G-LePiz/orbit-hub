@@ -16,6 +16,11 @@ command -v python3 >/dev/null || fail "python3 가 없습니다."
 if docker compose version >/dev/null 2>&1; then DC="docker compose"
 elif command -v docker-compose >/dev/null; then DC="docker-compose"
 else fail "docker compose 가 없습니다."; fi
+# One installation per NAS: a second folder would take over the running agent.
+OTHER=$(cat "${ORBIT_DEST:-/volume1/@orbit-agent}/app.txt" 2>/dev/null)
+if [ -n "$OTHER" ] && [ "$OTHER" != "$APP" ] && [ -f "$OTHER/docker-compose.yml" ]; then
+  fail "이 NAS에는 이미 $OTHER 에 설치되어 있습니다. 아무것도 바꾸지 않았습니다."
+fi
 
 # Reuse the running project's name, or compose would start a second copy of the dashboard.
 WEB=""
