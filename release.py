@@ -50,6 +50,9 @@ def build(version, out=None):
     history = [e for e in changelog()][:12]
     if not history or history[0]['version'] != version or not history[0]['sections']:
         sys.exit('CHANGELOG.md 맨 위에 "## %s" 항목을 먼저 적으세요.' % version)
+    number = lambda v: tuple(map(int, v.split('.')))
+    if len(history) > 1 and number(version) <= number(history[1]['version']):
+        sys.exit('새 버전은 직전 버전 %s 보다 커야 합니다.' % history[1]['version'])
     # Plain text as well, for installations that only know "notes".
     notes = '\n'.join('[%s]\n%s' % (title, '\n'.join('- ' + i for i in items))
                       for title, items in history[0]['sections'].items())
