@@ -220,12 +220,14 @@ def web_project(docker, app):
     raise ValueError('dashboard container not found')
 
 
-def restart(docker, app, project, wait):
+def restart(docker, app, project, wait, started=None):
     command = ['compose', '-p', project, '--project-directory', str(app), '-f', str(app / 'docker-compose.yml')]
     if (app / 'docker-compose.override.yml').is_file():
         command += ['-f', str(app / 'docker-compose.override.yml')]
     if docker(*command, 'up', '-d', '--force-recreate', 'web', 'collector', timeout=900)[0]:
         return False
+    if started:
+        started()
     time.sleep(wait)
     for service in ('web', 'collector'):
         ident = docker(*command, 'ps', '-q', service)[1].decode().strip()
@@ -237,7 +239,14 @@ def restart(docker, app, project, wait):
     return True
 
 
-def apply(home, docker, wait=20, expected=None):
+def apply(home, docker, wait=20, expected=None, report=None):
+    def step(name, percent):
+        if report:
+            try:
+                report(name, percent)
+            except OSError:
+                pass  # Progress is only for show; never fail an update over it.
+
     app = Path(read(home, 'app.txt'))
     current = read(home, 'VERSION')
     if not current or not (app / 'web').is_dir():
@@ -248,7 +257,9 @@ def apply(home, docker, wait=20, expected=None):
     if expected and release['version'] != expected:
         # Only what the owner saw when booking; a newer one waits for a new decision.
         return dict(ok=False, message='더 새로운 버전이 나와 예약 설치를 건너뛰었습니다.')
+    step('download', 10)
     data = fetch(release['url'], MAX_ZIP)
+    step('verify', 40)
     if hashlib.sha256(data).hexdigest() != release['sha256']:
         return dict(ok=False, message='받은 파일이 서명된 내용과 달라 설치하지 않았습니다.')
     project = web_project(docker, app)
@@ -258,6 +269,7 @@ def apply(home, docker, wait=20, expected=None):
         if (fresh / 'VERSION').read_text().strip() != release['version']:
             return dict(ok=False, message='버전 정보가 맞지 않아 설치하지 않았습니다.')
         targets = {name: safe_target(app, name) for name in names}
+        step('backup', 50)
         backup = home / 'backup'
         shutil.rmtree(str(backup), ignore_errors=True)
         backup.mkdir()
@@ -269,16 +281,19 @@ def apply(home, docker, wait=20, expected=None):
                 added.append(target)
         override = app / 'docker-compose.override.yml'
         old_override = override.read_bytes() if override.is_file() else None
+        step('copy', 62)
         try:
             for name, target in targets.items():
                 put(fresh.joinpath(*name.split('/')), target)
             if old_override is not None and (fresh / 'agent/compose.control.yml').is_file():
                 put(fresh / 'agent/compose.control.yml', safe_target(app, 'docker-compose.override.yml'))
-            ok = restart(docker, app, project, wait)
+            step('restart', 75)
+            ok = restart(docker, app, project, wait, lambda: step('confirm', 88))
         except Exception as err:
             print('update:', type(err).__name__, err, flush=True)
             ok = False
         if not ok:
+            step('rollback', 90)
             for name, target in targets.items():
                 saved = backup.joinpath(*name.split('/'))
                 if saved.is_file():

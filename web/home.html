@@ -337,6 +337,10 @@ dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;b
 .ask-actions button.main{background:var(--act);color:var(--card)}.ask.danger .ask-actions button.main{background:#d9480f;color:#fff}
 #detail small.field-error,.field-error{display:block;margin:5px 2px 2px;color:#d9480f;font-size:12px;font-weight:700;text-align:left}
 [aria-invalid="true"]{outline:2px solid #d9480f}
+.up-progress{margin-top:16px}.up-label{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700}
+.up-label span{color:var(--act);font-variant-numeric:tabular-nums}
+.up-track{height:10px;margin-top:9px;border-radius:10px;background:var(--track);overflow:hidden}
+.up-track i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#14b89a,#1f5fd8);transition:width .9s linear}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:44px;height:44px;flex:none;stroke:var(--act)}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}
@@ -526,7 +530,7 @@ detail.addEventListener('submit',e=>{
  if(leavingHub){e.preventDefault();return}
  beginSignOut()
 });
-function expired(){if(!leavingHub)location.replace('/?expired=1')}
+function expired(){if(!leavingHub&&!window.hubUpdating)location.replace('/?expired=1')}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 function sessionCheck(r){if(r.status===401||r.status===403||r.headers.get('X-Orbit-User')!==account.key){expired();throw Error('session')}}
 const profile=document.getElementById('profile');
@@ -1710,6 +1714,37 @@ function offerUpdate(){
  }catch{return}
  openUpdate()
 }
+// Progress bar. Each step may creep up to the next one, so the bar never looks stuck.
+const UPDATE_STEPS={wait:['NAS가 요청을 받는 중',8],download:['새 버전 받는 중',38],verify:['파일 확인 중',48],backup:['현재 버전 보관 중',60],copy:['새 파일 설치 중',73],restart:['대시보드 다시 켜는 중',86],confirm:['정상 작동 확인 중',97],rollback:['이전 버전으로 되돌리는 중',97]};
+async function watchUpdate(id,message){
+ const panel=document.createElement('div');panel.className='up-progress';
+ panel.innerHTML='<div class="up-label"><b></b><span></span></div><div class="up-track" role="progressbar" aria-label="업데이트 진행" aria-valuemin="0" aria-valuemax="100"><i></i></div>';
+ message.before(panel);
+ const actions=message.parentElement.querySelector('.up-actions');if(actions)actions.hidden=true;
+ const label=panel.querySelector('b'),number=panel.querySelector('span'),track=panel.querySelector('.up-track'),bar=track.firstChild;
+ let shown=0,step='wait';
+ const paint=()=>{const value=Math.floor(shown);bar.style.width=value+'%';number.textContent=value+'%';track.setAttribute('aria-valuenow',value);label.textContent=step==='done'?'업데이트 완료':(UPDATE_STEPS[step]||UPDATE_STEPS.wait)[0]};
+ message.textContent='1~2분 걸립니다. 창을 닫지 말고 기다려 주세요.';
+ for(const end=Date.now()+600000;Date.now()<end;){
+  let p=null;
+  try{const r=await fetch('/api/update-progress?id='+id,{cache:'no-store',signal:AbortSignal.timeout(4000)});if(r.ok)p=await r.json()}catch{}
+  // No answer means the dashboard itself is restarting.
+  if(!p){if(step!=='wait')step=step==='rollback'?step:'restart'}
+  else{
+   if(p.done){
+    if(!p.ok){panel.remove();if(actions)actions.hidden=false;message.textContent=p.message;return false}
+    step='done';shown=100;paint();message.textContent=p.message+' 잠시 후 다시 로그인합니다.';
+    setTimeout(()=>location.href='/login',2500);return true
+   }
+   step=p.step;shown=Math.max(shown,p.percent)
+  }
+  shown=Math.min(shown+.7,Math.max(shown,(UPDATE_STEPS[step]||UPDATE_STEPS.wait)[1]));paint();
+  // A request the NAS turned down never reports progress, only a result.
+  if(step==='wait'){try{const r=await controlCall('result',{id});if(!r.pending&&!r.ok){panel.remove();if(actions)actions.hidden=false;message.textContent=r.message;return false}}catch{}}
+  await new Promise(done=>setTimeout(done,1000))
+ }
+ message.textContent='아직 결과가 없습니다. 잠시 후 새로고침해 확인하세요.';return true
+}
 // The dashboard's own "are you sure?" window, in place of the browser's.
 function ask(title,text,yes,danger){
  return new Promise(done=>{
@@ -1729,20 +1764,10 @@ async function appUpdate(button,message){
  button.disabled=true;if(other)other.disabled=true;message.textContent='업데이트를 요청하는 중…';
  try{
   const {id}=await controlCall('run',{command:'update'});
-  appBusy=true;message.textContent='업데이트 중입니다. 창을 닫지 말고 기다려 주세요.';
-  for(const end=Date.now()+600000;Date.now()<end;){
-   await new Promise(done=>setTimeout(done,3000));
-   let r;
-   try{r=await controlCall('result',{id})}
-   catch{
-    // The dashboard restarts during an update; reload once it answers again.
-    try{if((await fetch('/login',{cache:'no-store'})).ok){location.href='/login';return}}catch{}
-    continue
-   }
-   if(!r.pending){message.textContent=r.message;return}
-  }
-  message.textContent='아직 결과가 없습니다. 잠시 후 새로고침해 확인하세요.'
- }catch(err){message.textContent=err.message;button.disabled=false}
+  appBusy=true;window.hubUpdating=true;
+  if(await watchUpdate(id,message))return;
+  appBusy=false;window.hubUpdating=false;button.disabled=false;if(other)other.disabled=false
+ }catch(err){message.textContent=err.message;button.disabled=false;appBusy=false;window.hubUpdating=false}
 }
 function paintDsm(info){
  if(info)dsmInfo=info;

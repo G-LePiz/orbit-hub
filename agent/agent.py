@@ -289,14 +289,23 @@ def update_status():
     return updater.status(HOME)
 
 
-def update_action():
+def update_action(ident=None):
+    def report(step, percent, **extra):
+        if ident:
+            write('progress-' + ident + '.json', dict(step=step, percent=percent, **extra))
+
     import updater
     try:
         print(time.strftime('%F %T'), 'update requested', flush=True)
-        return updater.apply(HOME, docker)
+        result = updater.apply(HOME, docker, report=report)
     except Exception as err:
         print('update:', type(err).__name__, err, flush=True)
-        return dict(ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.')
+        result = dict(ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.')
+    try:
+        report('done', 100, done=True, ok=result['ok'], message=result['message'])
+    except OSError:
+        pass
+    return result
 
 
 def check_action():
@@ -658,7 +667,7 @@ def perform(request):
     if action == 'update':
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
-        return update_action()
+        return update_action(request.get('id'))
     if action == 'project':
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -699,6 +708,7 @@ def handle_requests():
         if not isinstance(request, dict):
             continue
         try:
+            request['id'] = path.stem  # from the file name, never from the request itself
             result = perform(request)
         except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.TimeoutExpired):
             result = dict(ok=False, message='실행 중 오류가 발생했습니다.')
@@ -708,7 +718,7 @@ def handle_requests():
 
 
 def clean():
-    for folder, pattern in (('out', 'result-*.json'), ('out', '.*.tmp'), ('in', '.*.tmp')):
+    for folder, pattern in (('out', 'result-*.json'), ('out', 'progress-*.json'), ('out', '.*.tmp'), ('in', '.*.tmp')):
         for path in (CONTROL / folder).glob(pattern):
             try:
                 if time.time() - path.lstat().st_mtime > 600:

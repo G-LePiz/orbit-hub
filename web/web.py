@@ -739,6 +739,14 @@ class Web(Accounts,BaseHTTPRequestHandler):
             name,mime=STATIC[url.path]
             try:return self.reply(200,(ROOT/name).read_bytes(),mime)
             except OSError:return self.reply(404)
+        if url.path=='/api/update-progress':
+            # No session here: the restart signs the owner out while they watch.
+            # The id is the random request number only that owner was given.
+            key=query.get('id',[''])[0]
+            if not re.fullmatch('[0-9a-f]{32}',key):return self.reply(404)
+            try:data=(CONTROL/'out'/('progress-'+key+'.json')).read_bytes()
+            except OSError:return self.response(step='wait',percent=2)
+            return self.reply(200,data,'application/json')
         if url.path=='/auth/callback': return self.callback(query)
         if url.path not in ('/','/api/status','/login','/api/history'):return self.reply(404)
         with closing(db()) as c: profile=active_profile(self.getcookie(SID),c)
