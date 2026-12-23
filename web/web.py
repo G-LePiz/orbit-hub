@@ -56,6 +56,12 @@ def app_version():
         except (OSError,ValueError,KeyError,TypeError):v=''
     return v if re.fullmatch(r'\d+\.\d+\.\d+',v) else '—'
 
+def announce_app(now):
+    info=app_status(now)
+    if info and info['available']:
+        push_service.announce('app',info['latest'],dict(title='Orbit Hub 새 버전',
+            body=push.clip(info['latest']+' 업데이트를 설치할 수 있습니다. 현재 '+info['current'],200),tag='app-update'))
+
 def app_status(now):
     """Installed and newest version, as the agent last checked them."""
     try:
@@ -1168,6 +1174,7 @@ def watch_health():
                     name=info['latest'] or 'DSM '+info['version']+' 이후'
                     push_service.announce('dsm',name,dict(title='DSM 새 업데이트',
                         body=push.clip((info['latest'] or '새 버전')+' · 현재 '+info['version'],200),tag='dsm-update'))
+                announce_app(now)
             tick+=1
         except Exception as exc:print('health monitor:',type(exc).__name__,flush=True)
         time.sleep(5)

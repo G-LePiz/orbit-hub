@@ -1679,7 +1679,16 @@ function showChanges(){
  const box=$('#changeLog'),entries=(appInfo?.history||[]).filter(e=>verNumber(e.version)<=verNumber(appInfo.current));
  if(entries.length)changeList(box,entries);else box.textContent='아직 받은 변경 내역이 없습니다. 설정의 업데이트 확인을 눌러 주세요.'
 }
-function paintApp(info){appInfo=info;$('#appUpdate').hidden=!info?.available}
+function paintApp(info){appInfo=info;$('#appUpdate').hidden=!info?.available;offerUpdate()}
+// Never over another window, and only once for a version: "later" means closing it.
+function offerUpdate(){
+ if(!appInfo?.available||appInfo.scheduled||appBusy||document.querySelector('dialog[open]'))return;
+ try{
+  if(localStorage.getItem('orbitHub.offered')===appInfo.latest)return;
+  localStorage.setItem('orbitHub.offered',appInfo.latest)
+ }catch{return}
+ openUpdate()
+}
 async function appUpdate(button,message){
  const other=$('#schedule')||$('#unschedule');
  if(!confirm('Orbit Hub를 업데이트할까요? 1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다.'))return;
