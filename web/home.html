@@ -418,9 +418,9 @@ dialog .row #toNotes.icon{flex:none;width:auto;height:38px;margin:0 8px 0 0;padd
 #detail .up-name{display:block;margin-top:20px;font-size:31px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#14b89a,#1f5fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
 #detail .up-state{display:block;margin-top:6px;font-size:17px;font-weight:800}
 #detail .up-note{margin-top:8px;color:var(--dim);line-height:1.6}
-#detail .up-changes{margin-top:8px;line-height:1.6}
+#detail .up-changes{margin-top:8px;line-height:1.6;max-height:min(28dvh,260px);overflow-y:auto;overscroll-behavior:contain}
 #detail .up-more{display:inline-block;margin:14px 0 4px;padding:0;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
-#detail .up-actions{position:sticky;bottom:-5px;display:flex;gap:10px;padding:12px 0 5px;margin-top:8px;background:linear-gradient(transparent,var(--card) 30%)}
+#detail .up-actions{display:flex;gap:10px;margin-top:16px}
 #detail .up-actions button{flex:1;margin:0;padding:15px 10px;border:0;border-radius:30px;font-size:15px;font-weight:800;background:var(--track);color:var(--ink)}
 #detail .up-actions button.main{background:var(--act);color:var(--card)}
 #detail .up-actions button:disabled{opacity:.55}
