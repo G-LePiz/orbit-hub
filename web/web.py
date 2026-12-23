@@ -58,10 +58,21 @@ def app_version():
 
 def announce_app(now):
     info=app_status(now)
-    if info and info['available']:
-        short=lambda v:re.sub(r'^(\d+\.\d+)\.0$',r'\1',v)
+    if not info:return
+    short=lambda v:re.sub(r'^(\d+\.\d+)\.0$',r'\1',v)
+    last=info.get('last')
+    if isinstance(last,dict) and now-last.get('at',0)<86400:
+        done=short(str(last.get('version')))
+        push_service.announce('app-result',done+'-'+str(last.get('at')),dict(tag='app-result',
+            title='Orbit Hub 업데이트 완료' if last.get('ok') else 'Orbit Hub 업데이트 실패',
+            body=done+(' 버전으로 업데이트했습니다.' if last.get('ok') else ' 설치에 실패해 이전 버전을 그대로 사용합니다.')))
+    if info['available']:
+        # With automatic updates, wait until the night is booked so the alert can say so.
+        if info.get('auto') and not info.get('held') and not info.get('scheduled'):return
+        text=short(info['latest'])+(' 버전을 새벽 3시에 자동으로 설치합니다.' if info.get('auto') and info.get('scheduled')
+              else ' 업데이트를 설치할 수 있습니다.')
         push_service.announce('app',info['latest'],dict(title='Orbit Hub 새 버전',
-            body=push.clip(short(info['latest'])+' 업데이트를 설치할 수 있습니다. 현재 '+short(info['current']),200),tag='app-update'))
+            body=push.clip(text+' 현재 '+short(info['current']),200),tag='app-update'))
 
 def add_projects(rows):
     """Which compose project each container belongs to, as the agent last saw it."""
@@ -77,7 +88,8 @@ def app_status(now):
         state=json.loads((CONTROL/'out'/'state.json').read_bytes())
         u=state['update']
         if now-state['at']>300:return None
-        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),history=u.get('history') or [],scheduled=u.get('scheduled'),available=u['available'] is True)
+        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),history=u.get('history') or [],scheduled=u.get('scheduled'),available=u['available'] is True,
+            auto=u.get('auto') is True,held=u.get('held') is True,last=u.get('last'))
     except (OSError,ValueError,KeyError,TypeError):return None
 
 def host_metrics():
@@ -661,7 +673,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 return self.reply(200,data,'application/json')
             if action!='run':return self.reply(400)
             command,name=a.get('command'),a.get('name')
-            if command not in ('start','stop','restart','logs','task','project','update','check','schedule','unschedule'):return self.reply(400)
+            if command not in ('start','stop','restart','logs','task','project','update','check','schedule','unschedule','auto-on','auto-off'):return self.reply(400)
             if not alive:return self.response(503,error='NAS Agent의 응답이 없습니다.')
             if command=='task':
                 number=a.get('task')
@@ -671,7 +683,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 name,order=str(job['name']),dict(action=command,task=number)
             elif command=='check':
                 name,order='Orbit Hub',dict(action=command)
-            elif command in ('schedule','unschedule'):
+            elif command in ('schedule','unschedule','auto-on','auto-off'):
                 if not owner(profile):return self.response(403,error='업데이트는 소유자만 할 수 있습니다.')
                 name,order='Orbit Hub',dict(action=command)
             elif command=='update':

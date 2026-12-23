@@ -1,5 +1,5 @@
 """One-click update: installs only releases signed with the publisher's key, and rolls back on failure."""
-import hashlib, io, json, os, re, shutil, stat, subprocess, tempfile, time, zipfile
+import hashlib, io, json, os, re, shutil, stat, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 from urllib.parse import urljoin
 from urllib.request import urlopen
@@ -108,7 +108,8 @@ def status(home, cached=True):
         store.write_text(json.dumps(seen), encoding='utf-8')
     version = seen.get('version', '')
     return dict(current=current, latest=version, notes=seen.get('notes', ''), history=seen.get('history', []),
-                scheduled=(planned(home) or {}).get('at'),
+                scheduled=(planned(home) or {}).get('at'), auto=auto_on(home),
+                held=bool(version) and version == read(home, 'held.txt'), last=outcome(home),
                 available=bool(version) and newer(version, current))
 
 
@@ -128,7 +129,7 @@ def check(home):
 def planned(home):
     try:
         plan = json.loads((home / 'schedule.json').read_text(encoding='utf-8'))
-        return dict(at=int(plan['at']), version=str(plan['version']))
+        return dict(at=int(plan['at']), version=str(plan['version']), auto=plan.get('auto') is True)
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -140,10 +141,109 @@ def next_night(now):
     return int(at if at > now else at + 86400)
 
 
+def auto_on(home):
+    """Automatic updates are on unless the owner turned them off."""
+    try:
+        return json.loads((home / 'auto.json').read_text(encoding='utf-8'))['on'] is not False
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
+def outcome(home):
+    try:
+        last = json.loads((home / 'last.json').read_text(encoding='utf-8'))
+        return dict(version=str(last['version']), ok=last['ok'] is True, at=int(last['at']))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def remove(home, name):
+    try:
+        (home / name).unlink()
+    except FileNotFoundError:
+        pass
+
+
+def set_auto(home, on):
+    (home / 'auto.json').write_text(json.dumps(dict(on=on)), encoding='utf-8')
+    remove(home, 'held.txt')
+    remove(home, 'stage.try')
+    if not on:
+        if (planned(home) or {}).get('auto'):
+            unschedule(home)
+        remove(home, 'staged.zip')
+    return dict(ok=True, message='자동 업데이트를 ' + ('켰습니다.' if on else '껐습니다.'))
+
+
+def cancel(home):
+    """The owner's "not this one": automatic updates leave that version alone."""
+    plan = planned(home)
+    if plan:
+        (home / 'held.txt').write_text(plan['version'], encoding='utf-8')
+    return unschedule(home)
+
+
+def download(home, release):
+    """The release archive: the copy fetched ahead of time if it is still the signed one."""
+    try:
+        data = (home / 'staged.zip').read_bytes()
+        if hashlib.sha256(data).hexdigest() == release['sha256']:
+            return data
+    except OSError:
+        pass
+    return fetch(release['url'], MAX_ZIP)
+
+
+def plan_auto(home, now=None):
+    """Fetches a new release as soon as it appears and books it for the night."""
+    if not auto_on(home):
+        return None
+    seen = status(home)
+    if not seen or not seen['available'] or seen['held']:
+        return None
+    plan = planned(home)
+    if plan and (not plan['auto'] or plan['version'] == seen['latest']):
+        return None
+    now = now or time.time()
+    tried = home / 'stage.try'
+    try:
+        if read(home, 'stage.try') == seen['latest'] and now - tried.stat().st_mtime < 600:
+            return None  # a failed download is retried every ten minutes, not every loop
+    except OSError:
+        pass
+    tried.write_text(seen['latest'], encoding='utf-8')
+    release = latest(home)
+    if not release or not newer(release['version'], seen['current']):
+        return None
+    data = download(home, release)
+    if hashlib.sha256(data).hexdigest() != release['sha256']:
+        raise ValueError('download does not match the signed description')
+    (home / 'staged.new').write_bytes(data)
+    os.replace(str(home / 'staged.new'), str(home / 'staged.zip'))
+    plan = dict(at=next_night(now), version=release['version'], auto=True)
+    (home / 'schedule.json').write_text(json.dumps(plan), encoding='utf-8')
+    return plan
+
+
+def selftest(home, fresh):
+    """Runs the new agent against this NAS before anything is replaced."""
+    try:
+        done = subprocess.run([sys.executable, str(fresh / 'agent' / 'agent.py'), '--selftest'], timeout=180,
+                              env=dict(os.environ, ORBIT_HOME=str(home), PYTHONDONTWRITEBYTECODE='1'),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        print('selftest:', type(err).__name__, flush=True)
+        return False
+    if done.returncode:
+        print('selftest:', done.stdout[-600:].decode('utf-8', 'replace'), flush=True)
+    return not done.returncode
+
+
 def schedule(home, now=None):
     seen = status(home)
     if not seen or not seen['available']:
         return dict(ok=False, message='설치할 새 버전이 없습니다.')
+    remove(home, 'held.txt')
     plan = dict(at=next_night(now or time.time()), version=seen['latest'])
     (home / 'schedule.json').write_text(json.dumps(plan), encoding='utf-8')
     return dict(ok=True, message='새벽 3시에 설치하도록 예약했습니다.')
@@ -160,10 +260,19 @@ def unschedule(home):
 def run_due(home, docker, now=None):
     """Installs a scheduled update once its time has come. Runs at most once per booking."""
     plan = planned(home)
-    if not plan or (now or time.time()) < plan['at']:
+    now = now or time.time()
+    if not plan or now < plan['at']:
         return None
+    if plan['auto']:
+        if not auto_on(home):
+            unschedule(home)
+            return None
+        if now - plan['at'] > 3600:  # the NAS was off at night: not in the middle of the day
+            (home / 'schedule.json').write_text(json.dumps(dict(plan, at=next_night(now))), encoding='utf-8')
+            return None
     unschedule(home)
-    return apply(home, docker, expected=plan['version'])
+    # Automatic updates take whatever is newest; a manual booking only what the owner saw.
+    return apply(home, docker, expected=None if plan['auto'] else plan['version'])
 
 
 def unpack(data, folder):
@@ -262,17 +371,26 @@ def apply(home, docker, wait=20, expected=None, report=None):
         # Only what the owner saw when booking; a newer one waits for a new decision.
         return dict(ok=False, message='더 새로운 버전이 나와 예약 설치를 건너뛰었습니다.')
     step('download', 10)
-    data = fetch(release['url'], MAX_ZIP)
+    data = download(home, release)
     step('verify', 40)
     if hashlib.sha256(data).hexdigest() != release['sha256']:
         return dict(ok=False, message='받은 파일이 서명된 내용과 달라 설치하지 않았습니다.')
     project = web_project(docker, app)
+
+    def failed(message):
+        (home / 'held.txt').write_text(release['version'], encoding='utf-8')
+        (home / 'last.json').write_text(json.dumps(dict(version=release['version'], ok=False, at=int(time.time()))),
+                                        encoding='utf-8')
+        return dict(ok=False, message=message)
+
     with tempfile.TemporaryDirectory(dir=str(home)) as tmp:
         fresh = Path(tmp)
         names = unpack(data, fresh)
         if (fresh / 'VERSION').read_text().strip() != release['version']:
             return dict(ok=False, message='버전 정보가 맞지 않아 설치하지 않았습니다.')
         targets = {name: safe_target(app, name) for name in names}
+        if not selftest(home, fresh):
+            return failed('새 버전의 NAS Agent가 이 NAS에서 정상 동작하지 않아 설치하지 않았습니다.')
         step('backup', 50)
         backup = home / 'backup'
         shutil.rmtree(str(backup), ignore_errors=True)
@@ -308,7 +426,7 @@ def apply(home, docker, wait=20, expected=None, report=None):
             if old_override is not None:
                 override.write_bytes(old_override)
             restart(docker, app, project, wait)
-            return dict(ok=False, message='업데이트에 실패해 이전 버전으로 되돌렸습니다.')
+            return failed('업데이트에 실패해 이전 버전으로 되돌렸습니다.')
         # The agent replaces its own copy last, once the new dashboard is known to run.
         for name in ('agent.py', 'updater.py'):
             staged = home / (name + '.new')
@@ -316,6 +434,10 @@ def apply(home, docker, wait=20, expected=None, report=None):
             os.chmod(str(staged), 0o700)
             os.replace(str(staged), str(home / name))
     (home / 'VERSION').write_text(release['version'] + '\n', encoding='utf-8')
-    (home / 'release.json').unlink()
+    remove(home, 'release.json')
+    for name in ('held.txt', 'staged.zip', 'stage.try'):
+        remove(home, name)
+    (home / 'last.json').write_text(json.dumps(dict(version=release['version'], ok=True, at=int(time.time()))),
+                                    encoding='utf-8')
     unschedule(home)
     return dict(ok=True, message=short(release['version']) + ' 버전으로 업데이트했습니다.')

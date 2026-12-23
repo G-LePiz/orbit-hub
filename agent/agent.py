@@ -325,7 +325,9 @@ def check_action():
 
 def schedule_action(action):
     import updater
-    return updater.schedule(HOME) if action == 'schedule' else updater.unschedule(HOME)
+    if action in ('auto-on', 'auto-off'):
+        return updater.set_auto(HOME, action == 'auto-on')
+    return updater.schedule(HOME) if action == 'schedule' else updater.cancel(HOME)
 
 
 def run_scheduled():
@@ -334,6 +336,8 @@ def run_scheduled():
         result = updater.run_due(HOME, docker)
         if result:
             print(time.strftime('%F %T'), 'scheduled update:', result['message'], flush=True)
+        elif updater.plan_auto(HOME):
+            print(time.strftime('%F %T'), 'new release fetched, installing tonight', flush=True)
     except Exception as err:
         print('scheduled update:', type(err).__name__, err, flush=True)
 
@@ -666,7 +670,7 @@ def perform(request):
         return run_task(number)
     if action == 'check':
         return check_action()
-    if action in ('schedule', 'unschedule'):
+    if action in ('schedule', 'unschedule', 'auto-on', 'auto-off'):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
         return schedule_action(action)
@@ -766,6 +770,21 @@ def ensure_service():
     return not code
 
 
+def selftest():
+    """Run by the updater on a new release: collect everything once, change nothing."""
+    global HOME, CONTROL, write
+    HOME = Path(os.environ.get('ORBIT_HOME') or HOME)
+    CONTROL = HOME / 'control'
+    write = lambda name, value: None
+    import updater
+    updater.status = lambda *args, **kwargs: None
+    publish_state()
+    if os.path.exists(DOCKER):
+        containers()
+    if os.path.exists(SCHEDTASK):
+        tasks()
+
+
 def program_stamp():
     return [(HOME / n).stat().st_mtime_ns for n in ('agent.py', 'updater.py') if (HOME / n).is_file()]
 
@@ -816,6 +835,9 @@ def main(duration=57, service=False):
 
 
 if __name__ == '__main__':
+    if '--selftest' in sys.argv:
+        selftest()
+        sys.exit(0)
     if '--ensure' in sys.argv:
         sys.exit(0 if ensure_service() else 1)
     main(service='--service' in sys.argv)
