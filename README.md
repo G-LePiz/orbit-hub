@@ -3,11 +3,13 @@
 Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
 
 ## 처음 설치
-1. **Container Manager**와 **Python**(python3)이 있는지 확인하고, **synology.me DDNS**와 인증서를 만들어 둡니다.
-2. 이 폴더를 `docker` 공유 폴더에 `orbit-hub` 이름으로 넣습니다. 이 폴더에 쓸 수 있는 사람은 본인만 두세요.
+1. **Container Manager**를 설치하고, **synology.me DDNS**와 인증서를 만들어 둡니다(제어판 → 외부 액세스 → DDNS).
+2. [최신 릴리스](https://github.com/G-LePiz/orbit-hub/releases/latest)에서 `orbit-hub-x.y.z.zip`을 받아
+   `docker` 공유 폴더에 올리고 **여기에 압축 풀기**를 합니다. `docker/orbit-hub` 폴더가 생겨야 합니다.
+   이 폴더에 쓸 수 있는 사람은 본인만 두세요.
 3. **Container Manager → 프로젝트 → 생성**: 프로젝트 이름 `orbit-hub-installer`, 경로 `docker/orbit-hub/installer`,
-   안에 있는 `docker-compose.yml`을 사용해 실행합니다.
-4. 프로젝트 **로그**(또는 `agent/setup.log`)에서 **접속 주소**와 **설치 코드**를 확인합니다.
+   **기존 docker-compose.yml을 사용**을 선택해 완료합니다.
+4. 몇 분 뒤 프로젝트 **로그**(또는 `agent/setup.log`)에서 **접속 주소**와 **설치 코드**를 확인합니다.
 5. 접속 주소에서 설치 코드로 계정을 만듭니다. 설치용 프로젝트는 한 번 실행하고 멈추며, 삭제해도 됩니다.
 
 접속 주소는 `https://orbithub.이름.synology.me`로 정하고 역방향 프록시도 만듭니다. 다른 주소를 쓰려면
