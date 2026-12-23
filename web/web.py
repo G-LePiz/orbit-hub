@@ -285,6 +285,7 @@ def init_accounts():
         INSERT OR IGNORE INTO modes VALUES(1,1,1);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,at INTEGER,source TEXT,name TEXT,result TEXT);
         CREATE INDEX IF NOT EXISTS events_at ON events(at);
+        CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT);
         """)
     os.chmod(DB,0o600)
     seed_admin()
@@ -338,9 +339,24 @@ def active_profile(sid,c):
     elif modes(c)['dsm'] and settings()['users'].get(p['name'])==p['role']:return p
     return None
 
+def operators_file():
+    try:
+        data=json.loads((ROOT/'operators.json').read_text())
+        return data if isinstance(data,dict) else {}
+    except (OSError,ValueError):return {}
+
 def hub_owner():
-    try:return json.loads((ROOT/'operators.json').read_text()).get('owner')
-    except (OSError,ValueError,AttributeError):return None
+    """Named in operators.json, or else whoever created the first account."""
+    named=operators_file().get('owner')
+    if named:return named
+    try:
+        with closing(db()) as c:row=c.execute("SELECT value FROM meta WHERE key='owner'").fetchone()
+    except sqlite3.Error:return None
+    return row[0] if row else None
+
+def setup_needed(c):
+    """A new installation: a setup code was issued and there is no account yet."""
+    return bool(operators_file().get('setup')) and not c.execute('SELECT 1 FROM members').fetchone()
 
 def owner(p):
     """The DSM owner, or the Hub administrator the installer created."""
@@ -381,6 +397,8 @@ class Accounts:
             sid=self.getcookie(SID)
             with closing(db()) as c,c:
                 p=active_profile(sid,c)
+                if self.path=='/auth/setup':
+                    return self.first_account(c,a,sid)
                 if self.path=='/auth/local':
                     return self.local_login(c,a,sid)
                 if not p:return self.reply(401)
@@ -428,8 +446,38 @@ class Accounts:
                 c.commit()
                 return self.response()
         except (ValueError,TypeError,RecursionError) as err:
-            return self.response(400,error=str(err) if type(err)==ValueError and str(err)[:1] in '아입계임로D' else '입력값을 확인하세요.')
+            return self.response(400,error=str(err) if type(err)==ValueError and str(err)[:1] in '아입계임로비D' else '입력값을 확인하세요.')
         except (sqlite3.Error,OSError):return self.reply(503)
+
+    def first_account(self,c,a,sid):
+        """Creates the owner of a new installation. Works only while there is no account at all."""
+        if not setup_needed(c):return self.reply(403)
+        now=int(time.time())
+        tries=c.execute("SELECT count(*) FROM events WHERE source='Hub' AND name='-setup' AND at>?",(now-300,)).fetchone()[0]
+        if tries>=6 or not work.acquire(False):return self.reply(429)
+        try:
+            code=re.sub(r'[^A-Z0-9]','',str(a.get('code',''))[:32].upper())
+            if not hmac.compare_digest(hashlib.sha256(code.encode()).hexdigest(),str(operators_file().get('setup'))):
+                log_event(c,'Hub','-setup','실패')
+                c.commit()
+                return self.response(401,error='설치 코드를 확인하세요.')
+            name=a.get('name').strip().lower() if isinstance(a.get('name'),str) else ''
+            require(re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,39}',name),'아이디는 영문 소문자 또는 숫자로 시작하는 3~40자입니다.')
+            require(valid_password(a.get('password')),'비밀번호는 8~128자로 서로 다른 문자 5개 이상을 사용하세요.')
+            secret=hash_password(a['password'])
+            c.execute('BEGIN IMMEDIATE')
+            if not setup_needed(c):return self.reply(403)
+            c.execute('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)',(name,'admin',json.dumps(list(APP_IDS)),1,secret,0,1,1))
+            c.execute("INSERT OR REPLACE INTO meta VALUES('owner',?)",(name,))
+            info=member_info(member(c,name))
+            log_event(c,'Hub',name,'성공')
+            c.commit()
+            key=secrets.token_urlsafe(32)
+            with lock:
+                sessions.pop(sid,None)
+                sessions[key]=dict(**info,key=challenge('local|'+name),local=True,migrate=False,at=now,until=now+28800)
+            return self.reply(204,headers=[('Set-Cookie',cookie(SID,key))])
+        finally:work.release()
 
     def local_login(self,c,a,sid):
         if not modes(c)['local']:return self.reply(403)
@@ -537,10 +585,11 @@ class Web(Accounts,BaseHTTPRequestHandler):
     def redirect(self,url,*cookies):
         return self.reply(303,headers=[('Location',url)]+[('Set-Cookie',c) for c in cookies])
     def login(self,msg=''):
-        return self.reply(200,branded((ROOT/'login.html').read_text()).replace('{{sso}}',SSO).replace('{{modes}}',json.dumps(login_modes())).replace('{{message}}',msg).encode(),'text/html')
+        with closing(db()) as c:first='1' if setup_needed(c) else ''
+        return self.reply(200,branded((ROOT/'login.html').read_text()).replace('{{setup}}',first).replace('{{sso}}',SSO).replace('{{modes}}',json.dumps(login_modes())).replace('{{message}}',msg).encode(),'text/html')
     def do_POST(self):
         if self.headers.get('Origin')!=SITE: return self.reply(403,b'Origin rejected')
-        if self.path in ('/auth/local','/api/password','/api/accounts/list','/api/accounts/modes','/api/accounts/save'):
+        if self.path in ('/auth/setup','/auth/local','/api/password','/api/accounts/list','/api/accounts/modes','/api/accounts/save'):
             return self.accounts()
         if self.path=='/api/push':
             return self.push_action()

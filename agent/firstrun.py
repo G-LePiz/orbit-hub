@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""First installation: writes the address file and a one-time administrator password."""
+"""First installation: writes the address file and the code for creating the first account."""
 import hashlib, json, os, re, secrets, sys
 from pathlib import Path
 
@@ -31,14 +31,18 @@ def main(args, web=None):
         save('site.json', dict(site=args[0], dsm=dsm, sso=''))
     elif not (WEB / 'site.json').is_file():
         sys.exit('대시보드 주소를 알려주세요. 예: sh setup.sh https://dashboard.example.synology.me')
-    if not (WEB / 'operators.json').is_file():
-        password = secrets.token_urlsafe(12)
-        salt = secrets.token_bytes(16)
-        digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 600000)
-        save('first-admin.json', dict(name='admin', secret=salt.hex() + ':' + digest.hex()))
-        save('operators.json', dict(owner='admin', local=['admin']))
-        print('첫 관리자 아이디: admin')
-        print('임시 비밀번호: ' + password + '   (첫 로그인에서 바꿉니다)')
+    fresh = not (WEB / 'operators.json').is_file()
+    if not fresh:
+        try:
+            fresh = 'setup' in json.loads((WEB / 'operators.json').read_text(encoding='utf-8'))
+        except (ValueError, TypeError):
+            pass
+    if fresh:
+        # The first account is made in the browser. The code proves it is the person who installed.
+        code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(8))
+        save('operators.json', dict(setup=hashlib.sha256(code.encode()).hexdigest(), local=[]))
+        print('설치 코드: %s-%s   (대시보드에 접속해 계정을 만들 때 입력합니다. 계정을 이미 만들었다면 필요 없습니다.)'
+              % (code[:4], code[4:]))
 
 
 if __name__ == '__main__':

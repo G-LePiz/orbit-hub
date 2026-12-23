@@ -381,6 +381,7 @@ dialog:has(#acct .acctTabs){height:min(560px,92vh);height:min(560px,92dvh)}
 @keyframes update-pulse{0%{box-shadow:0 0 0 0 #ff7a3da8}70%{box-shadow:0 0 0 10px #ff7a3d00}100%{box-shadow:0 0 0 0 #ff7a3d00}}
 @keyframes update-shine{0%,35%{left:-60%}75%,100%{left:130%}}
 @media(prefers-reduced-motion:reduce){#appUpdate:not([hidden]),#appUpdate::after{animation:none}#appUpdate::after{display:none}}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{transition:background-color 100000s 0s;-webkit-text-fill-color:currentColor}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:46px;height:46px;flex:none}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}

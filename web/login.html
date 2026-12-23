@@ -88,6 +88,11 @@ input[type=checkbox]:checked:after{animation:tickCheck .25s ease-out}
 [aria-invalid="true"]{outline:2px solid #d9480f}
 :root{--lg1:#6db3ff;--lg2:#1d4fd0;--lg3:#19c9a6;--lg4:#1d6fe0}@media(prefers-color-scheme:dark){:root{--lg1:#b4daff;--lg2:#4d8dff;--lg3:#4ff0cd;--lg4:#7ab4ff}}
 .brand svg.orbit-mark{width:52px;height:44px}
+#setup button{margin-top:18px}#setup aside:not(:empty){margin:10px 0 0}
+/* Browser autofill: keep our background and type instead of the browser's pale box. */
+input.field:-webkit-autofill,input.field:-webkit-autofill:hover,input.field:-webkit-autofill:focus{transition:background-color 100000s 0s;-webkit-text-fill-color:#1c3556;caret-color:#1c3556}
+input.field:-webkit-autofill::first-line{font-family:Pretendard,sans-serif;font-size:14px}
+@media(prefers-color-scheme:dark){input.field:-webkit-autofill,input.field:-webkit-autofill:hover,input.field:-webkit-autofill:focus{-webkit-text-fill-color:#eff7ff;caret-color:#eff7ff}}
 </style>
 <div id="scene" aria-hidden="true"><canvas id="landscape"></canvas><div id="stars"></div><canvas id="planet"></canvas><div id="satellites"></div></div>
 <main><article>
@@ -103,6 +108,15 @@ input[type=checkbox]:checked:after{animation:tickCheck .25s ease-out}
 <input class="field" hidden disabled aria-label="새 비밀번호" type="password" placeholder="새 비밀번호 (8~128자)" minlength="8" maxlength="128" autocomplete="new-password" required>
 <input class="field" hidden disabled aria-label="새 비밀번호 확인" type="password" placeholder="새 비밀번호 확인" minlength="8" maxlength="128" autocomplete="new-password" required></fieldset></div><label><input type="checkbox" name="remember" value="yes">이 기기에서 7일간 로그인 유지</label>
 <button type="submit">DSM 계정으로 로그인<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+</form>
+<form id="setup" hidden novalidate>
+<p>처음 설치했습니다. 이 NAS의 소유자 계정을 만드세요. 설치 코드는 <b>agent/setup.log</b>에 있습니다.</p>
+<aside role="alert"></aside>
+<input class="field" name="code" aria-label="설치 코드" placeholder="설치 코드 (예: AB12-CD34)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+<input class="field" name="name" aria-label="아이디" placeholder="아이디 (영문 소문자·숫자 3자 이상)" autocomplete="username" minlength="3" maxlength="40" required>
+<input class="field" name="password" type="password" aria-label="비밀번호" placeholder="비밀번호 (8자 이상)" autocomplete="new-password" minlength="8" maxlength="128" required>
+<input class="field" name="again" type="password" aria-label="비밀번호 확인" placeholder="비밀번호 확인" autocomplete="new-password" minlength="8" maxlength="128" required>
+<button type="submit">계정 만들고 시작</button>
 </form>
 <footer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 3.7 5v6q.4 7.6 8.3 11 7.9-3.4 8.3-11V5Z"/><path d="m8.4 11.5 2.5 2.5 4.8-5"/></svg>비밀번호는 Synology에서만 입력합니다.</footer>
 </article></main>
@@ -349,5 +363,31 @@ function returnFromHub(){
  document.querySelector('article').animate([{opacity:0,transform:'translateY(12px) scale(.98)'},{opacity:1,transform:'none'}],{duration:370,delay:170,fill:'backwards',easing:ease});
 }
 returnFromHub();
+</script>
+<script>
+// A new installation shows account creation instead of the login form.
+if('{{setup}}'==='1'){
+ const first=document.querySelector('#setup'),warn=first.querySelector('aside'),go=first.querySelector('button');
+ document.querySelector('form[action="/auth/start"]').hidden=true;document.querySelector('.switch').hidden=true;
+ document.querySelector('h1').textContent='Orbit Hub 계정 만들기';
+ document.title='Orbit Hub · 계정 만들기';
+ document.querySelector('footer').lastChild.nodeValue='이 계정이 대시보드의 소유자가 됩니다.';
+ first.hidden=false;
+ // The browser shows its own bubbles for a novalidate form only when asked.
+ first.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(go.disabled||!first.reportValidity())return;
+  const v=Object.fromEntries(new FormData(first));
+  if(v.password!==v.again){warn.textContent='비밀번호가 일치하지 않습니다.';first.elements.again.focus();return}
+  go.disabled=true;warn.textContent='계정을 만들고 있습니다.';
+  try{
+   const r=await fetch('/auth/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v.code,name:v.name,password:v.password})});
+   if(r.status===204){location.replace('/');return}
+   const body=await r.json().catch(()=>({}));
+   warn.textContent=body.error||(r.status===429?'시도 횟수가 많습니다. 5분 후 다시 시도하세요.':'계정을 만들 수 없습니다. 새로고침해 다시 확인하세요.')
+  }catch{warn.textContent='서버 연결을 확인하세요.'}
+  go.disabled=false
+ })
+}
 </script></html>
 

@@ -12,7 +12,7 @@ Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
    sh /volume1/docker/orbit-hub/agent/setup.sh https://dashboard.example.synology.me
    ```
    DSM 주소가 `:5001` 기본값과 다르면 뒤에 하나 더 적습니다.
-5. `agent/setup.log`에서 **임시 비밀번호**를 확인하고, 아이디 `admin`으로 로그인해 바로 바꿉니다.
+5. 대시보드 주소에 접속하면 **계정 만들기** 화면이 나옵니다. `agent/setup.log`의 **설치 코드**를 넣고 아이디와 비밀번호를 정합니다.
 6. 끝입니다. NAS Agent는 `orbit-hub-agent` 컨테이너로 계속 실행되며, 4번의 작업은 지워도 됩니다.
    `setup.log`에 컨테이너를 만들지 못했다고 나오면, `root` 작업으로 `python3 /volume1/@orbit-agent/agent.py` 를 **1분마다** 실행합니다.
 
