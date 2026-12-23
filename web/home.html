@@ -1629,6 +1629,31 @@ if(monitoring){
 let dsmInfo=null;
 const dsmName=()=>dsmInfo?.version||'7.4';
 let appInfo=null,appBusy=false;
+const verNumber=v=>String(v).split('.').reduce((a,n)=>a*10000+Number(n),0);
+// Release text is inserted as text only.
+function changeList(box,entries){
+ box.replaceChildren();
+ const put=(tag,text,parent=box)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+ for(const e of entries){
+  put('h3',e.version).style.margin='14px 0 4px';
+  for(const [title,items] of Object.entries(e.sections||{})){
+   put('b',title).style.cssText='display:block;margin-top:6px;color:var(--act)';
+   const list=put('ul','');list.style.cssText='margin:4px 0;padding-left:18px';
+   for(const item of items)put('li',item,list)
+  }
+ }
+}
+// Everything between the installed version and the new one, including skipped releases.
+function newChanges(info,box){
+ const entries=(info.history||[]).filter(e=>verNumber(e.version)>verNumber(info.current)&&verNumber(e.version)<=verNumber(info.latest));
+ if(entries.length)changeList(box,entries);
+ else{box.style.whiteSpace='pre-wrap';box.textContent=info.notes}
+}
+function showChanges(){
+ openBox('변경 내역','<div id="changeLog"></div>');
+ const box=$('#changeLog'),entries=(appInfo?.history||[]).filter(e=>verNumber(e.version)<=verNumber(appInfo.current));
+ if(entries.length)changeList(box,entries);else box.textContent='아직 받은 변경 내역이 없습니다. 설정의 업데이트 확인을 눌러 주세요.'
+}
 function paintApp(info){appInfo=info;$('#appUpdate').hidden=!info?.available}
 async function appUpdate(button,message){
  if(!confirm('Orbit Hub를 업데이트할까요? 1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다.'))return;
@@ -1651,9 +1676,9 @@ async function appUpdate(button,message){
  }catch(err){message.textContent=err.message;button.disabled=false}
 }
 $('#appUpdate').onclick=()=>{
- openBox('Orbit Hub 업데이트','<p id="appVer"></p><p id="appNotes" style="white-space:pre-wrap"></p><button type="button" class="save" id="appGo">업데이트</button><p id="appMsg" role="status"></p>');
+ openBox('Orbit Hub 업데이트','<p id="appVer"></p><div id="appNotes"></div><button type="button" class="save" id="appGo">업데이트</button><p id="appMsg" role="status"></p>');
  $('#appVer').textContent='현재 '+appInfo.current+' → 새 버전 '+appInfo.latest;
- $('#appNotes').textContent=appInfo.notes;
+ newChanges(appInfo,$('#appNotes'));
  $('#appGo').onclick=()=>appUpdate($('#appGo'),$('#appMsg'))
 };
 function paintDsm(info){
@@ -1817,7 +1842,9 @@ function openSettings(){openBox('대시보드 설정','<p>Orbit Hub · NAS Dashb
  if(!admin)return;
  const row=document.createElement('button');row.type='button';row.className='link';row.id='checkUpdate';row.textContent='업데이트 확인 ›';row.style.cssText='display:block;width:100%;text-align:left;padding:13px;margin-top:10px';
  const msg=document.createElement('p');msg.setAttribute('role','status');
- detail.append(row,msg);
+ const log=document.createElement('button');log.type='button';log.className='link';log.id='showChanges';log.textContent='변경 내역 ›';log.style.cssText=row.style.cssText;
+ log.onclick=showChanges;
+ detail.append(log,row,msg);
  row.onclick=()=>checkUpdate(row,msg)
 }
 $('#settings').onclick=openSettings;
@@ -1840,7 +1867,7 @@ async function checkUpdate(button,message){
    paintApp(s.app);
    if(s.app?.available&&message.isConnected){
     const go=document.createElement('button');go.type='button';go.className='save';go.textContent=s.app.latest+' 업데이트';
-    const note=document.createElement('p');note.style.whiteSpace='pre-wrap';note.textContent=s.app.notes;
+    const note=document.createElement('div');newChanges(s.app,note);
     message.after(note,go);go.onclick=()=>appUpdate(go,message)
    }
    button.disabled=false;return

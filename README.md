@@ -45,7 +45,7 @@ Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
 ## 배포하는 사람 (한 번만 준비)
 1. `python release.py keygen` — 서명 키를 만듭니다. 개인 키(`~/.orbit-hub/release-key.pem`)는 백업하고 공유하지 않습니다.
 2. `agent/update.conf`의 `url`에 `latest.json`의 https 주소를 적습니다.
-3. 새 버전: 변경을 git에 커밋한 뒤 `python release.py build 1.1.0 "바뀐 내용"`.
+3. 새 버전: 변경을 git에 커밋한 뒤 `CHANGELOG.md` 맨 위에 새 버전 항목을 적고 `python release.py build 1.2.0`.
    `../orbit-hub-release`의 파일 3개를 2번 주소의 위치에 올립니다.
 
 처음 설치용 압축 파일도 이때 만든 `orbit-hub-<버전>.zip`을 사용해야 업데이트 버튼이 동작합니다.

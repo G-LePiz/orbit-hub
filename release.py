@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run on the publisher's PC.  python release.py keygen  |  python release.py build 1.1.0 "what changed" """
+"""Run on the publisher's PC.  python release.py keygen  |  python release.py build 1.2.0     (the text comes from CHANGELOG.md) """
 import hashlib, json, re, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
@@ -28,11 +28,31 @@ def files():
     return [n for n in out.decode('utf-8').split('\0') if n and not SKIP.match(n)]
 
 
-def build(version, notes, out=None):
+def changelog():
+    """CHANGELOG.md as [{version, sections: {title: [items]}}], newest first."""
+    entries, section = [], None
+    for line in (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8').splitlines():
+        if re.fullmatch(r'## \d+\.\d+\.\d+', line.strip()):
+            entries.append(dict(version=line.split()[1], sections={}))
+            section = None
+        elif entries and line.startswith('### '):
+            section = entries[-1]['sections'].setdefault(line[4:].strip(), [])
+        elif section is not None and line.startswith('- '):
+            section.append(line[2:].strip())
+    return entries
+
+
+def build(version, out=None):
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         sys.exit('버전은 1.2.3 형식입니다.')
     if not KEY.is_file() or not (ROOT / 'agent' / 'update.pub').is_file():
         sys.exit('먼저 python release.py keygen 을 실행하세요.')
+    history = [e for e in changelog()][:12]
+    if not history or history[0]['version'] != version or not history[0]['sections']:
+        sys.exit('CHANGELOG.md 맨 위에 "## %s" 항목을 먼저 적으세요.' % version)
+    # Plain text as well, for installations that only know "notes".
+    notes = '\n'.join('[%s]\n%s' % (title, '\n'.join('- ' + i for i in items))
+                      for title, items in history[0]['sections'].items())
     (ROOT / 'VERSION').write_text(version + '\n', encoding='utf-8', newline='\n')
     out = out or ROOT.parent / 'orbit-hub-release'
     out.mkdir(exist_ok=True)
@@ -45,7 +65,7 @@ def build(version, notes, out=None):
             archive.writestr('orbit-hub/' + item, data)
     digest = hashlib.sha256((out / name).read_bytes()).hexdigest()
     manifest = out / 'latest.json'
-    manifest.write_text(json.dumps(dict(version=version, file=name, sha256=digest, notes=notes),
+    manifest.write_text(json.dumps(dict(version=version, file=name, sha256=digest, notes=notes, history=history),
                                    ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     openssl('dgst', '-sha256', '-sign', str(KEY), '-out', str(out / 'latest.json.sig'), str(manifest))
     print('만든 파일: %s, latest.json, latest.json.sig  (%s)' % (name, out))
@@ -54,7 +74,7 @@ def build(version, notes, out=None):
 if __name__ == '__main__':
     if sys.argv[1:] == ['keygen']:
         keygen()
-    elif len(sys.argv) == 4 and sys.argv[1] == 'build':
-        build(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == 'build':
+        build(sys.argv[2])
     else:
         sys.exit(__doc__)

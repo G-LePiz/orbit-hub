@@ -53,6 +53,19 @@ def signed(home, data, signature):
     return done.returncode == 0
 
 
+def clean_history(value):
+    """Keeps only the expected shape; the text is shown on the dashboard."""
+    out = []
+    for entry in value if isinstance(value, list) else []:
+        if not isinstance(entry, dict) or not VERSION.fullmatch(str(entry.get('version'))):
+            continue
+        sections = entry.get('sections') if isinstance(entry.get('sections'), dict) else {}
+        out.append(dict(version=entry['version'], sections={
+            str(title)[:30]: [str(i)[:200] for i in items[:30]]
+            for title, items in list(sections.items())[:6] if isinstance(items, list)}))
+    return out[:12]
+
+
 def latest(home):
     """The signed description of the newest release."""
     url = source(home)
@@ -66,7 +79,8 @@ def latest(home):
             and re.fullmatch(r'[0-9a-f]{64}', str(info.get('sha256')))):
         raise ValueError('bad release description')
     return dict(version=info['version'], file=info['file'], sha256=info['sha256'],
-                notes=str(info.get('notes', ''))[:2000], url=urljoin(url, info['file']))
+                notes=str(info.get('notes', ''))[:2000],
+                history=clean_history(info.get('history')), url=urljoin(url, info['file']))
 
 
 def status(home, cached=True):
@@ -83,13 +97,13 @@ def status(home, cached=True):
     except (OSError, ValueError):
         try:
             found = latest(home)
-            seen = dict(version=found['version'], notes=found['notes']) if found else {}
+            seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', [])) if found else {}
         except Exception as err:
             print('update check:', type(err).__name__, err, flush=True)
             seen = {}
         store.write_text(json.dumps(seen), encoding='utf-8')
     version = seen.get('version', '')
-    return dict(current=current, latest=version, notes=seen.get('notes', ''),
+    return dict(current=current, latest=version, notes=seen.get('notes', ''), history=seen.get('history', []),
                 available=bool(version) and newer(version, current))
 
 
@@ -99,7 +113,7 @@ def check(home):
     if not current or not source(home) or not (home / 'update.pub').is_file():
         return dict(ok=False, message='업데이트 설정이 없습니다. 설치 작업을 다시 실행하세요.')
     found = latest(home)
-    seen = dict(version=found['version'], notes=found['notes'])
+    seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', []))
     (home / 'release.json').write_text(json.dumps(seen), encoding='utf-8')
     if newer(found['version'], current):
         return dict(ok=True, message='새 버전 ' + found['version'] + '이 있습니다.')

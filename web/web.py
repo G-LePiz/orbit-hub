@@ -62,7 +62,7 @@ def app_status(now):
         state=json.loads((CONTROL/'out'/'state.json').read_bytes())
         u=state['update']
         if now-state['at']>300:return None
-        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),available=u['available'] is True)
+        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),history=u.get('history') or [],available=u['available'] is True)
     except (OSError,ValueError,KeyError,TypeError):return None
 
 def host_metrics():
