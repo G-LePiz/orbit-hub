@@ -52,7 +52,11 @@ running() {
 if [ -n "$FIRST" ]; then up; else up --force-recreate web; fi
 if [ $? = 0 ] && running; then
   docker logs --tail 20 "$($DC -p "$PROJECT" ps -q web)"
-  echo "성공. 이제 1분마다 실행할 작업을 등록하세요:  python3 ${ORBIT_DEST:-/volume1/@orbit-agent}/agent.py"
+  if python3 "${ORBIT_DEST:-/volume1/@orbit-agent}/agent.py" --ensure; then
+    echo "성공. NAS Agent가 컨테이너(orbit-hub-agent)로 실행 중입니다. 반복 작업은 등록하지 않아도 됩니다."
+  else
+    echo "성공. Agent 컨테이너를 만들지 못했으니 1분마다 실행할 작업을 등록하세요:  python3 ${ORBIT_DEST:-/volume1/@orbit-agent}/agent.py"
+  fi
 else
   docker logs --tail 40 "$($DC -p "$PROJECT" ps -aq web)"
   if [ -n "$FIRST" ]; then

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Orbit Hub NAS agent: collects NAS status and runs the few actions the dashboard may ask for.
 
-Started every minute by the DSM Task Scheduler as root. The web container can only drop
+Runs as root inside its own container (orbit-hub-agent), which Docker keeps alive; a DSM task
+running this file once a minute also works and starts that container. The web container can only drop
 request files into control/in; this script decides what is allowed (config.json).
 """
 import json, os, re, shutil, sqlite3, stat, subprocess, sys, threading, time
@@ -25,6 +26,10 @@ VERSION_FILE = Path('/etc.defaults/VERSION')
 CHECK_EVERY, RETRY_AFTER = 6 * 3600, 3600
 FIELDS = {'ID': 'id', 'Name': 'name', 'State': 'state', 'Type': 'type', 'Next Trigger': 'next',
           'Last Run Time': 'last', 'Status': 'status'}
+SERVICE, IMAGE, SPEC = 'orbit-hub-agent', 'python:3.12-alpine', '1'
+# A backup must not die when the agent's container stops: move it out of the container's groups first.
+DETACH = ['/bin/sh', '-c', 'for f in /sys/fs/cgroup/cgroup.procs /sys/fs/cgroup/*/cgroup.procs; do '
+          '[ -f "$f" ] && echo $$ 2>/dev/null >"$f"; done; exec "$@"', 'detach'] if os.name == 'posix' else []
 DOCKER = next((p for p in ('/usr/local/bin/docker', '/usr/bin/docker') if os.path.exists(p)), 'docker')
 
 
@@ -51,7 +56,8 @@ def containers():
     for item in inspect_all():
         project = (item['Config'].get('Labels') or {}).get('com.docker.compose.project')
         # The dashboard itself is never controllable: stopping it would cut off the way back.
-        if any(str(m.get('Source', '')).startswith(str(CONTROL)) for m in item.get('Mounts') or []):
+        if (item['Config'].get('Labels') or {}).get('orbit.agent') or any(
+                str(m.get('Source', '')).startswith(str(CONTROL)) for m in item.get('Mounts') or []):
             own.add(project or item['Name'])
         rows.append(dict(name=item['Name'].lstrip('/'), state=item['State']['Status'],
                          project=project, raw=item['Name']))
@@ -403,7 +409,7 @@ def run_task(number):
     if row.get('status') == 'Running':
         return dict(ok=False, message='이미 실행 중인 작업입니다.')
     # A backup can take hours, so leave it running and report through the task list.
-    child = subprocess.Popen([SCHEDTASK, '--run', 'id=%d' % number], start_new_session=True,
+    child = subprocess.Popen(DETACH + [SCHEDTASK, '--run', 'id=%d' % number], start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         code = child.wait(timeout=5)
@@ -727,15 +733,60 @@ def clean():
                 pass
 
 
-def main(duration=57):
+def service_command():
+    """A container that does nothing but step onto the NAS and run this very file there.
+    It is described here, in a folder only root can write, not by a compose file in a share."""
+    start = ('PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin; '
+             'export PATH HOME=/root PYTHONIOENCODING=utf-8; exec python3 "$0" --service')
+    return ['run', '-d', '--name', SERVICE, '--restart', 'unless-stopped', '--privileged', '--pid=host',
+            '--network', 'none', '--label', 'orbit.agent=' + SPEC,
+            '--log-driver', 'json-file', '--log-opt', 'max-size=1m', '--log-opt', 'max-file=2', IMAGE,
+            'nsenter', '-t', '1', '-m', '-u', '-i', '-n', '--', '/usr/bin/env', '-i', '/bin/sh', '-c', start,
+            str(HOME / 'agent.py')]
+
+
+def ensure_service():
+    """Creates or starts the agent container. "service": false in config.json keeps the DSM task only."""
+    try:
+        if config().get('service') is False:
+            return False
+    except (OSError, ValueError, AttributeError):
+        pass
+    code, out = docker('inspect', '-f', '{{index .Config.Labels "orbit.agent"}} {{.State.Status}}', SERVICE)
+    if not code:
+        spec, _, status = out.decode().strip().partition(' ')
+        if spec == SPEC:
+            if status not in ('running', 'restarting'):
+                return not docker('start', SERVICE)[0]
+            return True
+        docker('rm', '-f', SERVICE)
+    code, out = docker(*service_command(), timeout=300)
+    if code:
+        print('agent container:', out[-300:].decode('utf-8', 'replace'), flush=True)
+    return not code
+
+
+def program_stamp():
+    return [(HOME / n).stat().st_mtime_ns for n in ('agent.py', 'updater.py') if (HOME / n).is_file()]
+
+
+def main(duration=57, service=False):
     lock = open(HOME / 'agent.lock', 'w')
     if fcntl:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            # The container waits for a running DSM task to finish; a task never waits.
+            fcntl.flock(lock, fcntl.LOCK_EX if service else fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             return
+    if not service:
+        try:
+            ensure_service()
+        except Exception as err:  # whatever happens, this run still serves the dashboard
+            print('agent container:', type(err).__name__, err, flush=True)
+    stamp = program_stamp()
     clean()
-    end, refresh = time.time() + duration, 0
+    cleaned = time.time()
+    end, refresh = None if service else time.time() + duration, 0
     # Collected on the side, so that a slow action never leaves the dashboard without data.
     stop = threading.Event()
     collector = threading.Thread(target=monitor, args=(stop,), daemon=True)
@@ -751,7 +802,13 @@ def main(duration=57):
         except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as err:
             print('agent:', type(err).__name__, err, flush=True)
             refresh = time.time() + 6
-        if time.time() >= end:
+        if service:
+            if program_stamp() != stamp:
+                break  # updated: exit, and Docker starts the new program
+            if time.time() - cleaned > 600:
+                clean()
+                cleaned = time.time()
+        elif time.time() >= end:
             break
         time.sleep(2)
     stop.set()
@@ -759,4 +816,6 @@ def main(duration=57):
 
 
 if __name__ == '__main__':
-    main()
+    if '--ensure' in sys.argv:
+        sys.exit(0 if ensure_service() else 1)
+    main(service='--service' in sys.argv)

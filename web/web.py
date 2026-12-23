@@ -661,7 +661,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
             if action!='run':return self.reply(400)
             command,name=a.get('command'),a.get('name')
             if command not in ('start','stop','restart','logs','task','project','update','check','schedule','unschedule'):return self.reply(400)
-            if not alive:return self.response(503,error='NAS 실행 스크립트의 응답이 없습니다.')
+            if not alive:return self.response(503,error='NAS Agent의 응답이 없습니다.')
             if command=='task':
                 number=a.get('task')
                 if type(number)!=int:return self.reply(400)

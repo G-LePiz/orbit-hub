@@ -1679,7 +1679,7 @@ async function controlPaint(){
  let s;
  try{s=await controlCall('state')}catch(err){if(list.isConnected)list.textContent=err.message;return}
  if(!list.isConnected||tab!==controlTab)return;
- $('#ctlNote').textContent=!s.agent?'NAS 실행 스크립트의 응답이 없습니다. DSM 작업 스케줄러를 확인하세요.':!s.fresh?'실행은 로그인 후 30분 안에만 가능합니다. 로그아웃한 뒤 다시 로그인하세요.':'NAS에서 허용한 항목만 실행할 수 있습니다.';
+ $('#ctlNote').textContent=!s.agent?'NAS Agent의 응답이 없습니다. Container Manager에서 orbit-hub-agent를 확인하세요.':!s.fresh?'실행은 로그인 후 30분 안에만 가능합니다. 로그아웃한 뒤 다시 로그인하세요.':'NAS에서 허용한 항목만 실행할 수 있습니다.';
  list.replaceChildren();
  const add=(title,detail,allowed,actions)=>{
   const row=document.createElement('div');row.className='row ctlRow';

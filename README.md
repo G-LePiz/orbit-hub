@@ -13,12 +13,16 @@ Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
    ```
    DSM 주소가 `:5001` 기본값과 다르면 뒤에 하나 더 적습니다.
 5. `agent/setup.log`에서 **임시 비밀번호**를 확인하고, 아이디 `admin`으로 로그인해 바로 바꿉니다.
-6. `root` 사용자 작업을 하나 더 만들어 **매일, 1분마다** 반복합니다.
-   ```
-   python3 /volume1/@orbit-agent/agent.py
-   ```
+6. 끝입니다. NAS Agent는 `orbit-hub-agent` 컨테이너로 계속 실행되며, 4번의 작업은 지워도 됩니다.
+   `setup.log`에 컨테이너를 만들지 못했다고 나오면, `root` 작업으로 `python3 /volume1/@orbit-agent/agent.py` 를 **1분마다** 실행합니다.
 
 `docker` 폴더가 `volume2`에 있으면 4번의 경로도 `volume2`로 바꿉니다.
+
+## NAS Agent 컨테이너
+- `orbit-hub-agent`는 DSM 작업, 업데이트 정보, 디스크 상태를 다루려고 **NAS 전체 권한(privileged)** 으로 실행됩니다.
+- Container Manager에서 끄면 NAS 관리 기능이 함께 멈춥니다. 대시보드의 컨테이너 목록에서는 끌 수 없습니다.
+- 1.3.x에서 올린 경우, 예전 "1분마다" 작업은 **삭제하지 말고 사용만 끕니다**. 컨테이너에 문제가 생기면 다시 켜세요.
+- 컨테이너를 쓰지 않으려면 `agent/config.json`에 `"service": false` 를 넣고 컨테이너를 삭제한 뒤 1분 작업을 유지합니다.
 
 ## 업데이트
 파일을 덮어쓴 뒤 `sh .../agent/setup.sh` 를 주소 없이 실행합니다.
