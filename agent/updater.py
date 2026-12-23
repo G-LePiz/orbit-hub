@@ -93,6 +93,19 @@ def status(home, cached=True):
                 available=bool(version) and newer(version, current))
 
 
+def check(home):
+    """Looks for a new release now instead of waiting for the six-hourly check."""
+    current = read(home, 'VERSION')
+    if not current or not source(home) or not (home / 'update.pub').is_file():
+        return dict(ok=False, message='업데이트 설정이 없습니다. 설치 작업을 다시 실행하세요.')
+    found = latest(home)
+    seen = dict(version=found['version'], notes=found['notes'])
+    (home / 'release.json').write_text(json.dumps(seen), encoding='utf-8')
+    if newer(found['version'], current):
+        return dict(ok=True, message='새 버전 ' + found['version'] + '이 있습니다.')
+    return dict(ok=True, message='최신 버전입니다 (' + current + ').')
+
+
 def unpack(data, folder):
     """Extracts a release, refusing anything that could write outside the expected places."""
     names = []

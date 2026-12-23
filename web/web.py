@@ -48,6 +48,14 @@ def product_style(model,bays):
     return 'background:url(data:image/svg+xml;base64,%s) center/contain no-repeat;aspect-ratio:%d/%d'%(
         base64.b64encode(svg.encode()).decode(),width,height)
 
+def app_version():
+    try:v=(ROOT.parent/'VERSION').read_text().strip()
+    except OSError:v=''
+    if not re.fullmatch(r'\d+\.\d+\.\d+',v):
+        try:v=str(json.loads((CONTROL/'out'/'state.json').read_bytes())['update']['current'])
+        except (OSError,ValueError,KeyError,TypeError):v=''
+    return v if re.fullmatch(r'\d+\.\d+\.\d+',v) else '—'
+
 def app_status(now):
     """Installed and newest version, as the agent last checked them."""
     try:
@@ -638,7 +646,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 return self.reply(200,data,'application/json')
             if action!='run':return self.reply(400)
             command,name=a.get('command'),a.get('name')
-            if command not in ('start','stop','restart','logs','task','project','update'):return self.reply(400)
+            if command not in ('start','stop','restart','logs','task','project','update','check'):return self.reply(400)
             if not alive:return self.response(503,error='NAS 실행 스크립트의 응답이 없습니다.')
             if command=='task':
                 number=a.get('task')
@@ -646,6 +654,8 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 job=next((r for r in jobs if r.get('id')==number and r.get('allowed')),None)
                 if not job:return self.response(403,error='NAS에서 허용하지 않은 작업입니다.')
                 name,order=str(job['name']),dict(action=command,task=number)
+            elif command=='check':
+                name,order='Orbit Hub',dict(action=command)
             elif command=='update':
                 # Replaces the software itself, so only the owner.
                 if not owner(profile):return self.response(403,error='업데이트는 소유자만 할 수 있습니다.')
@@ -674,7 +684,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
             audit('제어',profile['name'],detail)
             tmp.write_text(json.dumps(dict(order,at=time.time())))
             tmp.replace(CONTROL/'in'/(key+'.json'))
-            if command!='logs' and order.get('op')!='plan' and push_service:
+            if command not in ('logs','check') and order.get('op')!='plan' and push_service:
                 label=dict(start='컨테이너 시작',stop='컨테이너 중지',restart='컨테이너 재시작',task='작업 실행',up='프로젝트 추가',delete='프로젝트 삭제',update='업데이트')[order.get('op',command)]
                 push_service.notify(dict(title=label+' 요청',body=push.clip(name+' · '+profile['name'],200),tag='control-'+key))
             return self.response(id=key)
@@ -741,7 +751,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
             except (ValueError,sqlite3.Error,OSError):return self.reply(503,headers=headers)
         if url.path=='/api/status': return self.status_data(profile['role'],profile['key'])
         info=device_info()
-        page=(ROOT/'home.html').read_text().replace('{{dsm}}',DSM_URL).replace('{{model}}',info['model']).replace(
+        page=(ROOT/'home.html').read_text().replace('{{version}}',app_version()).replace('{{dsm}}',DSM_URL).replace('{{model}}',info['model']).replace(
             '{{volcount}}',str(len(info['volumes']))).replace('{{product}}',product_style(info['model'],info['bays']))
         for i,n in enumerate(info['volumes']):
             page=page.replace('{{vol%d}}'%(i+1),str(n))

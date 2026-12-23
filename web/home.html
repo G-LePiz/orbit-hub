@@ -1812,7 +1812,42 @@ setInterval(()=>{if(!document.hidden&&!historyOffset)fetchHistory(true)},60000);
 
 function view(i){settleAll();$('#ops').hidden=!admin||i!==0;historyPanel.hidden=!monitoring||i!==(admin?3:2);if(!historyPanel.hidden)fetchHistory();allApps=i===1;render();$('nav').style.setProperty('--pos',i);document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));(admin?['overview','launcher','docker']:['overview','launcher']).forEach((id,j)=>$('#'+id).hidden=!!i&&i!==j);$('#traffic').hidden=!monitoring||!!i;$('.columns').style.display=i?'block':'grid';$('#more').hidden=!!i;table(admin&&i===2);scrollTo(0,0);if(dashboardReady)showDashboard(false)}
 ;(admin?['홈','앱','Docker','통계']:viewer?['홈','앱','통계']:['홈','앱']).forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>view(i);$('nav').append(b)});$('nav').style.setProperty('--tabs',$('nav').children.length);view(0);$('#more').onclick=()=>view(2);
-$('#settings').onclick=()=>openBox('대시보드 설정','<p>Orbit Hub · NAS Dashboard</p>'+lines([['장치','{{model}}'],['시스템','DSM '+dsmName()],['NAS 연결',data?'연결됨':'대기 중'],['외부 접속',location.protocol==='https:'?'HTTPS':'로컬']])+(account.local?'<button class="link" id="changePassword" onclick="changePass()">비밀번호 변경<span>›</span></button>':'')+(admin?'<button id="launchHealth" class="link" onclick="healthSettings()">NAS 이상 감지 설정<span>›</span></button><button id="launchBrand" class="link" onclick="brandEditor()">관리자 설정 · 회사 브랜딩<span>›</span></button><button id="launchAccounts" class="link" onclick="accounts()">계정 및 로그인<span>›</span></button>':'')+'<button class="save" style="display:'+(viewer?'none':'inline-block')+'" onclick="edit()">앱 편집</button>');
+function openSettings(){openBox('대시보드 설정','<p>Orbit Hub · NAS Dashboard</p>'+lines([['버전','{{version}}'],['장치','{{model}}'],['시스템','DSM '+dsmName()],['NAS 연결',data?'연결됨':'대기 중'],['외부 접속',location.protocol==='https:'?'HTTPS':'로컬']])+(account.local?'<button class="link" id="changePassword" onclick="changePass()">비밀번호 변경<span>›</span></button>':'')+(admin?'<button id="launchHealth" class="link" onclick="healthSettings()">NAS 이상 감지 설정<span>›</span></button><button id="launchBrand" class="link" onclick="brandEditor()">관리자 설정 · 회사 브랜딩<span>›</span></button><button id="launchAccounts" class="link" onclick="accounts()">계정 및 로그인<span>›</span></button>':'')+'<button class="save" style="display:'+(viewer?'none':'inline-block')+'" onclick="edit()">앱 편집</button>');
+ if(!admin)return;
+ const row=document.createElement('button');row.type='button';row.className='link';row.id='checkUpdate';row.textContent='업데이트 확인 ›';row.style.cssText='display:block;width:100%;text-align:left;padding:13px;margin-top:10px';
+ const msg=document.createElement('p');msg.setAttribute('role','status');
+ detail.append(row,msg);
+ row.onclick=()=>checkUpdate(row,msg)
+}
+$('#settings').onclick=openSettings;
+async function checkUpdate(button,message){
+ button.disabled=true;message.textContent='확인하는 중…';
+ try{
+  const {id}=await controlCall('run',{command:'check'});
+  for(const end=Date.now()+90000;Date.now()<end&&message.isConnected;){
+   await new Promise(done=>setTimeout(done,1500));
+   const r=await controlCall('result',{id});
+   if(r.pending)continue;
+   message.textContent=r.message;
+   // The NAS publishes the new version a moment after it answers.
+   let s;
+   for(let i=0;i<10;i++){
+    s=await (await fetch('/api/status',{cache:'no-store'})).json();
+    if(s.app?.available||!r.message.startsWith('새 버전'))break;
+    await new Promise(done=>setTimeout(done,1500))
+   }
+   paintApp(s.app);
+   if(s.app?.available&&message.isConnected){
+    const go=document.createElement('button');go.type='button';go.className='save';go.textContent=s.app.latest+' 업데이트';
+    const note=document.createElement('p');note.style.whiteSpace='pre-wrap';note.textContent=s.app.notes;
+    message.after(note,go);go.onclick=()=>appUpdate(go,message)
+   }
+   button.disabled=false;return
+  }
+  message.textContent='응답이 없습니다. NAS의 실행 작업이 켜져 있는지 확인하세요.'
+ }catch(err){message.textContent=err.message}
+ button.disabled=false
+}
 const roleLabel={admin:'관리자',user:'일반 사용자',viewer:'조회 전용'};
 const accountError=msg=>{const el=$('#acctError');if(el)el.textContent=msg};
 async function accountPost(url,payload={}){

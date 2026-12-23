@@ -299,6 +299,15 @@ def update_action():
         return dict(ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.')
 
 
+def check_action():
+    import updater
+    try:
+        return updater.check(HOME)
+    except Exception as err:
+        print('update check:', type(err).__name__, err, flush=True)
+        return dict(ok=False, message='새 버전을 확인하지 못했습니다. NAS의 인터넷 연결을 확인하세요.')
+
+
 def project_action(request):
     name, op = request.get('project'), request.get('op')
     if not isinstance(name, str) or not PROJECT_NAME.fullmatch(name) or op not in ('plan', 'up', 'delete'):
@@ -625,6 +634,8 @@ def perform(request):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
         return run_task(number)
+    if action == 'check':
+        return check_action()
     if action == 'update':
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
