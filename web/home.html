@@ -357,9 +357,25 @@ dialog:has(#acct .acctTabs){height:min(620px,92vh);height:min(620px,92dvh)}
 #rows .project[aria-expanded=true] span:first-child::before{transform:rotate(90deg)}
 #rows .project em{margin-left:8px;padding:2px 8px;border-radius:20px;background:var(--track);color:var(--dim);font-size:11px;font-style:normal}
 #rows .usage.partial span:nth-child(2){color:#d9820f}
-#rows .kids{background:color-mix(in srgb,var(--track) 55%,transparent);border-radius:14px}
-#rows .kids .usage{padding-inline:16px 0;font-size:13px}#rows .kids .usage span:first-child{padding-left:10px}
+
 #pushBody .row{align-items:center;gap:10px}#pushBody .row button{margin:0;height:44px;padding:0 18px;border-radius:14px;font-size:14px;font-weight:700}
+dialog>#detail{overflow-x:hidden}
+dialog:has(#acct .acctTabs){height:min(560px,92vh);height:min(560px,92dvh)}
+#detail .st-card button.acctUser{gap:12px}
+#detail .acct-face{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#19c9a6,#1d6fe0);color:#fff;font-weight:800}
+#detail .acct-who{flex:1;min-width:0}#detail .acct-who b{display:block;overflow:hidden;text-overflow:ellipsis}#detail .acct-who small{display:block;margin-top:2px}
+#detail .acct-state{font-style:normal;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--track);color:var(--dim)}
+#detail .acct-state.on{color:var(--mint)}
+#detail .acct-add{width:100%;margin:12px 0 0;padding:14px;border:1px dashed color-mix(in srgb,var(--act) 45%,transparent);border-radius:18px;background:none;color:var(--act);font-weight:800}
+#detail .acct-add:hover{background:var(--track)}
+#rows .usage{padding-inline:16px;border-bottom:0}
+#rows>.usage:not(.labels):not(.project),#rows .grp{border:1px solid var(--line);border-radius:16px;margin-top:8px}
+#rows .grp{overflow:hidden}
+#rows .grp button.usage.project{border:0;border-radius:15px;outline-offset:-3px}
+#rows .grp.open button.usage.project{border-radius:15px 15px 0 0;background:var(--track)}
+#rows .kids{padding:4px 6px 6px}
+#rows .kids .usage{padding-inline:10px;border-radius:12px;font-size:13px}#rows .kids .usage+.usage{border-top:1px solid var(--line);border-radius:0}
+#rows .kids .usage span:first-child{padding-left:16px}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:46px;height:46px;flex:none}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}
@@ -1215,6 +1231,7 @@ for(const [name,list] of entries.slice(0,all?entries.length:5)){
   if(m)memory=(memory||0)+m[1]*unit[m[2]]
  }
  const open=openProjects.has(name);
+ const group=document.createElement('div');group.className='grp'+(open?' open':'');el.append(group);
  const head=document.createElement('button');head.type='button';head.id='project-'+name;
  head.className='usage project '+(running===list.length?'running':running?'partial':'exited');head.setAttribute('aria-expanded',open);
  for(const value of [name,running===list.length?'실행 중':running?running+'/'+list.length+' 실행':'중지',cpu===null?'—':cpu.toFixed(2)+'%',memory===null?'—':memory>=unit.GiB?(memory/unit.GiB).toFixed(2)+'GiB':(memory/unit.MiB).toFixed(1)+'MiB']){const cell=document.createElement('span');cell.textContent=value;head.append(cell)}
@@ -1224,9 +1241,9 @@ for(const [name,list] of entries.slice(0,all?entries.length:5)){
   const next=document.getElementById('project-'+name);next?.focus();
   if(!open&&!entryReduced.matches)next?.nextElementSibling.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:240,easing:entryEase})
  };
- el.append(head);
+ group.append(head);
  if(open){
-  const kids=document.createElement('div');kids.className='kids';el.append(kids);
+  const kids=document.createElement('div');kids.className='kids';group.append(kids);
   for(const x of list)kids.append(container(x))
  }
 }
@@ -2170,14 +2187,19 @@ async function accounts(tab='users',note=''){
    try{const v=await accountPost('accounts/modes',{dsm:d.checked,local:l.checked});if(v.reload)location.replace('/login');else accounts('modes','저장했습니다.')}catch(err){accountError(err.message)}
   }
  }else{
-  box.innerHTML='<p>DSM 계정은 Synology에서 관리합니다.</p><button class="link">＋ 자체 계정 추가</button>';
-  box.querySelector('button').onclick=()=>editAccount(null,owner);
-  if(!users.length)box.insertAdjacentHTML('beforeend','<p>등록된 자체 계정이 없습니다.</p>');
+  if(users.length)make('span','st-title','자체 계정 '+users.length+'개',box);
+  const card=make('div','st-card',null,box);
   for(const u of users){
-   const b=document.createElement('button');b.className='acctUser';b.disabled=!owner&&u.role==='admin';
-   b.textContent=u.name+'  ·  '+roleLabel[u.role]+'  ·  '+(!u.active?'비활성':u.reset?'첫 로그인 대기':'활성');
-   b.onclick=()=>editAccount(u,owner);box.append(b)
+   const b=make('button','st-row acctUser',null,card);b.type='button';b.disabled=!owner&&u.role==='admin';
+   make('span','acct-face',u.name.slice(0,1).toUpperCase(),b);
+   const who=make('span','acct-who',null,b);make('b','',u.name,who);make('small','',roleLabel[u.role],who);
+   const state=!u.active?'비활성':u.reset?'첫 로그인 대기':'활성';
+   make('em','acct-state'+(u.active&&!u.reset?' on':''),state,b);make('i','','›',b);
+   b.onclick=()=>editAccount(u,owner)
   }
+  if(!users.length){card.remove();make('p','st-foot','등록된 자체 계정이 없습니다.',box)}
+  const add=make('button','acct-add','＋ 자체 계정 추가',box);add.type='button';add.onclick=()=>editAccount(null,owner);
+  make('p','st-foot','DSM 계정은 Synology에서 관리합니다.',box)
  }
  if(note){const ok=document.createElement('p');ok.textContent=note;box.prepend(ok)}
  }catch(err){accountError(err.message)}
