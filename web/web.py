@@ -62,6 +62,14 @@ def announce_app(now):
         push_service.announce('app',info['latest'],dict(title='Orbit Hub 새 버전',
             body=push.clip(info['latest']+' 업데이트를 설치할 수 있습니다. 현재 '+info['current'],200),tag='app-update'))
 
+def add_projects(rows):
+    """Which compose project each container belongs to, as the agent last saw it."""
+    try:
+        state=json.loads((CONTROL/'out'/'state.json').read_bytes())
+        names={c['name']:c.get('project') for c in state['containers']}
+        for row in rows or []:row['project']=names.get(row['name'])
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):pass
+
 def app_status(now):
     """Installed and newest version, as the agent last checked them."""
     try:
@@ -788,6 +796,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 payload['app']=app_status(time.time()) if role=='admin' else None
                 payload['health']=health_snapshot(role=='admin')
                 if role=='viewer':payload['containers']=None
+                add_projects(payload.get('containers'))
                 return self.reply(200,json.dumps(payload).encode(),'application/json',headers)
         except (OSError,ValueError,KeyError):pass
         return self.reply(503,json.dumps(dict(health=health_snapshot(role=='admin'))).encode(),'application/json',headers)
