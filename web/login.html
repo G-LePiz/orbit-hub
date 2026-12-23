@@ -237,7 +237,10 @@ async function enterOrbit(){
   }
   const light=document.createElement('div');
   light.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;background:radial-gradient(circle at center,#fff 0%,#eff7ff 54%,#dceafa)';
-  if(matchMedia('(prefers-color-scheme:dark)').matches)light.style.background='radial-gradient(circle at center,#335986,#10223e 62%,#091727)';
+  let dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  try{const last=localStorage.getItem('orbitHub.dark');if(last)dark=last==='1'}catch{}
+  // The dashboard's own theme, so the page it opens into has the same brightness.
+  if(dark)light.style.background='radial-gradient(circle at center,#335986,#10223e 62%,#091727)';
   document.body.append(light);
   light.animate([{opacity:0},{opacity:1}],{duration:230,delay:425,fill:'forwards'});
   await new Promise(resolve=>setTimeout(resolve,650));
