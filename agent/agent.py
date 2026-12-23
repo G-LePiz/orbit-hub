@@ -308,6 +308,21 @@ def check_action():
         return dict(ok=False, message='새 버전을 확인하지 못했습니다. NAS의 인터넷 연결을 확인하세요.')
 
 
+def schedule_action(action):
+    import updater
+    return updater.schedule(HOME) if action == 'schedule' else updater.unschedule(HOME)
+
+
+def run_scheduled():
+    try:
+        import updater
+        result = updater.run_due(HOME, docker)
+        if result:
+            print(time.strftime('%F %T'), 'scheduled update:', result['message'], flush=True)
+    except Exception as err:
+        print('scheduled update:', type(err).__name__, err, flush=True)
+
+
 def project_action(request):
     name, op = request.get('project'), request.get('op')
     if not isinstance(name, str) or not PROJECT_NAME.fullmatch(name) or op not in ('plan', 'up', 'delete'):
@@ -636,6 +651,10 @@ def perform(request):
         return run_task(number)
     if action == 'check':
         return check_action()
+    if action in ('schedule', 'unschedule'):
+        if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
+            return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
+        return schedule_action(action)
     if action == 'update':
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -715,6 +734,7 @@ def main(duration=57):
         try:
             if handle_requests():
                 refresh = 0
+            run_scheduled()
             if time.time() >= refresh:
                 publish_state()
                 refresh = time.time() + 6

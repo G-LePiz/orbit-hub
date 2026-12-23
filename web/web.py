@@ -62,7 +62,7 @@ def app_status(now):
         state=json.loads((CONTROL/'out'/'state.json').read_bytes())
         u=state['update']
         if now-state['at']>300:return None
-        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),history=u.get('history') or [],available=u['available'] is True)
+        return dict(current=str(u['current']),latest=str(u['latest']),notes=str(u['notes']),history=u.get('history') or [],scheduled=u.get('scheduled'),available=u['available'] is True)
     except (OSError,ValueError,KeyError,TypeError):return None
 
 def host_metrics():
@@ -646,7 +646,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 return self.reply(200,data,'application/json')
             if action!='run':return self.reply(400)
             command,name=a.get('command'),a.get('name')
-            if command not in ('start','stop','restart','logs','task','project','update','check'):return self.reply(400)
+            if command not in ('start','stop','restart','logs','task','project','update','check','schedule','unschedule'):return self.reply(400)
             if not alive:return self.response(503,error='NAS 실행 스크립트의 응답이 없습니다.')
             if command=='task':
                 number=a.get('task')
@@ -655,6 +655,9 @@ class Web(Accounts,BaseHTTPRequestHandler):
                 if not job:return self.response(403,error='NAS에서 허용하지 않은 작업입니다.')
                 name,order=str(job['name']),dict(action=command,task=number)
             elif command=='check':
+                name,order='Orbit Hub',dict(action=command)
+            elif command in ('schedule','unschedule'):
+                if not owner(profile):return self.response(403,error='업데이트는 소유자만 할 수 있습니다.')
                 name,order='Orbit Hub',dict(action=command)
             elif command=='update':
                 # Replaces the software itself, so only the owner.
@@ -685,7 +688,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
             tmp.write_text(json.dumps(dict(order,at=time.time())))
             tmp.replace(CONTROL/'in'/(key+'.json'))
             if command not in ('logs','check') and order.get('op')!='plan' and push_service:
-                label=dict(start='컨테이너 시작',stop='컨테이너 중지',restart='컨테이너 재시작',task='작업 실행',up='프로젝트 추가',delete='프로젝트 삭제',update='업데이트')[order.get('op',command)]
+                label=dict(start='컨테이너 시작',stop='컨테이너 중지',restart='컨테이너 재시작',task='작업 실행',up='프로젝트 추가',delete='프로젝트 삭제',update='업데이트',schedule='업데이트 예약',unschedule='업데이트 예약 취소')[order.get('op',command)]
                 push_service.notify(dict(title=label+' 요청',body=push.clip(name+' · '+profile['name'],200),tag='control-'+key))
             return self.response(id=key)
         except (ValueError,TypeError,AttributeError,RecursionError):return self.reply(400)

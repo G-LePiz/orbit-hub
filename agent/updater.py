@@ -84,13 +84,13 @@ def latest(home):
 
 
 def status(home, cached=True):
-    """What the dashboard shows. Checked at most every six hours."""
+    """What the dashboard shows. Checked at most once an hour."""
     current = read(home, 'VERSION')
     if not current or not source(home):
         return None
     store = home / 'release.json'
     try:
-        if cached and time.time() - store.stat().st_mtime < 21600:
+        if cached and time.time() - store.stat().st_mtime < 3600:
             seen = json.loads(store.read_text(encoding='utf-8'))
         else:
             raise OSError
@@ -104,6 +104,7 @@ def status(home, cached=True):
         store.write_text(json.dumps(seen), encoding='utf-8')
     version = seen.get('version', '')
     return dict(current=current, latest=version, notes=seen.get('notes', ''), history=seen.get('history', []),
+                scheduled=(planned(home) or {}).get('at'),
                 available=bool(version) and newer(version, current))
 
 
@@ -118,6 +119,47 @@ def check(home):
     if newer(found['version'], current):
         return dict(ok=True, message='새 버전 ' + found['version'] + '이 있습니다.')
     return dict(ok=True, message='최신 버전입니다 (' + current + ').')
+
+
+def planned(home):
+    try:
+        plan = json.loads((home / 'schedule.json').read_text(encoding='utf-8'))
+        return dict(at=int(plan['at']), version=str(plan['version']))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def next_night(now):
+    """The next 03:00 in the NAS's own time."""
+    t = time.localtime(now)
+    at = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 3, 0, 0, 0, 0, -1))
+    return int(at if at > now else at + 86400)
+
+
+def schedule(home, now=None):
+    seen = status(home)
+    if not seen or not seen['available']:
+        return dict(ok=False, message='설치할 새 버전이 없습니다.')
+    plan = dict(at=next_night(now or time.time()), version=seen['latest'])
+    (home / 'schedule.json').write_text(json.dumps(plan), encoding='utf-8')
+    return dict(ok=True, message='새벽 3시에 설치하도록 예약했습니다.')
+
+
+def unschedule(home):
+    try:
+        (home / 'schedule.json').unlink()
+    except FileNotFoundError:
+        pass
+    return dict(ok=True, message='예약을 취소했습니다.')
+
+
+def run_due(home, docker, now=None):
+    """Installs a scheduled update once its time has come. Runs at most once per booking."""
+    plan = planned(home)
+    if not plan or (now or time.time()) < plan['at']:
+        return None
+    unschedule(home)
+    return apply(home, docker, expected=plan['version'])
 
 
 def unpack(data, folder):
@@ -195,7 +237,7 @@ def restart(docker, app, project, wait):
     return True
 
 
-def apply(home, docker, wait=20):
+def apply(home, docker, wait=20, expected=None):
     app = Path(read(home, 'app.txt'))
     current = read(home, 'VERSION')
     if not current or not (app / 'web').is_dir():
@@ -203,6 +245,9 @@ def apply(home, docker, wait=20):
     release = latest(home)
     if not release or not newer(release['version'], current):
         return dict(ok=False, message='설치할 새 버전이 없습니다.')
+    if expected and release['version'] != expected:
+        # Only what the owner saw when booking; a newer one waits for a new decision.
+        return dict(ok=False, message='더 새로운 버전이 나와 예약 설치를 건너뛰었습니다.')
     data = fetch(release['url'], MAX_ZIP)
     if hashlib.sha256(data).hexdigest() != release['sha256']:
         return dict(ok=False, message='받은 파일이 서명된 내용과 달라 설치하지 않았습니다.')
