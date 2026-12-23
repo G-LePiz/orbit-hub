@@ -159,18 +159,29 @@ sessions={}
 flows={}
 lock=threading.Lock()
 
+def saved_sso():
+    """The DSM connection made on the settings screen; web/oidc.json, if present, wins."""
+    try:
+        with closing(db()) as c:row=c.execute("SELECT value FROM meta WHERE key='sso'").fetchone()
+        return json.loads(row[0]) if row else None
+    except (sqlite3.Error,ValueError):return None
+
+def use_sso(url):
+    global SSO,ISSUER
+    SSO,ISSUER=url,url+'/webman/sso'
+
 def settings():
     try:return json.loads((ROOT/'oidc.json').read_text())
-    except FileNotFoundError:return dict(users={},owner=None)
+    except FileNotFoundError:return saved_sso() or dict(users={},owner=None)
 
 def sso_ready():
-    return bool(SSO) and (ROOT/'oidc.json').is_file()
+    return bool(SSO) and ((ROOT/'oidc.json').is_file() or saved_sso() is not None)
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args): return None
 
-def remote(url,form=None,headers=None):
-    if not url.startswith(SSO+'/'): raise ValueError('bad origin')
+def remote(url,form=None,headers=None,base=None):
+    if not url.startswith((base or SSO)+'/'): raise ValueError('bad origin')
     ctx=ssl.create_default_context(cafile=certifi.where())
     client=build_opener(HTTPSHandler(context=ctx),NoRedirect())
     req=Request(url,data=urlencode(form).encode() if form else None,headers=headers or {})
@@ -289,6 +300,8 @@ def init_accounts():
         """)
     os.chmod(DB,0o600)
     seed_admin()
+    linked=None if (ROOT/'oidc.json').is_file() else saved_sso()
+    if linked:use_sso(linked['sso'])
 
 def seed_admin():
     """Creates the installer's administrator, only while there is no account at all."""
@@ -406,6 +419,8 @@ class Accounts:
                     if not p.get('local'):return self.reply(403)
                     return self.password_change(c,p,a)
                 if p['role']!='admin':return self.reply(403)
+                if self.path=='/api/sso':
+                    return self.sso_settings(c,p,a)
                 if self.path=='/api/accounts/list':
                     users=[member_info(r) for r in c.execute("SELECT * FROM members ORDER BY name")]
                     events=[dict(r) for r in c.execute("SELECT * FROM events ORDER BY id DESC LIMIT 100")]
@@ -448,6 +463,64 @@ class Accounts:
         except (ValueError,TypeError,RecursionError) as err:
             return self.response(400,error=str(err) if type(err)==ValueError and str(err)[:1] in '아입계임로비D' else '입력값을 확인하세요.')
         except (sqlite3.Error,OSError):return self.reply(503)
+
+    def sso_settings(self,c,p,a):
+        """Connects DSM sign-in from the settings screen. Owner only; the secret is never sent back."""
+        if not owner(p):return self.response(403,error='DSM 로그인 연결은 소유자만 할 수 있습니다.')
+        action=a.get('action')
+        from_file=(ROOT/'oidc.json').is_file()
+        linked=None if from_file else saved_sso()
+        if action=='get':
+            names=(linked or {}).get('users',{})
+            boss=(linked or {}).get('owner') or ''
+            return self.response(source='file' if from_file else 'screen' if linked else '',callback=CALLBACK,
+                sso=(linked or {}).get('sso') or _site['sso'] or _site['dsm'],id=(linked or {}).get('id',''),
+                owner=boss,users=sorted(n for n in names if n!=boss))
+        if action not in ('save','remove'):return self.reply(400)
+        if from_file:return self.response(409,error='설정 파일(web/oidc.json)로 연결되어 있어 여기서는 바꾸지 않습니다.')
+        if time.time()-p.get('at',0)>=FRESH_LOGIN:
+            return self.response(403,error='로그인 후 30분이 지났습니다. 다시 로그인한 뒤 저장하세요.')
+        if action=='remove':
+            if not (modes(c)['local'] and c.execute("SELECT 1 FROM members WHERE active=1 AND verified=1 AND role='admin'").fetchone()):
+                return self.response(400,error='Orbit Hub 관리자 계정 로그인이 켜져 있어야 연결을 해제할 수 있습니다.')
+            c.execute("DELETE FROM meta WHERE key='sso'")
+            log_event(c,'관리',p['name'],'DSM 로그인 연결 해제')
+            c.commit()
+            use_sso(_site['sso'])
+        else:
+            def text(key):return a.get(key).strip() if isinstance(a.get(key),str) else ''
+            url=text('sso').rstrip('/')
+            app=text('id')
+            secret=text('secret') or (linked or {}).get('secret','')
+            boss=text('owner')
+            others=a.get('users')
+            name=r'[^\s,:/]{1,64}'
+            if not re.fullmatch(r'https://[A-Za-z0-9.-]+(:\d{1,5})?',url):
+                return self.response(400,error='DSM 주소는 https://이름:포트 형식으로 입력하세요.')
+            if not re.fullmatch(r'\S{1,128}',app) or not re.fullmatch(r'\S{1,256}',secret):
+                return self.response(400,error='애플리케이션 ID와 비밀 키를 입력하세요.')
+            if not re.fullmatch(name,boss) or not isinstance(others,list) or len(others)>50 \
+                    or not all(isinstance(n,str) and re.fullmatch(name,n) for n in others):
+                return self.response(400,error='DSM 아이디를 확인하세요.')
+            try:
+                found=remote(url+'/webman/sso/.well-known/openid-configuration',base=url)
+                if found['issuer']!=url+'/webman/sso':raise ValueError('issuer')
+            except Exception as err:
+                print('sso check',type(err).__name__,flush=True)
+                return self.response(400,error='이 주소에서 SSO Server를 찾지 못했습니다. SSO Server의 OIDC 사용 설정, 서버 URL, 인증서를 확인하세요.')
+            users={n:'user' for n in others}
+            users[boss]='admin'
+            c.execute("INSERT OR REPLACE INTO meta VALUES('sso',?)",(json.dumps(dict(sso=url,id=app,secret=secret,owner=boss,users=users)),))
+            c.execute("UPDATE modes SET dsm=1")
+            log_event(c,'관리',p['name'],'DSM 로그인 연결 저장')
+            c.commit()
+            use_sso(url)
+        with lock:
+            flows.clear()
+            # Whoever signed in through the old connection signs in again, except the one saving.
+            for key,value in list(sessions.items()):
+                if not value.get('local') and key!=self.getcookie(SID):sessions.pop(key,None)
+        return self.response()
 
     def first_account(self,c,a,sid):
         """Creates the owner of a new installation. Works only while there is no account at all."""
@@ -589,7 +662,7 @@ class Web(Accounts,BaseHTTPRequestHandler):
         return self.reply(200,branded((ROOT/'login.html').read_text()).replace('{{setup}}',first).replace('{{sso}}',SSO).replace('{{modes}}',json.dumps(login_modes())).replace('{{message}}',msg).encode(),'text/html')
     def do_POST(self):
         if self.headers.get('Origin')!=SITE: return self.reply(403,b'Origin rejected')
-        if self.path in ('/auth/setup','/auth/local','/api/password','/api/accounts/list','/api/accounts/modes','/api/accounts/save'):
+        if self.path in ('/auth/setup','/auth/local','/api/password','/api/accounts/list','/api/accounts/modes','/api/accounts/save','/api/sso'):
             return self.accounts()
         if self.path=='/api/push':
             return self.push_action()

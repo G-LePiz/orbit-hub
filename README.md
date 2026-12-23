@@ -31,7 +31,7 @@ Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
 | 하고 싶은 것 | 파일 |
 |---|---|
 | 컨테이너·작업·프로젝트 조작 허용 (처음에는 모두 보기만) | `agent/config.json` (`config.example.json` 참고), 저장 후 업데이트 실행 |
-| DSM 계정 로그인(SSO) | `web/oidc.json` 작성, `web/site.json`의 `sso`에 주소 |
+| DSM 계정 로그인(SSO) | DSM에 SSO Server를 설치하고, 대시보드 **설정 → DSM 로그인 연결**에서 안내대로 입력 |
 
 ## 장치 이미지
 `web/models/<모델명>.jpg|png|webp`(1MB 이하)가 있으면 사용하고, 없으면 베이 수에 맞춘 그림을 그립니다.
