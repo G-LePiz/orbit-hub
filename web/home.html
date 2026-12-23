@@ -1678,9 +1678,9 @@ async function controlCall(action,extra={}){
  return r.json()
 }
 if(admin)controlCall('state').then(()=>{controlButton.hidden=false}).catch(()=>{});
-let controlTab='containers';
+let controlTab='projects';
 controlButton.onclick=()=>{
- openBox('NAS 관리','<div class="options" id="ctlTabs" role="group" aria-label="관리 대상"><button data-tab="containers">컨테이너</button><button data-tab="tasks">작업 스케줄러</button><button data-tab="projects">프로젝트</button></div><p id="ctlNote"></p><p id="ctlMsg" role="status"></p><div id="ctlList">불러오는 중…</div><pre id="ctlLog" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:45vh;overflow:auto"></pre>');
+ openBox('NAS 관리','<div class="options" id="ctlTabs" role="group" aria-label="관리 대상"><button data-tab="projects">프로젝트</button><button data-tab="containers">컨테이너</button><button data-tab="tasks">작업 스케줄러</button></div><p id="ctlNote"></p><p id="ctlMsg" role="status"></p><div id="ctlList">불러오는 중…</div><pre id="ctlLog" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:45vh;overflow:auto"></pre>');
  document.querySelectorAll('#ctlTabs button').forEach(b=>b.onclick=()=>{controlTab=b.dataset.tab;$('#ctlMsg').textContent='';$('#ctlLog').hidden=true;controlPaint()});
  controlPaint()
 };
