@@ -1788,13 +1788,15 @@ if(monitoring){
 let dsmInfo=null;
 const dsmName=()=>dsmInfo?.version||'7.4';
 let appInfo=null,appBusy=false;
+// "1.4.0" is shown as "1.4"; the three parts stay in the files, which older installs require.
+const shortVer=v=>String(v).replace(/^(\d+\.\d+)\.0$/,'$1');
 const verNumber=v=>String(v).split('.').reduce((a,n)=>a*10000+Number(n),0);
 // Release text is inserted as text only.
 function changeList(box,entries){
  box.replaceChildren();
  const put=(tag,text,parent=box)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
  for(const e of entries){
-  put('h3',e.version).style.margin='14px 0 4px';
+  put('h3',shortVer(e.version)).style.margin='14px 0 4px';
   for(const [title,items] of Object.entries(e.sections||{})){
    put('b',title).style.cssText='display:block;margin-top:6px;color:var(--act)';
    const list=put('ul','');list.style.cssText='margin:4px 0;padding-left:18px';
@@ -2044,8 +2046,8 @@ function openSettings(){
  const installed=appInfo?.current||'{{version}}';
  const head=make('div','st-head',null,detail),mark=brandMark();
  if(mark)head.append(mark);
- const title=make('div','',null,head);make('b','','Orbit Hub',title);make('small','','버전 '+installed+' · NAS Dashboard',title);
- if(admin&&appInfo)make('span','st-pill'+(appInfo.available?' new':''),appInfo.available?'새 버전 '+appInfo.latest:'최신',head);
+ const title=make('div','',null,head);make('b','','Orbit Hub',title);make('small','','버전 '+shortVer(installed)+' · NAS Dashboard',title);
+ if(admin&&appInfo)make('span','st-pill'+(appInfo.available?' new':''),appInfo.available?'새 버전 '+shortVer(appInfo.latest):'최신',head);
  const facts=make('div','st-facts',null,detail);
  for(const [k,v] of [['장치','{{model}}'],['시스템','DSM '+dsmName()],['NAS 연결',data?'연결됨':'대기 중'],['외부 접속',location.protocol==='https:'?'HTTPS':'로컬']]){const box=make('div','',null,facts);make('small','',k,box);make('b','',v,box)}
  const group=(name,rows)=>{
@@ -2085,7 +2087,7 @@ function openUpdate(){
  openBox('소프트웨어 업데이트','');
  const info=appInfo,available=!!info?.available;
  make('div','up-hero',null,detail).innerHTML=UPDATE_ART;
- make('span','up-name','Orbit Hub '+(available?info.latest:info?.current||'{{version}}'),detail);
+ make('span','up-name','Orbit Hub '+shortVer(available?info.latest:info?.current||'{{version}}'),detail);
  const scheduled=available&&info.scheduled?new Date(info.scheduled*1000).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
  make('span','up-state',!available?'최신 버전입니다':scheduled?'설치가 예약됐습니다':'업데이트 설치 준비 완료',detail);
  make('p','up-note',!available?'새 버전은 자동으로 확인합니다. 지금 바로 확인할 수도 있습니다.':(scheduled?scheduled+'에 자동으로 설치합니다. ':'')+'설치하는 1~2분 동안 대시보드가 다시 켜지며, 다시 로그인해야 합니다. NAS는 재부팅되지 않습니다.',detail);

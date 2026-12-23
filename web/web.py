@@ -59,8 +59,9 @@ def app_version():
 def announce_app(now):
     info=app_status(now)
     if info and info['available']:
+        short=lambda v:re.sub(r'^(\d+\.\d+)\.0$',r'\1',v)
         push_service.announce('app',info['latest'],dict(title='Orbit Hub 새 버전',
-            body=push.clip(info['latest']+' 업데이트를 설치할 수 있습니다. 현재 '+info['current'],200),tag='app-update'))
+            body=push.clip(short(info['latest'])+' 업데이트를 설치할 수 있습니다. 현재 '+short(info['current']),200),tag='app-update'))
 
 def add_projects(rows):
     """Which compose project each container belongs to, as the agent last saw it."""

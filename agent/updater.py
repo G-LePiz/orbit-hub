@@ -25,6 +25,10 @@ def fetch(url, limit):
     return data
 
 
+def short(version):
+    return re.sub(r'^(\d+\.\d+)\.0$', r'\1', version)
+
+
 def newer(a, b):
     return tuple(map(int, a.split('.'))) > tuple(map(int, b.split('.')))
 
@@ -117,7 +121,7 @@ def check(home):
     seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', []))
     (home / 'release.json').write_text(json.dumps(seen), encoding='utf-8')
     if newer(found['version'], current):
-        return dict(ok=True, message='새 버전 ' + found['version'] + '이 있습니다.')
+        return dict(ok=True, message='새 버전 ' + short(found['version']) + '이 있습니다.')
     return dict(ok=True, message='최신 버전입니다 (' + current + ').')
 
 
@@ -314,4 +318,4 @@ def apply(home, docker, wait=20, expected=None, report=None):
     (home / 'VERSION').write_text(release['version'] + '\n', encoding='utf-8')
     (home / 'release.json').unlink()
     unschedule(home)
-    return dict(ok=True, message=release['version'] + ' 버전으로 업데이트했습니다.')
+    return dict(ok=True, message=short(release['version']) + ' 버전으로 업데이트했습니다.')
