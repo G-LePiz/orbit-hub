@@ -313,4 +313,5 @@ def apply(home, docker, wait=20, expected=None, report=None):
             os.replace(str(staged), str(home / name))
     (home / 'VERSION').write_text(release['version'] + '\n', encoding='utf-8')
     (home / 'release.json').unlink()
+    unschedule(home)
     return dict(ok=True, message=release['version'] + ' 버전으로 업데이트했습니다.')
