@@ -335,6 +335,8 @@ dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;b
 .ask-actions{display:flex;gap:10px;margin-top:20px}
 .ask-actions button{flex:1;margin:0;padding:14px 8px;border:0;border-radius:30px;font-size:15px;font-weight:800;background:var(--track);color:var(--ink)}
 .ask-actions button.main{background:var(--act);color:var(--card)}.ask.danger .ask-actions button.main{background:#d9480f;color:#fff}
+#detail small.field-error,.field-error{display:block;margin:5px 2px 2px;color:#d9480f;font-size:12px;font-weight:700;text-align:left}
+[aria-invalid="true"]{outline:2px solid #d9480f}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:44px;height:44px;flex:none;stroke:var(--act)}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}
@@ -379,6 +381,19 @@ dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;b
 <div style="overflow:auto"><table><thead><tr><th>컨테이너</th><th>실행 비율</th><th>CPU 평균</th><th>CPU 최고</th><th>메모리 평균</th><th>메모리 최고</th></tr></thead><tbody></tbody></table></div></div>
 </div></section></main>
 <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="icon" aria-label="닫기" onclick="this.closest('dialog').close()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" style="width:16px;height:16px;display:block;margin:0"><path d="M3.5 3.5l9 9m0-9-9 9"/></svg></button></div><div id="detail"></div></dialog>
+<script>
+// Input warnings are shown under the field, not in the browser's own bubble.
+document.addEventListener('invalid',e=>{
+ e.preventDefault();
+ const field=e.target,v=field.validity;
+ field.fieldNote?.remove();
+ const note=field.fieldNote=document.createElement('small');note.className='field-error';note.setAttribute('role','alert');
+ note.textContent=v.valueMissing?'필수 항목입니다.':v.tooShort?field.minLength+'자 이상 입력하세요.':v.customError?field.validationMessage:'형식에 맞게 입력하세요.';
+ field.after(note);field.setAttribute('aria-invalid','true');
+ if(field.form?.querySelector(':invalid')===field)field.focus()
+},true);
+document.addEventListener('input',e=>{const field=e.target;if(!field.fieldNote)return;field.fieldNote.remove();field.fieldNote=null;field.removeAttribute('aria-invalid')},true);
+</script>
 <script>
 const brandMeta=document.querySelector('meta[name="branding"]').content;
 const brandConfig=brandMeta.startsWith('{{')?{name:'',color:'#175acc',logo:''}:JSON.parse(brandMeta);
