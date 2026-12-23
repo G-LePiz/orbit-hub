@@ -1,0 +1,6 @@
+{
+  "id": "DSM SSO 서버에서 발급한 ID",
+  "secret": "DSM SSO 서버에서 발급한 비밀값",
+  "users": { "DSM계정": "admin" },
+  "owner": "DSM계정"
+}

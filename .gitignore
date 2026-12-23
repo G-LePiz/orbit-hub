@@ -1,0 +1,13 @@
+# 설치한 사람의 값과 수집 결과는 올리지 않습니다.
+web/site.json
+web/oidc.json
+web/operators.json
+web/metrics.txt
+web/smart.txt
+web/ops.json
+agent/config.json
+agent/*.log
+docker-compose.override.yml
+__pycache__/
+web/first-admin.json
+web/models/*.[jpw][pne]*

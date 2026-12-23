@@ -1,0 +1,5 @@
+{
+  "site": "https://dashboard.example.synology.me",
+  "dsm": "https://example.synology.me:5001",
+  "sso": ""
+}

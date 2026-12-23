@@ -1,0 +1,35 @@
+version: "3.8"
+services:
+  web:
+    image: python:3.12-alpine
+    command: ["python","-IB","/app/web.py"]
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:18761:8080"]
+    volumes:
+      - ./web:/app:ro
+      - status:/data:ro
+      - branding:/tmp
+  collector:
+    image: python:3.12-alpine
+    command: ["python","-IB","/app/collector.py"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    volumes:
+      - ./collector:/app:ro
+      - /proc/1/net/dev:/host-net:ro
+      - status:/data
+volumes:
+  branding: {}
+  status:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=4m,mode=0755"

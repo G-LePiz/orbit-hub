@@ -1,0 +1,336 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Hub · 로그인</title><meta name="branding" content="{{branding}}">
+<style>
+@font-face{font-family:Pretendard;src:url(/Pretendard-1.3.9.woff2);font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;font:16px Pretendard,sans-serif;color:#10294e;background:#b9d6f9}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100svh;display:flex;align-items:center;justify-content:flex-end;padding:5vh 10vw}
+article{width:430px;max-width:100%;padding:46px 44px 35px;border-radius:34px;background:linear-gradient(130deg,#ffffffed,#f5faffc4 66%,#e7f3ffdb);border:1px solid #ffffffed;box-shadow:0 32px 80px #142e6a26,inset 0 2px 3px #fff9,0 6px 18px #2b509309;backdrop-filter:blur(32px) saturate(125%)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:770;letter-spacing:-1.25px;font-size:28px}.brand span{font-weight:520;color:#215fe2}.brand svg{width:44px;color:#215fe2}
+h1{font-size:30px;letter-spacing:-1.25px;margin:43px 0 10px;font-weight:710}
+p{margin:0;color:#516783;line-height:1.6;font-size:15px;letter-spacing:-.3px;word-break:keep-all}
+label,button,footer{display:flex;align-items:center;gap:9px}
+label{font-size:14px;color:#364d6b;margin:29px 0 18px;cursor:pointer;width:fit-content}
+input{appearance:none;width:19px;height:19px;border:1.5px solid #aabed9;border-radius:6px;background:#ffffff9c;margin:0;cursor:pointer}
+input:checked{background:#245fea;border-color:#245fea}input:checked:after{content:'';display:block;width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translate(5px,1px) rotate(45deg)}
+button{border:1px solid #1b55d1;border-radius:16px;background:linear-gradient(115deg,#317afb,#1854dc);box-shadow:inset 0 1px 1px #fff4,0 8px 22px #1c59d635;color:white;justify-content:center;font:620 16px Pretendard;width:100%;height:56px;cursor:pointer;transition:.2s}
+button:hover{filter:brightness(1.07);transform:translateY(-1px)}button svg{width:19px;margin-left:4px}
+footer{justify-content:center;gap:6px;color:#5a708e;font-size:13px;margin-top:25px;letter-spacing:-.18px}footer svg{width:16px}
+
+aside{margin-top:14px;line-height:1.45;font-size:14px;color:#93431c}aside:empty{display:none}
+body{--blue:#215fe2}.brand{min-width:0}.brand svg,.brand img{width:44px;height:44px;object-fit:contain;flex:none;color:var(--blue)}
+.brand .wordmark{font-weight:770;color:inherit;overflow-wrap:anywhere;line-height:1.15}
+.brand .wordmark span{color:var(--blue)}
+input:checked{background:var(--accent,#245fea);border-color:var(--accent,#245fea)}
+button:disabled{opacity:.75;cursor:wait}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent,#215fe2);outline-offset:4px}
+#scene{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#planet{position:absolute;inset:auto;animation:float 16s ease-in-out infinite}
+#stars i{position:absolute;display:block;background:white;border-radius:50%;box-shadow:0 0 7px #fff;animation:shimmer ease-in-out infinite}
+#stars .spark{clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}
+@keyframes float{0%,100%{transform:translate(-.45%,1.9%)}50%{transform:translate(.45%,-1.9%)}}
+@keyframes shimmer{0%,100%{opacity:.26;transform:scale(.78)}50%{opacity:1;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){#planet,#stars i{animation:none}button:hover{transform:none}}
+@media(prefers-color-scheme:dark){
+ body{background:#102748;color:#eff7ff;--blue:#9fcbff}
+ #scene{background:#112850}#landscape{opacity:.42;mix-blend-mode:luminosity}#planet{filter:brightness(.88)}
+ article{background:linear-gradient(135deg,#102544ed,#162b4ac9);border-color:#ffffff3d;box-shadow:0 28px 80px #06142c54,inset 0 1px 1px #ffffff21}
+ label,p,footer{color:#c7d9f0}aside{color:#ffcaab}input{background:#102544}
+}
+
+@media(max-width:1100px){main{padding-right:6vw}article{width:400px;padding:38px 32px}}
+@media(max-width:830px){main{padding:clamp(195px,35svh,340px) 18px 32px;align-items:flex-start;justify-content:center}article{border-radius:28px;padding:30px 26px 27px}h1{font-size:26px;margin-top:28px}.brand{font-size:25px}.brand svg{width:39px}label{margin:23px 0 16px}footer{margin-top:22px}p{font-size:14px}}
+#satellites{position:absolute;inset:0;animation:float 16s ease-in-out infinite;pointer-events:none}
+#satellites i{position:absolute;left:50%;top:50%;border-radius:50%;background:radial-gradient(circle at 30% 20%,white,#c1e6ff 48%,#6897ed 90%);box-shadow:0 1px 6px #4982dc33,0 0 8px #ffffff66}
+@media(prefers-reduced-motion:reduce){#satellites{animation:none}}
+.switch{display:flex;gap:4px;padding:4px;border-radius:15px;background:#658bb31c;margin:22px 0 18px}
+.switch button{font-size:14px;height:40px;box-shadow:none;background:transparent;border:none;color:inherit;border-radius:12px;opacity:.74}
+.switch button[aria-pressed=true]{background:#fff;color:#185acc;box-shadow:0 3px 9px #16367518;opacity:1}
+h1{margin-top:26px;font-size:26px}
+.field{display:flex;align-items:center;height:46px;margin-top:10px;border:1px solid #769ccc45;border-radius:13px;background:#ffffff73;padding:0 15px;color:#576c8b;font-size:14px}
+@media(prefers-color-scheme:dark){.field{background:#0e203d77;color:#ceddf4}.switch{background:#0e20455c}.switch button[aria-pressed=true]{background:#34537d;color:white}}
+label{margin-top:20px}footer{margin-top:20px}article{padding-block:34px}
+@media(max-width:830px){main{padding-top:min(32svh,270px)}article{padding-block:25px}h1{margin-top:20px}.switch{margin:16px 0}}input.field{width:100%;margin:10px 0 0;cursor:text;font:inherit;color:inherit;padding:0 14px}
+input.field::placeholder{color:inherit;opacity:.7}
+input[type=checkbox]{transition:background-color .18s,border-color .18s,box-shadow .18s}
+input[type=checkbox]:checked{animation:popCheck .32s ease-out}
+input[type=checkbox]:checked:after{animation:tickCheck .25s ease-out}
+@keyframes popCheck{0%{transform:scale(.86);box-shadow:0 0 0 0 #3779f944}55%{transform:scale(1.12)}100%{transform:scale(1);box-shadow:0 0 0 8px #3779f900}}
+@keyframes tickCheck{from{opacity:0;clip-path:inset(100% 0 0 0)}to{opacity:1;clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){input[type=checkbox],input[type=checkbox]:checked,input[type=checkbox]:checked:after{animation:none;transition:none}}
+[hidden]{display:none!important}
+#local{border:0;margin:0;padding:0;min-width:0}
+.switch button[aria-pressed=true]{color:var(--blue)}.switch{position:relative;isolation:isolate}
+.switch::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc(50% - 6px);border-radius:12px;background:white;box-shadow:0 3px 9px #1636751c;pointer-events:none;z-index:-1}
+.switch[data-selected=dsm]::before{transform:translateX(calc(100% + 4px))}
+.switch.single::before{width:calc(100% - 8px);transform:none}
+.switch button{flex:1 1 0;min-width:0;transform:none;transition:none}
+.switch button[aria-pressed=true]{background:transparent;box-shadow:none}
+#credentials{display:flow-root}
+@media(prefers-color-scheme:dark){.switch::before{background:#34537d}}
+@media(prefers-reduced-motion:no-preference){
+ .switch.ready::before{transition:transform .34s cubic-bezier(.22,.8,.22,1)}
+ .switch.ready button{transition:color .23s,opacity .23s}
+}/* Orbit Hub scroll surfaces */
+:root{--rail-thumb:#6281a9a8;--rail-hover:#38669ed9;--rail-active:#215fbd}
+@supports not selector(::-webkit-scrollbar){
+ *{scrollbar-width:thin;scrollbar-color:var(--rail-thumb) transparent}
+}
+@media (forced-colors:none){
+ ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+ ::-webkit-scrollbar-button{display:none;width:0;height:0}
+ ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+ ::-webkit-scrollbar-thumb{background:var(--rail-thumb);border:2px solid transparent;background-clip:padding-box;border-radius:999px;min-height:32px;min-width:32px}
+ ::-webkit-scrollbar-thumb:hover{background-color:var(--rail-hover)}
+ ::-webkit-scrollbar-thumb:active{background-color:var(--rail-active)}
+}
+@media(prefers-color-scheme:dark){:root{--rail-thumb:#91b7e596;--rail-hover:#a6cffff0;--rail-active:#c1e1ff}}
+</style>
+<div id="scene" aria-hidden="true"><canvas id="landscape"></canvas><div id="stars"></div><canvas id="planet"></canvas><div id="satellites"></div></div>
+<main><article>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="20" cy="20" r="13"/><ellipse cx="20" cy="20" rx="21" ry="6.5" transform="rotate(-36 20 20)"/><circle cx="31" cy="8" r="3" fill="currentColor" stroke="none"/></svg><span class="wordmark">Orbit <span>Hub</span></span></div>
+<h1>대시보드 로그인</h1>
+<div class="switch" role="group" aria-label="로그인 방식"><button type="button" data-mode="local" aria-pressed="true">Orbit Hub 계정</button><button type="button" data-mode="dsm" aria-pressed="false">DSM 계정</button></div>
+<form action="/auth/start" method="post"><div id="credentials"><p>Synology 로그인 화면으로 이동합니다.</p>
+<aside role="alert">{{message}}</aside>
+
+<fieldset id="local" hidden disabled>
+<input class="field" aria-label="아이디" placeholder="아이디" autocomplete="username" maxlength="40" required>
+<input class="field" aria-label="비밀번호" type="password" placeholder="비밀번호" autocomplete="current-password" maxlength="128" required>
+<input class="field" hidden disabled aria-label="새 비밀번호" type="password" placeholder="새 비밀번호 (8~128자)" minlength="8" maxlength="128" autocomplete="new-password" required>
+<input class="field" hidden disabled aria-label="새 비밀번호 확인" type="password" placeholder="새 비밀번호 확인" minlength="8" maxlength="128" autocomplete="new-password" required></fieldset></div><label><input type="checkbox" name="remember" value="yes">이 기기에서 7일간 로그인 유지</label>
+<button type="submit">DSM 계정으로 로그인<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
+</form>
+<footer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 3.7 5v6q.4 7.6 8.3 11 7.9-3.4 8.3-11V5Z"/><path d="m8.4 11.5 2.5 2.5 4.8-5"/></svg>비밀번호는 Synology에서만 입력합니다.</footer>
+</article></main>
+<script>
+const brandMeta=document.querySelector('meta[name="branding"]').content;
+const brandConfig=brandMeta.startsWith('{{')?{name:'',color:'#175acc',logo:''}:JSON.parse(brandMeta);
+function brandColors(hex){
+ const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16));
+ function tone(dark){
+  for(let i=0;i<=100;i++){
+   const a=rgb.map(c=>Math.round(c+(dark?255-c:-c)*i/100));
+   const y=a.reduce((s,c,j)=>s+[.2126,.7152,.0722][j]*((c/255<=.04045)?c/3294.6:((c/255+.055)/1.055)**2.4),0);
+   if(dark?y>.49:y<.15)return '#'+a.map(c=>c.toString(16).padStart(2,'0')).join('');
+  }
+ }
+ return [tone(false),tone(true)];
+}
+const brandHost=document.querySelector('.brand'),originalMark=brandHost.innerHTML;
+function paintBrand(el,b){
+ el.innerHTML=originalMark;
+ if(b.logo){
+  const img=document.createElement('img');img.alt='';img.src=b.logo;
+  el.querySelector('svg').replaceWith(img);
+ }
+ if(b.name){
+  const word=el.querySelector('.wordmark');word.textContent=b.name;word.title=b.name;
+ }
+}
+paintBrand(brandHost,brandConfig);
+if(brandConfig.name)document.title=brandConfig.name+' · '+document.title.split(' · ').pop();
+if(brandConfig.color!=='#175acc'){
+ const [light,night]=brandColors(brandConfig.color);
+ const theme=document.createElement('style');
+ theme.textContent='body{--act:'+light+';--accent:'+light+';--track:color-mix(in srgb,'+light+' 9%,white);--glow:color-mix(in srgb,'+light+' 12%,white)}body.dark{--act:'+night+';--track:color-mix(in srgb,'+night+' 14%,#11253c);--glow:color-mix(in srgb,'+night+' 15%,#091727)}';
+ if(document.querySelector('form[action="/auth/start"]'))theme.textContent+='body{--blue:var(--accent)}form button{background:var(--accent)}button:hover{background:color-mix(in srgb,var(--accent) 84%,black)}input{accent-color:var(--accent)}@media(prefers-color-scheme:dark){body{--blue:'+night+'}}';
+ document.head.append(theme);
+}
+
+
+const modeText='{{modes}}',options=modeText.startsWith('{{')?{dsm:true,local:false}:JSON.parse(modeText),modes=document.querySelectorAll('.switch button'),localPanel=document.querySelector('#local');
+const form=document.querySelector('form'),btn=form.querySelector('button'),hint=document.querySelector('aside');
+const [uid,pass,next,repeatPass]=localPanel.querySelectorAll('input');
+const strip=document.querySelector('.switch'),bodyPanel=document.querySelector('#credentials');
+const dsmInfo=bodyPanel.querySelector('p'),foot=document.querySelector('footer');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const easing='cubic-bezier(.22,.8,.22,1)';
+let motion=[];
+function choose(local,animate=false){
+ const mode=local?'local':'dsm';
+ if(strip.dataset.selected===mode||!options[mode])return;
+ const before=bodyPanel.getBoundingClientRect().height;
+ motion.forEach(a=>a.cancel());motion=[];
+ if(animate)hint.textContent='';
+ strip.dataset.selected=mode;
+ modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ localPanel.hidden=localPanel.disabled=!local;dsmInfo.hidden=local;
+ next.hidden=next.disabled=repeatPass.hidden=repeatPass.disabled=true;pass.value=next.value=repeatPass.value='';
+ btn.firstChild.nodeValue=local?'Orbit Hub 계정으로 로그인':'DSM 계정으로 로그인';
+ foot.lastChild.nodeValue=local?'계정 문의는 관리자에게 해주세요.':'비밀번호는 Synology에서만 입력합니다.';
+ if(!animate||still.matches||!bodyPanel.animate)return;
+ const after=bodyPanel.getBoundingClientRect().height;
+ motion.push(bodyPanel.animate([{height:before+'px',overflow:'clip'},{height:after+'px',overflow:'clip'}],{duration:340,easing}));
+ const panel=local?localPanel:dsmInfo;
+ motion.push(panel.animate([{opacity:0,transform:'translateX('+(local?-9:9)+'px)'},{opacity:1,transform:'none'}],{duration:270,easing}));
+ for(const el of [btn,foot])motion.push(el.animate([{opacity:.48},{opacity:1}],{duration:300,easing}));
+}
+modes.forEach(b=>{
+ b.hidden=!options[b.dataset.mode];
+ b.onclick=()=>choose(b.dataset.mode==='local',true);
+});
+strip.classList.toggle('single',!options.local||!options.dsm);
+choose(options.local);
+strip.classList.add('ready');
+const entryKey='orbitHub.entry.v1';
+function markEntry(kind){
+ try{if(kind)sessionStorage.setItem(entryKey,JSON.stringify({kind,at:Date.now()}));else sessionStorage.removeItem(entryKey)}catch{}
+}
+markEntry();
+window.addEventListener('pageshow',e=>{if(e.persisted){markEntry();btn.disabled=false;modes.forEach(b=>b.disabled=false)}});
+let exiting=false;
+function rejectMotion(){
+ if(still.matches||!form.animate)return;
+ const target=localPanel.hidden?form:localPanel;
+ target.animate([0,-5,4,-3,2,0].map(x=>({transform:'translateX('+x+'px)'})),{duration:320,easing:'ease-out'});
+}
+if(hint.textContent.trim()&&/[?&](failed|denied)=/.test(location.search))requestAnimationFrame(rejectMotion);
+async function enterOrbit(){
+ exiting=true;
+ markEntry('local');
+ try{
+  if(still.matches||!btn.animate||document.hidden)return;
+  hint.textContent='';
+  pass.value=next.value=repeatPass.value='';
+  document.querySelector('article').inert=true;
+  btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" stroke-dasharray="1" d="M4 12l5 5L20 6"/></svg>로그인 성공';
+  btn.style.opacity='1';
+  btn.style.background='#087b69';
+  btn.style.borderColor='transparent';
+  btn.querySelector('path').animate([{strokeDashoffset:'1'},{strokeDashoffset:'0'}],{duration:205,easing:'ease-out'});
+  const ease='cubic-bezier(.25,.72,.24,1)';
+  document.querySelector('article').animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.95) translateY(8px)'}],{duration:285,delay:185,easing:ease,fill:'forwards'});
+  for(const el of document.querySelectorAll('#planet,#satellites')){
+   const rect=el.getBoundingClientRect(),dx=innerWidth/2-rect.left-rect.width/2,dy=innerHeight/2-rect.top-rect.height/2;
+   el.animate([{translate:'0px 0px',scale:'1'},{translate:dx+'px '+dy+'px',scale:'1.16'}],{duration:480,delay:160,fill:'forwards',easing:ease});
+  }
+  const light=document.createElement('div');
+  light.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;background:radial-gradient(circle at center,#fff 0%,#eff7ff 54%,#dceafa)';
+  if(matchMedia('(prefers-color-scheme:dark)').matches)light.style.background='radial-gradient(circle at center,#335986,#10223e 62%,#091727)';
+  document.body.append(light);
+  light.animate([{opacity:0},{opacity:1}],{duration:230,delay:425,fill:'forwards'});
+  await new Promise(resolve=>setTimeout(resolve,650));
+ }catch{}finally{location.replace('/')}
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(btn.disabled)return;
+ btn.disabled=true;modes.forEach(b=>b.disabled=true);
+ try{
+  if(!localPanel.disabled){
+   if(!next.disabled&&next.value!==repeatPass.value){rejectMotion();hint.textContent='새 비밀번호가 일치하지 않습니다.';repeatPass.focus();return}
+   hint.textContent='계정을 확인하고 있습니다.';
+   const r=await fetch('/auth/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:uid.value,password:pass.value,new:next.value,remember:form.elements.remember.checked})});
+   if(r.status===204){await enterOrbit();return}
+   if(r.status===428){next.hidden=next.disabled=repeatPass.hidden=repeatPass.disabled=false;next.focus();hint.textContent='임시 비밀번호를 변경해 주세요. 8~128자로 서로 다른 문자 5개 이상을 사용하세요.';return}
+   rejectMotion();hint.textContent=r.status===429?'시도 횟수가 많습니다. 5분 후 다시 시도하세요.':r.status===400?'새 비밀번호의 길이와 문자 조합을 확인하세요.':r.status===401?'아이디 또는 비밀번호를 확인하세요.':'로그인할 수 없습니다. 관리자에게 문의하세요.';
+   return;
+  }
+  hint.textContent='Synology 인증 서버에 연결 중입니다.';
+  const r=await fetch('/auth/start',{method:'POST',headers:{'X-Orbit-Login':'start'},body:new URLSearchParams(new FormData(form))});
+  if(!r.ok)throw Error();
+  const dest=new URL((await r.json()).target);
+  if(dest.origin!=='{{sso}}')throw Error();
+  markEntry('dsm');location.assign(dest.href)
+ }catch{markEntry();rejectMotion();hint.textContent='로그인 서버 연결을 확인하세요.'}
+ finally{if(!exiting){btn.disabled=false;modes.forEach(b=>b.disabled=false)}}
+});</script>
+<script>
+function draw(){
+ const cv=document.querySelector('canvas'),w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio,Math.sqrt(4400000/(w*h)));let c=cv.getContext('2d');
+ cv.width=w*d;cv.height=h*d;c.scale(d,d);
+ const mobile=w<=830,X=mobile?w*.5:Math.min(w*.307,(w*.94-400)*.5),Y=mobile?Math.min(170,h*.184):h*.418,R=mobile?Math.min(w*.155,h*.078):Math.min(w*.102,h*.165,(w*.94-400)*.195),L=mobile?Y+R*2.45:h*.717;
+ let seed=453;const rand=()=>((seed=seed*16807%2147483647)/2147483647),tau=Math.PI*2;
+ function grad(g,stops){stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g}
+ function rect(color,x=0,y=0,a=w,b=h){c.fillStyle=color;c.fillRect(x,y,a,b)}
+ function glow(x,y,r,col){rect(grad(c.createRadialGradient(x,y,0,x,y,r),col),x-r,y-r,2*r,2*r)}
+ function dot(x,y,r,col){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=col;c.fill()}
+ rect(grad(c.createLinearGradient(0,0,0,L),['#658ee5','#98bcfa','#c8ddff','#ffe4d9']));
+ glow(w*.9,L*.4,w*.68,['#a0e8f9','#b9ebff88','#cdeeff00']);
+ glow(X,L,R*3.6,['#fff9e5','#ffede9ab','#ffecdf00']);
+ for(let i=0;i<275;i++){let x=rand()*w,y=rand()*L*.85;dot(x,y,rand()**5*1.25+.3,'rgba(255,255,255,'+rand()*.8+')')}
+ const stars=document.getElementById('stars');stars.replaceChildren();
+ function star(x,y,r,spark){
+  const s=document.createElement('i');if(spark)s.className='spark';
+  Object.assign(s.style,{left:(x-r)+'px',top:(y-r)+'px',width:2*r+'px',height:2*r+'px',animationDuration:(3.8+rand()*4)+'s',animationDelay:(-rand()*8)+'s'});
+  stars.append(s);
+ }
+ const saved=seed;
+ for(let [a,b,r] of [[-1.55,-.67,.056],[1.13,-1.43,.044],[1.47,.55,.065],[-.71,-1.65,.028],[-2,.4,.038]])star(X+a*R,Y+b*R,Math.max(3,R*r),true);
+ for(let j=0;j<(mobile?12:29);j++)star(rand()*w,rand()*L*.78,.7+rand()*.9,false);
+ seed=saved;
+ function terrain(n,base,amp,col,end){
+ let a=Array.from({length:1500},rand);
+ function interp(u){let i=Math.floor(u),t=u-i;return a[i]+(a[i+1]-a[i])*t*t*(3-2*t)}
+ c.beginPath();c.moveTo(0,L);
+ for(let x=0;x<=w;x++){let u=x/w,j=0;for(let i=1;i<10;i++)j+=(interp(u*2**i+i*50)-.5)/Math.pow(1.77,i-1);
+ let y=L-R*(base+amp*(j+Math.min(1.1,Math.abs(x-X)/R*.45)));c.lineTo(x,Math.min(L,y))}
+ c.lineTo(w,L);c.closePath();c.fillStyle=grad(c.createLinearGradient(0,L-R*(base+amp*1.3),0,L),[col,end]);c.fill()
+ }
+ terrain(1,.32,.86,'#afbfee','#fff0ed');terrain(2,.15,.7,'#87aae5','#dee6fc');terrain(3,-.12,.67,'#5a8dd5','#bdd6f6');terrain(4,-.45,.72,'#456eb6','#92b5e6');
+ rect(grad(c.createLinearGradient(0,L,0,h),['#ffeadd','#c7dafa','#8eb6ef','#618dd6']),0,L);
+ c.save();c.beginPath();c.rect(0,L,w,h-L);c.clip();glow(X,L,R*1.7,['#fff7eab0','#ffe9dc00']);c.restore();
+ for(let i=0;i<8000;i++){let t=rand(),x=rand()*w,y=L+t*t*(h-L),near=Math.exp(-Math.abs(x-X)/(R*(.4+t)));
+ rect('rgba(255,255,255,'+(rand()*(.1+near*.85))+')',x,y,rand()*(1+t*35),.3+t*.8)}
+ let pixels=c.getImageData(0,0,cv.width,cv.height);for(let i=0;i<pixels.data.length;i+=4){let v=(rand()-.5)*5;for(let j=0;j<3;j++)pixels.data[i+j]+=v}c.putImageData(pixels,0,0);
+ const orb=document.getElementById('planet'),ow=R*5.4,oh=R*3.6;
+ Object.assign(orb.style,{width:ow+'px',height:oh+'px',left:X-ow/2+'px',top:Y-oh/2+'px'});
+ orb.width=Math.ceil(ow*d);orb.height=Math.ceil(oh*d);c=orb.getContext('2d');c.scale(d,d);
+ c.save();c.translate(ow/2,oh/2);c.scale(R,R);c.rotate(-.44);
+ function ring(a,b,start,end,col,width){c.beginPath();c.ellipse(0,0,a,b,0,start,end);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+ ring(2.45,.96,0,tau,'#ffffff66',.006);
+ ring(1.95,.56,Math.PI,tau,'#ffffffcb',.017);
+ c.save();c.shadowColor='#ffffffab';c.shadowBlur=R*.5;dot(0,0,1,'#e2efff');c.restore();
+ dot(0,0,1,grad(c.createRadialGradient(-.33,-.59,.03,-.09,-.18,1.24),['#ffffff','#e3f9ff','#b7d8ff','#8caef8','#eefaff']));
+ c.save();c.beginPath();c.arc(0,0,1,0,tau);c.clip();
+ glow(-.7,.62,1.1,['#ffebeb','#f1ddfeaa','#eedafd00']);
+ glow(.8,-.2,.82,['#75ecff8f','#68dfff00']);
+ c.restore();
+ ring(1,1,0,tau,'#ffffffaa',.009);
+ c.shadowColor='#495cec88';c.shadowBlur=R*.06;c.shadowOffsetY=R*.045;
+ ring(1.95,.56,0,Math.PI,'#ffffff',.023);c.shadowBlur=c.shadowOffsetY=0;
+ c.restore();
+ const layer=document.getElementById('satellites');
+ layer.style.cssText=orb.style.cssText;
+ layer.replaceChildren();
+ const moons=[[1.95,.56,5.9,.11,42],[2.45,.96,2.47,.052,68],[1.95,.56,1.2,.041,42]].map(([a,b,t,r,sec])=>{
+   const el=document.createElement('i');layer.append(el);
+   el.style.width=el.style.height=2*r*R+'px';
+   return function(s){
+    const angle=t+s*tau/sec,x=a*Math.cos(angle),y=b*Math.sin(angle);
+    el.style.transform='translate(-50%,-50%) rotate(-.44rad) translate('+x*R+'px,'+y*R+'px) scale('+(1+.13*Math.sin(angle))+')';
+    el.style.opacity=y>=0?1:Math.min(1,Math.max(0,(Math.hypot(x,y)-1+r)/(2*r)));
+   }
+ });
+ cancelAnimationFrame(frame);
+ function move(now){
+   moons.forEach(f=>f(quiet.matches?0:now*.001));
+   if(!quiet.matches)frame=requestAnimationFrame(move);
+ }
+ move(performance.now());
+}
+const quiet=matchMedia('(prefers-reduced-motion:reduce)');
+let frame;quiet.addEventListener('change',draw);
+let redraw;window.addEventListener("resize",()=>{clearTimeout(redraw);redraw=setTimeout(draw,140)});draw();
+function returnFromHub(){
+ let exit;
+ try{
+  const raw=sessionStorage.getItem('orbitHub.exit.v1');
+  sessionStorage.removeItem('orbitHub.exit.v1');
+  exit=JSON.parse(raw);
+ }catch{return}
+ if(!exit||!Number.isFinite(exit.at)||Math.abs(Date.now()-exit.at)>30000||quiet.matches||!document.body.animate||location.pathname!=='/login'||performance.getEntriesByType('navigation')[0]?.type!=='navigate')return;
+ const ease='cubic-bezier(.22,.75,.25,1)';
+ const sky=document.createElement('div');
+ sky.style.cssText='position:fixed;inset:0;pointer-events:none;background:'+(exit.dark?'radial-gradient(ellipse at center,#395a81,#0d203b)':'radial-gradient(ellipse at 40% 60%,#fff4ed,transparent 54%),linear-gradient(140deg,#84aff8,#dceaff 60%,#aff0fa)');
+ document.getElementById('scene').insertBefore(sky,document.getElementById('planet'));
+ sky.animate([{opacity:1},{opacity:0}],{duration:520,easing:ease}).finished.then(()=>sky.remove(),()=>sky.remove());
+ for(const el of document.querySelectorAll('#planet,#satellites')){
+  const rect=el.getBoundingClientRect(),dx=innerWidth/2-rect.left-rect.width/2,dy=innerHeight/2-rect.top-rect.height/2;
+  el.animate([{translate:dx+'px '+dy+'px',scale:'.68'},{translate:'0px 0px',scale:'1'}],{duration:570,easing:ease});
+ }
+ document.querySelector('article').animate([{opacity:0,transform:'translateY(12px) scale(.98)'},{opacity:1,transform:'none'}],{duration:370,delay:170,fill:'backwards',easing:ease});
+}
+returnFromHub();
+</script></html>
+

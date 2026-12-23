@@ -1,0 +1,6 @@
+version: "3.8"
+services:
+  web:
+    volumes:
+      - /volume1/@orbit-agent/control/in:/control/in
+      - /volume1/@orbit-agent/control/out:/control/out:ro

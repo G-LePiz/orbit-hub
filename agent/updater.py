@@ -1,0 +1,229 @@
+"""One-click update: installs only releases signed with the publisher's key, and rolls back on failure."""
+import hashlib, io, json, os, re, shutil, stat, subprocess, tempfile, time, zipfile
+from pathlib import Path
+from urllib.parse import urljoin
+from urllib.request import urlopen
+
+VERSION = re.compile(r'\d{1,4}\.\d{1,4}\.\d{1,4}')
+FILE_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.zip')
+MAX_MANIFEST, MAX_ZIP, MAX_UNPACKED = 65536, 50 << 20, 200 << 20
+TOP_FILES = ('VERSION', 'README.md', 'docker-compose.yml')
+TOP_DIRS = ('web', 'collector', 'agent')
+# The installer's own values. A release can never replace them.
+KEEP = ('web/site.json', 'web/oidc.json', 'web/operators.json', 'web/first-admin.json', 'agent/config.json')
+
+
+def fetch(url, limit):
+    if not url.startswith('https://'):
+        raise ValueError('update address must be https')
+    with urlopen(url, timeout=60) as reply:
+        if not reply.geturl().startswith('https://'):
+            raise ValueError('redirected away from https')
+        data = reply.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError('download too large')
+    return data
+
+
+def newer(a, b):
+    return tuple(map(int, a.split('.'))) > tuple(map(int, b.split('.')))
+
+
+def read(home, name):
+    try:
+        return (home / name).read_text(encoding='utf-8').strip()
+    except OSError:
+        return ''
+
+
+def source(home):
+    try:
+        return str(json.loads(read(home, 'update.conf'))['url'])
+    except (ValueError, KeyError, TypeError):
+        return ''
+
+
+def signed(home, data, signature):
+    with tempfile.TemporaryDirectory(dir=str(home)) as tmp:
+        (Path(tmp) / 'data').write_bytes(data)
+        (Path(tmp) / 'sig').write_bytes(signature)
+        done = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', str(home / 'update.pub'),
+                               '-signature', str(Path(tmp) / 'sig'), str(Path(tmp) / 'data')],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    return done.returncode == 0
+
+
+def latest(home):
+    """The signed description of the newest release."""
+    url = source(home)
+    if not url or not (home / 'update.pub').is_file():
+        return None
+    raw = fetch(url, MAX_MANIFEST)
+    if not signed(home, raw, fetch(url + '.sig', 4096)):
+        raise ValueError('bad signature')
+    info = json.loads(raw.decode('utf-8'))
+    if not (VERSION.fullmatch(str(info.get('version'))) and FILE_NAME.fullmatch(str(info.get('file')))
+            and re.fullmatch(r'[0-9a-f]{64}', str(info.get('sha256')))):
+        raise ValueError('bad release description')
+    return dict(version=info['version'], file=info['file'], sha256=info['sha256'],
+                notes=str(info.get('notes', ''))[:2000], url=urljoin(url, info['file']))
+
+
+def status(home, cached=True):
+    """What the dashboard shows. Checked at most every six hours."""
+    current = read(home, 'VERSION')
+    if not current or not source(home):
+        return None
+    store = home / 'release.json'
+    try:
+        if cached and time.time() - store.stat().st_mtime < 21600:
+            seen = json.loads(store.read_text(encoding='utf-8'))
+        else:
+            raise OSError
+    except (OSError, ValueError):
+        try:
+            found = latest(home)
+            seen = dict(version=found['version'], notes=found['notes']) if found else {}
+        except Exception as err:
+            print('update check:', type(err).__name__, err, flush=True)
+            seen = {}
+        store.write_text(json.dumps(seen), encoding='utf-8')
+    version = seen.get('version', '')
+    return dict(current=current, latest=version, notes=seen.get('notes', ''),
+                available=bool(version) and newer(version, current))
+
+
+def unpack(data, folder):
+    """Extracts a release, refusing anything that could write outside the expected places."""
+    names = []
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        if sum(i.file_size for i in archive.infolist()) > MAX_UNPACKED:
+            raise ValueError('release too large')
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            parts = item.filename.split('/')
+            if parts[0] != 'orbit-hub' or len(parts) < 2 or '\\' in item.filename \
+                    or any(p in ('', '.', '..') for p in parts):
+                raise ValueError('unexpected path ' + item.filename)
+            parts = parts[1:]
+            if stat.S_ISLNK(item.external_attr >> 16):
+                raise ValueError('link in release')
+            if not (parts[0] in TOP_DIRS if len(parts) > 1 else parts[0] in TOP_FILES):
+                continue
+            name = '/'.join(parts)
+            if name in KEEP:
+                continue
+            target = folder.joinpath(*parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(item))
+            names.append(name)
+    for needed in ('VERSION', 'web/web.py', 'agent/agent.py', 'agent/updater.py', 'docker-compose.yml'):
+        if needed not in names:
+            raise ValueError('incomplete release')
+    return names
+
+
+def safe_target(app, name):
+    """A link inside the shared folder must not send root's writes somewhere else."""
+    target = app.joinpath(*name.split('/'))
+    path = app
+    for part in name.split('/'):
+        path = path / part
+        if os.path.islink(str(path)):
+            raise ValueError('link in installation: ' + name)
+    return target
+
+
+def put(source_file, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(str(source_file), str(target))
+    os.chmod(str(target), 0o644)
+
+
+def web_project(docker, app):
+    code, out = docker('ps', '-aq', '--filter', 'label=com.docker.compose.service=web')
+    for ident in out.decode().split():
+        code, info = docker('inspect', ident)
+        item = json.loads(info)[0]
+        if any(m.get('Source') == str(app / 'web') for m in item.get('Mounts') or []):
+            return item['Config']['Labels']['com.docker.compose.project']
+    raise ValueError('dashboard container not found')
+
+
+def restart(docker, app, project, wait):
+    command = ['compose', '-p', project, '--project-directory', str(app), '-f', str(app / 'docker-compose.yml')]
+    if (app / 'docker-compose.override.yml').is_file():
+        command += ['-f', str(app / 'docker-compose.override.yml')]
+    if docker(*command, 'up', '-d', '--force-recreate', 'web', 'collector', timeout=900)[0]:
+        return False
+    time.sleep(wait)
+    for service in ('web', 'collector'):
+        ident = docker(*command, 'ps', '-q', service)[1].decode().strip()
+        if not ident:
+            return False
+        item = json.loads(docker('inspect', ident)[1])[0]
+        if not item['State']['Running'] or item.get('RestartCount', 0):
+            return False
+    return True
+
+
+def apply(home, docker, wait=20):
+    app = Path(read(home, 'app.txt'))
+    current = read(home, 'VERSION')
+    if not current or not (app / 'web').is_dir():
+        return dict(ok=False, message='설치 정보를 찾지 못했습니다. 설치 작업을 다시 실행하세요.')
+    release = latest(home)
+    if not release or not newer(release['version'], current):
+        return dict(ok=False, message='설치할 새 버전이 없습니다.')
+    data = fetch(release['url'], MAX_ZIP)
+    if hashlib.sha256(data).hexdigest() != release['sha256']:
+        return dict(ok=False, message='받은 파일이 서명된 내용과 달라 설치하지 않았습니다.')
+    project = web_project(docker, app)
+    with tempfile.TemporaryDirectory(dir=str(home)) as tmp:
+        fresh = Path(tmp)
+        names = unpack(data, fresh)
+        if (fresh / 'VERSION').read_text().strip() != release['version']:
+            return dict(ok=False, message='버전 정보가 맞지 않아 설치하지 않았습니다.')
+        targets = {name: safe_target(app, name) for name in names}
+        backup = home / 'backup'
+        shutil.rmtree(str(backup), ignore_errors=True)
+        backup.mkdir()
+        added = []
+        for name, target in targets.items():
+            if target.is_file():
+                put(target, backup.joinpath(*name.split('/')))
+            else:
+                added.append(target)
+        override = app / 'docker-compose.override.yml'
+        old_override = override.read_bytes() if override.is_file() else None
+        try:
+            for name, target in targets.items():
+                put(fresh.joinpath(*name.split('/')), target)
+            if old_override is not None and (fresh / 'agent/compose.control.yml').is_file():
+                put(fresh / 'agent/compose.control.yml', safe_target(app, 'docker-compose.override.yml'))
+            ok = restart(docker, app, project, wait)
+        except Exception as err:
+            print('update:', type(err).__name__, err, flush=True)
+            ok = False
+        if not ok:
+            for name, target in targets.items():
+                saved = backup.joinpath(*name.split('/'))
+                if saved.is_file():
+                    put(saved, target)
+            for target in added:
+                if target.is_file():
+                    target.unlink()
+            if old_override is not None:
+                override.write_bytes(old_override)
+            restart(docker, app, project, wait)
+            return dict(ok=False, message='업데이트에 실패해 이전 버전으로 되돌렸습니다.')
+        # The agent replaces its own copy last, once the new dashboard is known to run.
+        for name in ('agent.py', 'updater.py'):
+            staged = home / (name + '.new')
+            shutil.copyfile(str(fresh / 'agent' / name), str(staged))
+            os.chmod(str(staged), 0o700)
+            os.replace(str(staged), str(home / name))
+    (home / 'VERSION').write_text(release['version'] + '\n', encoding='utf-8')
+    (home / 'release.json').unlink()
+    return dict(ok=True, message=release['version'] + ' 버전으로 업데이트했습니다.')

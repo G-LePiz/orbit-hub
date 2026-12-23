@@ -1,0 +1,2039 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="orbit" content="{{account}}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Hub · NAS Dashboard</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#090f1c"><meta name="branding" content="{{branding}}">
+<style>
+html{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+#overview[hidden]~.columns{margin-block:0}
+@font-face{font-family:Pretendard;src:url("/Pretendard-1.3.9.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+*{box-sizing:border-box}body{margin:0;color:#f3f6ff;background:#090f1c;font:14px Pretendard,"Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark;--line:#253044;--dim:#a4b2c9;--mint:#65ead3;--blue:#a59aff}button,select,input{color:inherit;font:inherit;cursor:pointer;border:0;background:none}button:hover,button:focus-visible{background:#ffffff0c}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mint)}::selection{background:#295d68}svg{width:21px;height:21px;vertical-align:middle;flex:none}header{background:#0c1322;border-bottom:1px solid var(--line)}main,header>div{width:min(1160px,92%);margin:auto}.row,nav,header>div,.brand,.metric,.app,.item{display:flex;align-items:center;gap:12px}.row{justify-content:space-between}header>div{height:72px}.brand{font-size:24px;letter-spacing:-1px;font-weight:650;gap:8px}.brand svg{width:36px;height:36px}nav{margin:0 auto 0 5%;height:100%;gap:10px}nav button{height:100%;color:var(--dim);padding:0 15px;border-bottom:2px solid transparent;font-weight:600}nav button.active{color:var(--mint);border-color:currentColor}.demo{font-size:12px;color:#dfc18e;border:1px solid #604c37;padding:5px 10px;border-radius:20px;background:#29221f}.icon{padding:10px;border-radius:10px}main{padding:28px 0 50px}section,dialog{background:#111b2d;border:1px solid var(--line);border-radius:16px;overflow:hidden}#sky{position:relative;background:#0d1a31;isolation:isolate;padding:36px;min-height:190px}canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}h1{font-size:42px;letter-spacing:-1.6px;font-weight:600;margin:0}h2{font-size:18px;letter-spacing:-.6px;margin:0}p,small,.dim{color:var(--dim)}p{margin:6px 0 20px;line-height:1.65}small{font-size:12px}.good{color:var(--mint);font-size:13px}.good:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:2px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}.metric{padding:4px 9%;text-align:left;gap:16px;border-right:1px solid var(--line)}.metric:last-child{border:0}.metric svg{width:46px;height:46px}.metric strong{display:block;font-size:24px;font-weight:600;margin:3px 0;white-space:nowrap}.metric small{white-space:nowrap}.columns{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;margin:20px 0}.panel{padding:24px}.apps{display:grid;grid-template-columns:repeat(3,1fr);row-gap:15px;margin-top:18px}.app{flex-direction:column;border-radius:12px;padding:11px 0;font-weight:500;gap:9px}.tile{display:grid;place-items:center;width:51px;height:51px;border-radius:14px;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:inset 0 1px 1px #ffffff69,0 5px 10px #060e1d50;transition:transform .2s}.tile svg{width:29px;height:29px}.app:hover .tile{transform:translateY(-3px)}.link{color:#aec2df;padding:7px;border-radius:7px;font-size:13px}select,input{background:#172339;padding:6px 10px;border-radius:7px;border:1px solid #31415d;font-size:13px}.rates{display:flex;gap:11%;margin:19px 0 12px}.rates b{font-size:23px;font-weight:600}.rates span{display:block;margin-bottom:4px;font-size:13px}.chart{width:100%;height:157px;overflow:visible}.item{padding:15px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left;display:grid;grid-template-columns:2fr 1fr 1fr 1fr 20px}.item:last-child{border:0}.item b{font-weight:500}.item svg{margin-right:10px;color:#80baff}.head{margin-top:10px;font-size:12px;color:var(--dim)}dialog{width:min(460px,94%);padding:22px;overflow:auto}dialog::backdrop{background:#020816b8;backdrop-filter:blur(6px)}label{display:flex;align-items:center;gap:10px;padding:10px 0}input[type=checkbox]{width:18px;height:18px;accent-color:var(--mint)}input[type=url]{width:100%;padding:12px;cursor:text}.save{background:var(--mint);color:#081324;font-weight:700;padding:11px 18px;border-radius:9px;margin-top:15px}.save:hover{background:#a6ffec}#detail .row{padding:12px 0;border-top:1px solid var(--line)}a{color:var(--mint)}[hidden]{display:none!important}
+@media(max-width:960px){.metric{padding:4px 6%;gap:9px}.metric svg{width:34px}.metric strong{font-size:20px}.columns{grid-template-columns:1fr 1fr}.panel{padding:17px}nav{margin-left:1%;gap:0}}
+@media(max-width:780px){header>div{height:60px}.brand{margin-right:auto;font-size:21px}nav{position:fixed;bottom:0;left:0;right:0;background:#0d1627fa;border-top:1px solid var(--line);height:calc(58px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);margin:0;z-index:4}nav button{flex:1;padding:0;font-size:13px}main{padding:15px 0 90px}#sky{padding:22px;min-height:155px}h1{font-size:31px}.metrics{grid-template-columns:1fr 1fr;row-gap:19px;padding:16px 0}.metric:nth-child(even){border:0}.metric small{font-size:11px}.columns{grid-template-columns:1fr;gap:14px;margin:14px 0}.apps{row-gap:4px;margin-top:8px}.app{font-size:13px}.tile{width:44px;height:44px}.item{grid-template-columns:1.6fr 1fr 18px}.item>*:nth-child(3),.item>*:nth-child(4){display:none}#time{display:none}.panel{padding:16px}h2{font-size:17px}}
+@media(max-width:370px){.metric svg{width:25px}.metric{gap:5px}.metric strong{font-size:18px}.demo{padding:4px}.app{font-size:12px}}
+body{--ink:#132b4a;--dim:#506582;--line:#dce6f2;--mint:#067964;--act:#175acc;--card:#fffffffa;--track:#eaf1fa;--glass:#ffffffa8;--shine:#ffffff;--shadow:#32578412;--base:#eff5fb;--sky:#c6e2ff;--glow:#d4f6ed;color:var(--ink);color-scheme:light;background:radial-gradient(ellipse at 0 0,var(--sky),transparent 55%),radial-gradient(ellipse at 100% 20%,var(--glow),transparent 53%),var(--base);background-attachment:fixed;min-height:100vh}
+body.dark{--ink:#edf5ff;--dim:#adc2df;--line:#304b69;--mint:#67ebcd;--act:#9dcaff;--card:#11253cfb;--track:#253e5a;--glass:#1c344dc2;--shine:#ffffff30;--shadow:#00122955;--base:#091727;--sky:#153664;--glow:#134944;color-scheme:dark}
+::selection{background:#82b8ff;color:#092857}header{position:sticky;top:0;background:var(--glass);backdrop-filter:blur(24px) saturate(150%);border-color:var(--shine);z-index:3}header>div{height:78px}.brand svg{stroke:var(--act)}.brand svg circle:last-child{fill:var(--act)}.brand{letter-spacing:-.7px}
+nav{position:relative;isolation:isolate;background:color-mix(in srgb,var(--track) 76%,transparent);height:50px;padding:4px;border-radius:20px;gap:0;box-shadow:inset 0 1px 3px var(--shadow);margin-right:auto}nav:before{content:"";position:absolute;left:4px;top:4px;width:calc(25% - 2px);height:42px;background:linear-gradient(160deg,var(--card),var(--glass));border-radius:16px;box-shadow:inset 0 1px 1px var(--shine),0 3px 9px #193a7021;transform:translateX(calc(var(--pos,0)*100%));transition:transform .42s cubic-bezier(.2,1.38,.38,1);z-index:-1}nav button{width:94px;border:0;border-radius:16px;padding:0}nav button.active,button:hover{color:var(--act);background:none}
+button{transition:transform .32s cubic-bezier(.18,1.42,.4,1),color .2s}button:active{transform:scale(.955);transition-duration:.09s}.demo{color:var(--dim);background:var(--track);border:none;font-weight:600;padding:7px 11px}
+.icon,.link,select{border:1px solid var(--shine);background:var(--glass);box-shadow:inset 0 1px 1px var(--shine),0 3px 10px var(--shadow);border-radius:15px;color:var(--act)}.link,select{background:var(--track);padding:9px 14px;font-weight:600}input,option{color:var(--ink);background:var(--card);border-color:var(--line)}.icon:hover,.link:hover,.app:hover,.item:hover{background:var(--track)}.item svg{color:var(--act)}
+section,dialog{background:var(--card);border:0;border-radius:26px;box-shadow:0 12px 34px var(--shadow)}#sky{background:var(--card);padding:30px 36px;min-height:0}#sky p{color:var(--dim)!important;margin:6px 0 13px}.good{background:color-mix(in srgb,var(--mint) 10%,transparent);width:fit-content;padding:6px 10px;border-radius:12px;font-weight:600}.metrics{border-top:1px solid var(--line)}.metric svg circle:first-child{stroke:var(--track)}.metric strong{font-weight:650}.tile{color:white;border-radius:16px;box-shadow:inset 0 2px 3px #ffffff80,0 5px 10px #304b7f22}.app{font-weight:600;border-radius:18px}.panel{padding:24px 28px}h2{font-size:19px}.save{background:var(--act);color:var(--card)}.save:hover{background:var(--ink);color:var(--card)}
+@media(max-width:960px){nav button{width:74px}header>div{gap:7px}.panel{padding:18px}}
+@media(max-width:780px){header>div{height:64px}header{position:relative;backdrop-filter:none;z-index:auto}nav{position:fixed;left:4%;right:4%;bottom:calc(12px + env(safe-area-inset-bottom));margin:0;height:58px;padding:8px 4px;backdrop-filter:blur(22px) saturate(150%);background:var(--glass);box-shadow:inset 0 1px 1px var(--shine),0 8px 28px #122d562b;border:1px solid var(--shine);border-radius:24px}nav:before{top:8px;background:var(--card)}nav button{width:auto}#sky{padding:22px}.panel{padding:16px}.tile{border-radius:13px}section{border-radius:22px}.demo{font-size:11px}.icon{padding:8px}.link,select{padding:8px 10px}.metric{gap:7px}.good{padding:5px 7px}h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,:before{transition:none!important}}#sky{padding:28px 36px}#land svg{width:14px;height:14px;display:block;flex:none}#land{display:flex;align-items:center;gap:6px;line-height:16px;white-space:nowrap;margin-top:16px;padding:9px 14px;border-radius:18px;background:var(--glass);box-shadow:inset 0 1px 1px var(--shine),0 3px 14px #22355522;backdrop-filter:blur(14px);color:var(--act);font-size:13px;font-weight:600}#device{position:absolute;right:8%;top:9%;height:87%;padding:0;filter:drop-shadow(5px 12px 9px #05122b66)}#device:hover{background:none;transform:translateY(-4px)}.product{height:100%;display:block;{{product}}}#detail .product{height:210px;margin:10px auto;filter:drop-shadow(2px 6px 5px #10244040)}
+dialog{background:linear-gradient(145deg,var(--glass),color-mix(in srgb,var(--card) 79%,transparent));border:1px solid var(--shine);box-shadow:inset 0 1px 1px var(--shine),0 26px 95px #0d21394a;backdrop-filter:blur(32px) saturate(155%);color:var(--ink);padding:26px}dialog::backdrop{background:#10244331;backdrop-filter:blur(5px)}dialog[open]{animation:pop .26s cubic-bezier(.22,1.2,.4,1)}@keyframes pop{from{transform:translateY(12px) scale(.97);opacity:.4}}#detail p,#detail small,#detail .dim{color:var(--ink)}#detail a{display:block;margin-top:14px;color:var(--act)}.options{display:flex;gap:4px;padding:5px;background:var(--track);border-radius:16px;margin:14px 0}.options button,#automatic{border-radius:12px;padding:11px 0;flex:1;font-weight:600}#automatic{width:100%;background:var(--track)}.options button[aria-pressed=true],#automatic[aria-pressed=true]{background:var(--act);color:var(--card)}dialog:has(#choices)::backdrop{backdrop-filter:none;background:#1528400c}dialog:has(#choices){margin:auto auto 5vh}#detail .row{padding:14px 0}
+@media(max-width:780px){#sky{padding:20px}#device{right:3%;height:68%;top:21%}#sky>span{font-size:12px}#sky p{font-size:12px}dialog{padding:18px}#sky .row{gap:8px!important}}@media(max-width:365px){#device{height:54%;top:26%}#sky{padding:15px}h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+body{--sky:#dceafa;--glow:#e5f6f3}body.dark{--sky:#163350;--glow:#163940}#device{height:74%;top:16%;right:11%;filter:drop-shadow(2px 9px 8px #0f274133)}#device:before{content:"";position:absolute;width:140%;height:12%;bottom:4%;left:-20%;background:radial-gradient(ellipse,#12234148,transparent 68%);z-index:-1}#land{box-shadow:none;border:1px solid var(--line);color:var(--dim);font-size:12px;padding:7px 12px;margin-top:14px}#land:hover{color:var(--act)}#sky{padding:26px 36px}#sky h1{font-size:38px;font-weight:650}.metric strong{font-size:25px}.tile{filter:saturate(.85)}.good{font-weight:600}.metric svg circle:last-child{filter:saturate(1.2) brightness(.86)}.dark .metric svg circle:last-child{filter:none}dialog:has(#choices)::backdrop{background:#1024430a;backdrop-filter:none}@media(max-width:780px){#sky{padding:21px}#sky h1{font-size:30px}.metric strong{font-size:20px}#device{height:62%;right:7%;top:22%}}@media(max-width:420px){#device{height:54%;right:5%;top:26%}#sky{padding:19px 16px}#sky h1{font-size:28px}}@media(max-width:355px){#device{height:46%;right:4%}}.item b{overflow-wrap:anywhere}.rates b{font-size:18px}.metric small{white-space:normal}#rows{margin-top:18px}.usage{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr .8fr 1fr;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.usage span:first-child{overflow-wrap:anywhere;font-weight:600}.usage span:nth-child(n+3){text-align:right}.usage span:nth-child(2){color:#ae6021}.dark .usage span:nth-child(2){color:#ffc986}.usage.running span:nth-child(2){color:var(--mint)}.usage.labels,.usage.labels span:nth-child(2){font-size:12px;color:var(--dim)}.usage:last-child{border-bottom:0}#rows small{display:block;margin-bottom:5px}.metric{padding-inline:6%}@media(max-width:780px){.usage{grid-template-columns:minmax(0,1fr) 56px 55px 76px;font-size:12px;gap:4px}.metric small{font-size:10.5px}}a.app{color:inherit;text-decoration:none;justify-content:flex-start;text-align:center}a.app:hover{color:var(--act)}a.app:focus-visible{outline:2px solid var(--act)}.appEdit>span{display:inline-flex;align-items:center;flex:none;white-space:nowrap;gap:8px}.appEdit>span>.link{margin-right:4px}dialog .icon[aria-label="닫기"],.appEdit>span>.icon{display:inline-grid;place-items:center;vertical-align:middle;min-width:36px;line-height:16px;padding-inline:0;flex:none}@media(max-width:420px){.appEdit>span{gap:6px}.appEdit>span>.link{margin-right:2px}dialog .icon[aria-label="닫기"],.appEdit>span>.icon{min-width:32px}}.apps{grid-template-columns:repeat(3,minmax(0,1fr))}.app{overflow-wrap:anywhere}.appEdit b{overflow-wrap:anywhere}@media(max-width:420px){.appEdit .link,#launcher .link{padding:7px 8px;font-size:12px}.appEdit .icon{padding:8px}.appEdit{gap:4px}.app{font-size:12px}}#profile{display:flex;align-items:center;gap:8px;border-radius:18px;padding:4px 10px 4px 4px;background:var(--glass);font-weight:600}#profile b{display:grid;place-items:center;background:var(--act);color:var(--card);border-radius:50%;width:32px;height:32px}#profile span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:1080px){#profile span,#time{display:none}#profile{padding:3px}}@media(max-width:570px){header .demo{display:none}}body.guest nav:before{width:calc(50% - 4px)}dialog:has(#monitor){width:min(510px,94%)}
+#monitor{margin-top:16px;--trace:var(--mint)}
+#monitor[data-index="1"]{--trace:var(--blue)}
+#monitor .usageHead,#monitor .usageFoot,#monitor .usageRange{display:flex;align-items:center;justify-content:space-between;position:static;background:none;padding:0;height:auto;border:0;box-shadow:none;backdrop-filter:none;width:auto;margin:0}
+#monitor .pulse{font-size:12px;color:var(--dim)}
+#monitor .pulse:before{content:"";display:inline-block;background:var(--trace);width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#monitor .paused:before{background:var(--dim)}
+#monitor .usageRange{background:var(--line);border-radius:13px;padding:3px;gap:2px}
+#monitor .usageRange button{padding:7px 13px;border-radius:10px;font-size:13px;color:var(--dim);min-width:0}
+#monitor button[aria-pressed=true]{background:var(--card);color:var(--act);box-shadow:0 2px 6px var(--shadow)}
+#monitor .stats{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:end;margin:20px 0 16px;color:var(--dim);font-size:13px}
+#monitor .stats b{display:block;font-size:20px;color:var(--ink);margin-top:4px;line-height:1.1}
+#monitor .stats div:first-child b{font-size:clamp(25px,7vw,34px)}
+#monitor .stats div+div{text-align:right}
+#monitor .usageChart{position:relative;margin:22px 7px 20px 36px}
+#monitor .usageChart svg{display:block;width:100%;height:144px;overflow:visible;color:var(--trace)}
+#monitor .usageChart span{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font-size:11px;color:var(--dim)}
+#monitor .usageFoot{font-size:11px;color:var(--dim);margin-top:9px}
+#monitor .note{font-size:12px;line-height:1.5;color:var(--dim);margin-top:9px}.metric{position:relative;isolation:isolate;border-radius:18px;border-right-color:transparent}
+.metric::after{content:"";position:absolute;right:-1px;top:0;bottom:0;border-right:inherit;border-color:var(--line)}
+.metric::before{content:"";position:absolute;inset:-4px 5px;border-radius:18px;z-index:-1;pointer-events:none}
+.metric:is(:hover,:focus-visible){background:none}
+.metric:is(:hover,:focus-visible)::before{background:var(--track)}
+.metric:focus-visible{outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){.metric::before{transition:background-color .16s ease}}
+@media(max-width:780px){.metric::before{inset:-4px 2px;border-radius:14px}}
+.brand{white-space:nowrap;line-height:1}.brand svg{flex:none}.wordmark{font-weight:750;letter-spacing:-.04em}.wordmark span{font-weight:520;color:var(--act);letter-spacing:-.035em}@media(min-width:781px) and (max-width:1160px){header>div{gap:7px}header nav{margin-left:1%}header nav button{width:74px}}
+@media(min-width:781px) and (max-width:830px){header nav button{width:66px}}
+@media(max-width:370px){header>div{gap:4px}.brand{font-size:19px;gap:5px}.brand svg{width:30px}}.brand img{width:36px;height:36px;object-fit:contain;flex:none}.brand .wordmark{overflow:hidden;text-overflow:ellipsis}
+header .brand{max-width:clamp(146px,17vw,220px);min-width:0}
+@media(max-width:780px){header .brand{max-width:45vw}}
+@media(max-width:370px){header .brand img{width:30px;height:30px}}
+main>.brand img{width:46px;height:46px}
+main>.brand .wordmark,.brandSample .wordmark{white-space:normal;overflow-wrap:anywhere;line-height:1.15;padding-bottom:4px}
+#branding{margin-top:16px}
+#branding>label{font-size:14px;display:block;font-weight:650;margin:17px 0 8px}
+#company{border-radius:13px;border:1px solid var(--line);width:100%;padding:12px;cursor:text;background:var(--card)}
+.brandSample{background:var(--card);border:1px solid var(--line);padding:18px;border-radius:18px}
+.brandSample>.brand{margin:0;color:var(--ink)}
+.brandSample>span{display:block;margin:2px 0 0 44px;color:var(--act);font-weight:600;font-size:12px}
+.brandTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brandTools .link{position:relative;cursor:pointer;border-radius:12px;padding:10px 14px;overflow:hidden}
+.brandTools .link:focus-within{outline:2px solid var(--act)}
+#logoUpload{position:absolute;opacity:0;inset:0;width:100%;height:100%}
+.brandTools button{padding:9px;border-radius:12px}
+.brandTools button:disabled{opacity:.48;cursor:default}
+.brandTools .save{margin:0 0 0 auto;padding:12px 18px}
+#tones{gap:clamp(7px,2vw,14px);padding:4px}
+#tones button{width:28px;height:28px;border-radius:50%}
+#tones button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+#tint{width:40px;height:32px;padding:2px;border-radius:8px}
+#detail #branding small,#branding p{display:block;color:var(--dim);line-height:1.55;margin-top:8px;font-size:13px}
+#brandMsg:not(:empty){color:var(--act);margin:10px 0}
+#launchBrand{display:block;width:100%;text-align:left;margin-top:16px;padding:14px;border-radius:14px}
+#launchBrand span{float:right}
+
+#changePassword,#launchAccounts{display:block;padding:14px;border-radius:14px;margin-top:9px;width:100%;text-align:left}
+#changePassword span,#launchAccounts span{float:right}
+#acct{margin-top:18px;line-height:1.5}
+#acct p,#acct small{color:var(--dim);font-size:13px;display:block;margin:10px 0}
+#acct label,#grants{display:block;margin-top:14px;font-weight:550}
+#acct input:not([type=checkbox]){display:block;width:100%;padding:11px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:text;margin-top:6px}
+#acct input[type=checkbox],#ctlList input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--act)}
+#acct button:disabled{opacity:.55;cursor:default}
+#access{margin-left:10px}
+.acctTabs{display:flex;gap:4px;border-radius:15px;padding:4px;background:var(--track)}
+.acctTabs button{flex:1;padding:10px 0;border-radius:12px;font-weight:620;font-size:13px}
+.acctTabs button[aria-pressed=true]{color:var(--act);background:var(--card)}
+#acctError{color:var(--act);margin-top:12px}
+.acctUser,.audit{display:block;width:100%;text-align:left;border-top:1px solid var(--line);padding:13px 2px;overflow-wrap:anywhere;white-space:pre-line}
+.acctUser{margin-top:8px}
+.audit{font-size:13px;color:var(--dim)}
+.appChoices{display:grid;grid-template-columns:1fr 1fr;font-size:13px}
+#grants[hidden],#edit[hidden],#docker[hidden]{display:none!important}
+body.viewer nav:before{width:calc(33.333% - 3px)}#acct .appChoices label{margin:5px 0}#acct .appChoices{margin-top:5px}#acct form>label{margin-top:10px}#acct input[type=checkbox],#ctlList input[type=checkbox]{transition:transform .2s}#acct input[type=checkbox]:checked,#ctlList input[type=checkbox]:checked{accent-color:var(--act)}@media(prefers-reduced-motion:no-preference){#acct input[type=checkbox]:checked,#ctlList input[type=checkbox]:checked{animation:acctTick .24s ease-out}@keyframes acctTick{50%{transform:scale(1.16)}}}#orbitArrival,#orbitDeparture{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 40% 60%,#fff4ed,transparent 54%),linear-gradient(140deg,#84aff8,#dceaff 60%,#aff0fa)}
+.dark #orbitArrival,.dark #orbitDeparture{background:radial-gradient(ellipse at center,#395a81,#0d203b)}
+.welcomePlanet{width:clamp(110px,16vw,204px);aspect-ratio:1;display:grid;place-items:center;position:relative;border:1px solid #ffffffdc;border-radius:50%;background:radial-gradient(circle at 30% 18%,white,#c5eaff 32%,#8eaef9 67%,#eee8ff);box-shadow:0 0 80px 25px #fff9,inset 12px -15px 28px #ffd9f055}
+.welcomePlanet:before,.welcomePlanet:after{content:"";position:absolute;width:185%;height:52%;border:2px solid #fffe;border-radius:50%;transform:rotate(-25deg);clip-path:polygon(0 0,22% 0,22% 50%,78% 50%,78% 0,100% 0,100% 100%,0 100%)}
+.welcomePlanet:after{width:225%;height:84%;border-width:1px;opacity:.58}
+.welcomePlanet svg{width:33%;height:33%;position:relative;z-index:1;filter:drop-shadow(0 3px 6px #386ab89e)}@media(prefers-reduced-motion:no-preference){
+ ::view-transition-group(root){animation:none}
+ ::view-transition-image-pair(root){isolation:isolate}
+ ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+ ::view-transition-new(root){animation:revealTheme 510ms cubic-bezier(.36,.08,.19,1) both}
+ @keyframes revealTheme{
+  from{clip-path:circle(0px at var(--origin-x) var(--origin-y))}
+  to{clip-path:circle(var(--reach) at var(--origin-x) var(--origin-y))}
+ }
+ body.themeFade,body.themeFade :is(header,section,.icon,.link,nav,nav button,.metric,.demo,#sky,#profile){
+  transition:background-color .32s ease,color .32s ease,border-color .32s ease,box-shadow .32s ease
+ }
+ #theme.twirl svg{animation:turnTheme .38s cubic-bezier(.2,.75,.32,1)}
+ @keyframes turnTheme{from{opacity:.35;transform:rotate(-65deg) scale(.55)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none}}
+#traffic{min-width:0;container-type:inline-size;--down:#2068e7;--up:#008775}
+.dark #traffic{--down:#83b6ff;--up:#49dfc6}
+#traffic .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 20px}
+.rates .netRate{min-width:0;display:flex;align-items:center;text-align:left;gap:10px;padding:6px 8px;border:1px solid transparent;border-radius:15px;color:var(--ink)}
+.netRate:first-child,.netDown{--series:var(--down)}
+.netRate:last-child,.netUp{--series:var(--up)}
+.netRate i{background:color-mix(in srgb,var(--series) 10%,transparent);border-radius:12px;display:grid;place-items:center;width:36px;height:36px;color:var(--series);flex:none}
+.netRate i svg{width:21px;height:21px}
+.netRate:last-child svg{transform:rotate(180deg)}
+.netRate span{margin:0;font-size:13px;font-weight:600;color:var(--series)}
+.netRate b{display:block;font-size:22px;white-space:nowrap;letter-spacing:-.5px;line-height:1.2;margin-top:3px}
+.netRate em{font-size:13px;color:var(--dim);font-weight:500;font-style:normal;letter-spacing:0}
+.netRate:hover,.netRate[aria-pressed=true]{background:color-mix(in srgb,var(--series) 7%,transparent);border-color:color-mix(in srgb,var(--series) 24%,transparent)}
+.netRate[aria-pressed=false]{opacity:.62}
+#graph{font-size:12px;color:var(--dim);position:relative}
+.netPlot{position:relative;margin:0 7px 0 47px;height:125px;touch-action:pan-y;cursor:crosshair;outline-offset:5px}
+.netPlot:focus-visible{outline:2px solid var(--act)}
+.netDrawing>svg{display:block;width:100%;height:100%;overflow:visible}
+.netTick{position:absolute;right:calc(100% + 10px);transform:translateY(-50%);white-space:nowrap;font-size:11px}
+.netTick:first-child{font-weight:600}
+.netTimes{margin:10px 6px 0 47px;display:flex;justify-content:space-between;font-size:11px}
+.netMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid var(--line);font-size:12px}
+.netMeta b{color:var(--ink);font-weight:600}
+.netProbe{position:absolute;inset:0 auto 0 0;width:0;border-left:1px dashed var(--dim);pointer-events:none}
+.netProbe i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--series);border:2px solid var(--card);transform:translate(-55%,-50%)}
+.netTip{position:absolute;z-index:2;pointer-events:none;top:-24px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px var(--shadow);padding:11px;width:195px;max-width:calc(100% + 36px);font-size:12px;color:var(--ink)}
+.netTip strong{display:block;margin-bottom:7px}
+.netTip div{display:flex;justify-content:space-between;gap:5px;padding-top:4px}
+.netTip span{color:var(--series);font-weight:600}
+.netTip small{color:var(--dim);font-size:11px}
+.netEmpty{display:grid;place-items:center;position:absolute;inset:0;background:var(--glass);border-radius:12px}
+@container(max-width:415px){
+#traffic .rates{gap:4px}.rates .netRate{gap:6px;padding:6px 3px}.netRate i{width:28px;height:30px;border-radius:10px}.netRate i svg{width:17px}.netRate b{font-size:18px}.netRate em{font-size:11px}.netRate span,.netMeta{font-size:11px}.netPlot{height:115px}
+}
+@container(max-width:308px){.netRate i{display:none}.netRate span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--series);margin-right:5px}#traffic h2{font-size:16px}#traffic select{font-size:12px;padding:8px}}
+@container(min-width:720px){.netPlot{height:220px}#traffic .rates{max-width:510px}}
+.netDrawing{position:absolute;inset:0}.netEnd{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}.netPlot [hidden]{display:none!important}.netDrawing .netTick:first-child{font-size:10px;letter-spacing:-.3px}.netTimes{position:relative;height:14px}.netTimes span{position:absolute;transform:translateX(-50%)}.netTimes span:first-child{transform:none}.netTimes span:last-child{transform:translateX(-100%)}.netTip{box-shadow:0 4px 24px #11265520}.netTip b{font-weight:600}.netTimes span{white-space:nowrap}.netDrawing .netTick{white-space:nowrap}.netTip{line-height:1.45}.netTip small{display:block}.netTip strong{font-weight:650}.netTip div{font-size:11.5px}.netTip b{white-space:nowrap}@container(max-width:390px){.netTip{top:-86px;width:177px;padding:9px}.netTip div{font-size:11px}}#traffic .periodPicker{display:inline-flex;position:relative;align-items:center;flex:none;color:var(--act)}
+#traffic .periodPicker select{-webkit-appearance:none;appearance:none;padding-right:34px}
+#traffic .periodPicker svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none}
+@container(max-width:308px){#traffic .periodPicker select{padding-right:29px}#traffic .periodPicker svg{right:9px}}
+.orbitPick{display:inline-flex;position:relative;align-items:center;vertical-align:middle;color:var(--act);margin-left:10px}
+.orbitPick select[hidden]{display:none}
+.orbitPick button.link{display:inline-grid;padding-right:34px;font-size:13px;white-space:nowrap}
+.orbitPick button span{grid-area:1/1}
+.orbitPick svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none}
+.orbitPick button[aria-expanded=true]{box-shadow:0 0 0 2px color-mix(in srgb,var(--act) 24%,transparent)}
+.orbitPick button[aria-expanded=true]+svg{transform:translateY(-50%) rotate(180deg)}
+#traffic .orbitPick{margin-left:0}
+@container(max-width:308px){#traffic .orbitPick button.link{font-size:12px;padding:8px 29px 8px 8px}}
+.orbitList{position:fixed;inset:auto;margin:0;padding:6px;overflow:auto;box-sizing:border-box;border:1px solid var(--shine);border-radius:18px;background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(20px);color:var(--ink);box-shadow:0 10px 32px var(--shadow),0 2px 8px var(--shadow),0 0 0 1px var(--line);font:inherit}
+.orbitList [role=option]{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 12px;min-height:39px;border-radius:12px;cursor:pointer;font-size:13px;font-weight:550;white-space:nowrap}
+.orbitList [aria-selected=true]{color:var(--act);background:var(--track);font-weight:700}
+.orbitList [aria-selected=true]::after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.orbitList .active[aria-selected=false]{background:color-mix(in srgb,var(--act) 9%,transparent);color:var(--act)}
+@media(prefers-reduced-motion:no-preference){
+.orbitPick svg{transition:transform .18s ease}
+.orbitList:popover-open{animation:pickIn .15s ease-out}
+@keyframes pickIn{from{opacity:0;transform:translateY(-3px)}}
+}
+#healthBell{position:relative;flex:none}
+#healthBell[hidden],#healthStrip[hidden]{display:none}
+#healthBell b:not(:empty){position:absolute;right:-4px;top:-5px;min-width:18px;padding:3px 4px;border-radius:20px;color:white;background:#d83752;font-size:10px;line-height:12px}
+[data-level="1"]{--signal:#995400}[data-level="2"]{--signal:#bf2741}[data-level="0"]{--signal:#067463}
+.dark [data-level="1"]{--signal:#ffcd81}.dark [data-level="2"]{--signal:#ff929d}.dark [data-level="0"]{--signal:#6ae2be}
+#healthStrip,.healthRow,.watchLine,.limit{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+#healthStrip{background:var(--card);background:color-mix(in srgb,var(--signal) 7%,var(--card));padding:15px 22px;border-radius:21px;margin-top:16px;box-shadow:0 6px 24px var(--shadow);border:1px solid color-mix(in srgb,var(--signal) 18%,transparent)}
+#healthStrip b,.healthRow span,.watchLine>b,.limit>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+#healthStrip strong,.healthRow strong,.healthDetail strong{display:inline-block;color:var(--signal);background:color-mix(in srgb,var(--signal) 12%,transparent);padding:6px 10px;border-radius:10px;font-size:12px}
+#healthStrip small,.healthRow i{color:var(--act);font-style:normal}
+.healthRow,.watchLine,.limit{border-bottom:1px solid var(--line);padding:11px 0;line-height:1.55}
+.healthRow small{display:block;color:var(--dim);margin-top:3px}
+.healthRow:hover b,#healthStrip:hover b{color:var(--act)}
+.healthDetail{overflow-wrap:anywhere;padding-top:14px;line-height:1.6}
+#healthItems h3,#limits h3{font-size:15px;margin:22px 0 6px}
+#limits input,.limit>b:not(:first-child){width:68px;text-align:center}
+#limits input{background:var(--track);color:var(--ink);border:1px solid var(--line);padding:8px 3px;border-radius:10px}
+#limits .row{margin-top:12px}
+.watchLine{font-size:13px}
+#launchHealth{display:block;width:100%;margin:12px 0;text-align:left;padding:14px}
+#launchHealth span{float:right}
+@media(max-width:1150px){#time,header #profile span{display:none}}
+@media(max-width:960px){header .demo{display:none}}
+@media(max-width:560px){#healthStrip{font-size:13px;padding:12px;gap:8px}header .brand{overflow:hidden}header .wordmark{overflow:hidden;text-overflow:ellipsis}.watchLine{gap:3px}}
+@media(prefers-reduced-motion:no-preference){#healthStrip:not([hidden]){animation:pickIn .32s ease-out}}
+.smartLink{width:100%;margin:14px 0;padding:13px}.smartLine{border-bottom:1px solid var(--line);padding:10px 0;color:var(--dim)}.smartLine b{color:var(--ink)}#orbitDeparture{z-index:200;pointer-events:auto;overflow:hidden}
+#orbitDeparture span{position:absolute;top:calc(50% + clamp(90px,13vw,158px));font-size:15px;font-weight:600;color:var(--ink)}.metric strong,.netRate b{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ .metric circle:last-child{transition:stroke .45s ease}
+ .netPulse:after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:rateRipple 1.1s ease-out forwards;pointer-events:none}
+ @keyframes rateRipple{from{opacity:.38;transform:scale(1)}to{opacity:0;transform:scale(3.6)}}
+}#monitor .stats b{font-variant-numeric:tabular-nums}header nav:before,body.viewer header nav:before,body.guest header nav:before{width:calc((100% - 8px)/var(--tabs,4))}
+@media(min-width:781px){header nav button{width:78px}header nav{margin-left:2%}}
+@media(min-width:781px) and (max-width:1010px){header nav button{width:60px}header .demo{display:none}}
+@media(max-width:780px){header nav button{min-width:0;flex:1;padding:0;font-size:clamp(11px,3vw,14px)}}
+#history{font-variant-numeric:tabular-nums;--series:var(--act)}
+#history [hidden],#history[hidden],main:has(#history:not([hidden])) #healthStrip{display:none}
+#history button:disabled{opacity:.42;cursor:default}
+.histHead,.histNav,.histLegend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.histHead{justify-content:space-between}
+.histNav .options{margin:0;padding:4px;min-width:204px}
+.histNav .options button{font-size:13px;padding:8px 10px;white-space:nowrap}
+.histNav .options button[aria-pressed=true]{color:var(--act);background:var(--card);box-shadow:0 3px 8px var(--shadow)}
+.histNav .link{padding:8px 12px}
+#histDate,#histStatus,#histHint,#histApps p{color:var(--dim);font-size:13px;line-height:1.6;margin:8px 0}
+#histCards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:22px 0 26px}
+#histCards button{padding:15px 12px;border:1px solid var(--line);border-radius:17px;min-width:0;text-align:left;font-size:13px;color:var(--dim);transition:background .2s}
+#histCards button[aria-pressed=true],#histCards button:hover{border-color:color-mix(in srgb,var(--series) 50%,var(--line));background:color-mix(in srgb,var(--series) 8%,transparent);color:var(--series)}
+#histCards strong{display:block;font-size:clamp(15px,1.6vw,22px);margin:8px 0 3px;color:var(--ink);letter-spacing:-.5px}
+#histCards small{font-size:11px;overflow-wrap:anywhere}
+#history h3{font-size:17px;margin:0}
+.histLegend{font-size:13px;color:var(--dim)}
+.histLegend i{width:17px;border-top:3px solid var(--series);border-radius:4px}
+.histLegend i:last-of-type{border-top:2px dashed var(--dim)}
+#histChart{margin:30px 12px 34px 60px;position:relative;height:210px;touch-action:pan-y;cursor:crosshair}
+#histChart svg{height:100%;width:100%;overflow:visible}
+#histChart span{position:absolute;font-size:11px;color:var(--dim);white-space:nowrap;transform:translate(-50%,8px);top:100%}
+#histChart .hy{right:100%;transform:translate(-10px,-50%)}
+#histChart .hx:last-child{transform:translate(-100%,8px)}
+#histChart .cursor{position:absolute;top:0;height:100%;border-left:1px dashed var(--series);pointer-events:none}
+#histChart .cursor:before{content:'';position:absolute;top:var(--y);height:8px;width:8px;transform:translate(-55%,-50%);background:var(--series);border-radius:50%;box-shadow:0 0 0 3px var(--card)}
+#histRead{padding:12px 16px;background:var(--track);border-radius:14px;font-size:13px;line-height:1.7}
+#histApps{margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
+#histApps table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}
+#histApps :is(td,th){padding:13px 8px;border-bottom:1px solid var(--line)}
+#histApps th{color:var(--dim);font-weight:550}
+#histApps tr>:first-child{text-align:left;font-weight:600}
+#histApps tr:hover{background:var(--track)}
+@media(max-width:990px){#histCards{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:620px){#histCards{grid-template-columns:repeat(2,1fr);margin:14px 0}#histCards button{padding:10px}#histCards strong{font-size:17px;margin:4px 0}.histNav{gap:5px;width:100%}.histNav .options{min-width:0;flex:1}.histNav .options button{padding:8px 3px;font-size:12px}.histNav .link{padding:8px 10px}#histChart{height:158px;margin-left:46px}#histChart span{font-size:10px}}
+#scoreBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:5px 10px;font-size:13px;line-height:16px;min-height:30px}
+#scoreBtn[hidden]{display:none}
+#scoreBtn:hover{background:var(--track);border-color:var(--act)}
+#scoreBtn.partial{--signal:var(--act)}
+#scoreBtn .scoreGauge{display:flex;align-items:center;gap:6px}
+#scoreBtn .scoreGauge svg{display:block;transform:rotate(-90deg);width:17px;height:17px}
+#scoreBtn small{color:var(--dim);font-size:13px;font-weight:550}
+#scoreBtn b,#scoreBtn strong{color:var(--signal);font-weight:700}
+#scoreBtn b{font-variant-numeric:tabular-nums}
+#scoreBtn:after{content:"";width:5px;height:5px;border:solid var(--dim);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin:0 2px 0 3px}
+@media(prefers-reduced-motion:no-preference){.scoreGauge circle:last-child{transition:stroke-dasharray .65s ease,stroke .4s ease}}
+@media(min-width:681px){#sky .row #scoreBtn[data-level="0"]:not(.partial) strong{display:none}}
+@media(min-width:781px){#sky .row #scoreBtn{margin-left:-9px}}
+@media(max-width:680px){#scoreBtn{display:flex;width:100%;padding:10px 13px;margin-top:14px;border-radius:15px}#scoreBtn strong{margin-left:auto}#sky:has(#scoreBtn:not([hidden])) #device{top:10%;height:46%}}
+@media(max-width:420px){#sky:has(#scoreBtn:not([hidden])) #device{height:36%;top:17%}}
+.scoreSummary,.forecastTop{background:var(--track);border-radius:18px;padding:17px;margin:16px 0}
+.scoreSummary strong{float:right;color:var(--signal)}
+.scoreSummary h3,.forecastTop h3{font-size:23px;margin:4px 0 8px;letter-spacing:-.7px}
+.scoreAlert:not(:empty){color:var(--signal);font-weight:600;font-size:13px}
+.scoreRow,.capacity .row{padding:12px 0;border-bottom:1px solid var(--line)}
+.scoreRow>span{float:right;color:var(--signal);font-weight:650}
+.scoreRow small{display:block;margin-top:6px;line-height:1.5;overflow-wrap:anywhere}
+.scoreRow small,.capacity small,.scoreSummary small,.forecastTop span{color:var(--dim);font-size:12px}
+.capacityHead{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 12px;font-size:14px}
+.capacityHead b{font-size:28px}
+.capacityTrack{height:9px;border-radius:10px;background:var(--track);overflow:hidden}
+.capacityTrack>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--act),var(--mint))}
+.capacity>small{display:block;margin:10px 0}
+.capacityPlot svg{width:100%;height:104px;overflow:visible}
+.capacityPlot .row{border:0}
+.forecastTop h3{color:var(--act)}
+#scoreView p,.forecast p{font-size:13px;line-height:1.65}
+#scoreView .link,.forecast .link{width:100%;padding:12px}#ops:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#ops button{display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;gap:8px;padding:22px 26px;color:inherit}
+#ops b{font-size:17px}#ops small{color:var(--dim);grid-column:1/-1}
+#ops strong{font-size:15px;color:var(--blue)}#ops strong:after{content:'  ›';margin-left:8px}
+#ops button:hover{box-shadow:inset 0 0 0 1px var(--blue)}
+#ops .attention strong{color:#b45309}.dark #ops .attention strong{color:#ffbd75}
+dialog:has(#opsDetail) > .row:first-child{align-items:center}
+#opsDetail{padding-top:16px}
+#opsDetail div{padding:14px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#opsDetail b{min-width:28%}#opsDetail span{text-align:right;color:var(--dim)}
+@media(max-width:680px){#ops:not([hidden]){grid-template-columns:1fr;gap:12px}#ops button{padding:17px 20px}}#ops{background:transparent;box-shadow:none;overflow:visible;margin-bottom:20px}
+#ops button{background:var(--card);border-radius:26px;box-shadow:0 12px 34px var(--shadow)}
+@media(max-width:680px){#ops:not([hidden]){gap:14px;margin-bottom:14px}#ops button{border-radius:22px}}
+.histNav .options{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.histNav .options:before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 16px)/3);border-radius:12px;background:var(--card);box-shadow:0 3px 8px var(--shadow);z-index:-1;pointer-events:none}
+.histNav .options:has([data-days="7"][aria-pressed=true]):before{transform:translateX(calc(100% + 4px))}
+.histNav .options:has([data-days="30"][aria-pressed=true]):before{transform:translateX(calc(200% + 8px))}
+.histNav .options button[aria-pressed=true]{background:transparent;box-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+ .histNav .options:before{transition:transform .32s cubic-bezier(.22,1,.36,1)}
+ .histNav .options button{transition:color .2s}
+ #histBody{transition:opacity .14s ease-out}
+ #history[aria-busy=true] #histBody{opacity:.46}
+}#sky .good{display:inline-flex;align-items:center;justify-content:center;gap:7px}#sky .good::before{margin:0;flex:none;width:8px;height:8px}/* Orbit Hub scroll surfaces */
+:root{--rail-thumb:#6281a9a8;--rail-hover:#38669ed9;--rail-active:#215fbd}
+@supports not selector(::-webkit-scrollbar){
+ *{scrollbar-width:thin;scrollbar-color:var(--rail-thumb) transparent}
+}
+@media (forced-colors:none){
+ ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+ ::-webkit-scrollbar-button{display:none;width:0;height:0}
+ ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+ ::-webkit-scrollbar-thumb{background:var(--rail-thumb);border:2px solid transparent;background-clip:padding-box;border-radius:999px;min-height:32px;min-width:32px}
+ ::-webkit-scrollbar-thumb:hover{background-color:var(--rail-hover)}
+ ::-webkit-scrollbar-thumb:active{background-color:var(--rail-active)}
+}
+:root:has(body.dark),body.dark{--rail-thumb:#91b7e596;--rail-hover:#a6cffff0;--rail-active:#c1e1ff}
+dialog[open]{display:flex;flex-direction:column;overflow:hidden;max-height:92vh;max-height:92dvh}
+dialog> .row:first-child{flex:none}
+dialog>#detail{min-height:0;overflow:auto;overscroll-behavior:contain;margin-inline:-6px -16px;padding-inline:6px 16px;padding-block:5px;margin-block:-5px}
+dialog>#detail::-webkit-scrollbar-track,.orbitList::-webkit-scrollbar-track{margin-block:10px}
+@media(max-width:680px){dialog>#detail{margin-inline-end:-10px;padding-inline-end:10px}}
+#ctlList .ctlRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+#ctlList .ctlRow>span:first-child{overflow-wrap:anywhere;text-align:left}
+#ctlList .ctlTools{display:grid;grid-auto-flow:column;grid-auto-columns:64px;gap:6px;justify-content:end;text-align:right}
+#ctlList .ctlTools button{margin:0;white-space:nowrap;text-align:center;padding-inline:0;width:100%}
+#ctlList .ctlTools.wide{grid-auto-columns:88px}
+@media(max-width:560px){#ctlList .ctlRow{grid-template-columns:minmax(0,1fr);gap:8px}}
+#appUpdate,#dsmUpdate{display:inline-flex;align-items:center;gap:6px;color:#fff;background:#d9480f;border:0;border-radius:13px;padding:5px 12px;font-size:13px;font-weight:700;min-height:30px;white-space:nowrap}
+#appUpdate[hidden],#dsmUpdate[hidden]{display:none}
+body .metrics[data-volumes="1"] .metric:nth-child(4){display:none}@media(min-width:701px){body .metrics[data-volumes="1"]{grid-template-columns:repeat(3,1fr)}}
+</style>
+<header><div><div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="#67ecd5" stroke-width="2.7"><circle cx="20" cy="20" r="13"/><ellipse cx="20" cy="20" rx="21" ry="6.5" transform="rotate(-36 20 20)"/><circle cx="31" cy="8" r="3" fill="#fff" stroke="none"/></svg><span class="wordmark">Orbit <span>Hub</span></span></div><nav></nav><span class="demo">수집 대기</span><span id="time"></span><button class="icon" id="theme" aria-label="테마 전환"></button><button class="icon" id="healthBell" hidden aria-label="알림 센터"></button><button class="icon" id="settings" aria-label="설정"></button><button id="profile" aria-label="내 계정"><b></b><span></span></button></div></header>
+<main><section id="overview"><div id="sky"><canvas></canvas><button id="device" aria-label="{{model}} 제품 정보"><span class="product"></span></button><div class="row" style="justify-content:flex-start;gap:18px"><h1>{{model}}</h1><b class="good">연결 대기</b></div><p style="color:#c5d4eb">Synology NAS　·　DSM <span id="dsmVer">7.4</span></p><span>가동 시간　<b>—</b></span><button id="land" aria-haspopup="dialog"><span></span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3.5 5.75 8 10.25l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="scoreBtn" hidden aria-haspopup="dialog"><span class="scoreGauge"><svg viewBox="0 0 74 74" fill="none" stroke-width="8" aria-hidden="true"><circle cx="37" cy="37" r="33" stroke="var(--line)"/><circle cx="37" cy="37" r="33" pathLength="100" stroke="var(--signal)" stroke-linecap="round" stroke-dasharray="0 100"/></svg><small>건강 점수</small><b>—</b></span><strong></strong></button><button id="dsmUpdate" type="button" hidden>새로운 업데이트가 있습니다 ›</button><button id="appUpdate" type="button" hidden>Orbit Hub 새 버전 ›</button></div><div class="metrics"></div></section><button hidden id="healthStrip" aria-live="polite"><strong></strong><b></b><small></small></button>
+<div class="columns"><section class="panel" id="launcher"><div class="row"><h2>자주 쓰는 앱</h2><span><button class="link" id="allApps">전체 앱</button> <button class="link" id="edit">편집</button></span></div><div class="apps"></div></section>
+<section class="panel" id="traffic"><div class="row"><h2>네트워크 트래픽</h2><span class="periodPicker"><select aria-label="조회 기간"><option>최근 1시간</option><option>최근 24시간</option><option>최근 7일</option></select><svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3.5 5.75 8 10.25l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="rates"></div><div id="graph"></div></section></div>
+<section id="ops" hidden><button class="panel" id="backupOps" onclick="showProtection('backup')"><b>백업 모니터</b><strong>연동 대기</strong><small>Hyper Backup</small></button><button class="panel" id="loginOps" onclick="showProtection('security')"><b>보안 모니터</b><strong>수집 대기</strong><small>Orbit Hub · DSM SSO</small></button></section><section class="panel" id="docker"><div class="row"><h2>Docker 컨테이너</h2><button class="link" id="control" hidden>NAS 관리</button><button class="link" id="more">전체 보기 ›</button></div><div id="rows"></div></section><section class="panel" id="history" hidden>
+<div class="histHead"><h2>시스템 사용 통계</h2><div class="histNav">
+<button class="link" id="histPrev" aria-label="이전 기간">‹</button>
+<div class="options" role="group" aria-label="통계 기간"><button data-days="1" aria-pressed="true">24시간</button><button data-days="7">7일</button><button data-days="30">30일</button></div>
+<button class="link" id="histNext" aria-label="다음 기간">›</button><button class="link" id="histNow">최신</button></div></div>
+<div id="histDate"></div><div id="histStatus" role="status"></div>
+<div id="histBody" hidden><div id="histCards"></div>
+<div class="histHead"><h3 id="histTitle"></h3><div class="histLegend"><i></i>평균<i></i>최고</div></div>
+<div id="histChart" tabindex="0" role="slider" aria-label="시간대별 사용 기록" aria-valuemin="0"></div>
+<div id="histRead"></div><div id="histHint"></div>
+<div id="histApps" hidden><h3>컨테이너별 사용 통계</h3><p>실행 비율은 상태를 확인한 횟수 중 실행 중이었던 비율입니다. CPU와 메모리는 사용량이 수집된 경우만 집계합니다.</p>
+<div style="overflow:auto"><table><thead><tr><th>컨테이너</th><th>실행 비율</th><th>CPU 평균</th><th>CPU 최고</th><th>메모리 평균</th><th>메모리 최고</th></tr></thead><tbody></tbody></table></div></div>
+</div></section></main>
+<dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="icon" aria-label="닫기" onclick="this.closest('dialog').close()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" style="width:16px;height:16px;display:block;margin:0"><path d="M3.5 3.5l9 9m0-9-9 9"/></svg></button></div><div id="detail"></div></dialog>
+<script>
+const brandMeta=document.querySelector('meta[name="branding"]').content;
+const brandConfig=brandMeta.startsWith('{{')?{name:'',color:'#175acc',logo:''}:JSON.parse(brandMeta);
+function brandEditor(){
+ if(!admin)return;
+ openBox('회사 브랜딩',`<form id="branding">
+ <div class="brandSample"><div class="brand"></div><span>NAS Dashboard</span></div>
+ <label for="company">회사명</label><input id="company" maxlength="40" placeholder="Orbit Hub" autocomplete="organization">
+ <label for="logoUpload">회사 로고</label>
+ <div class="brandTools"><label class="link" for="logoUpload">이미지 선택<input id="logoUpload" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" id="noLogo">기본 아이콘</button></div>
+ <small>PNG, JPG, WebP · 최대 5MB · 정사각형 권장</small>
+ <label for="tint">테마 색상</label>
+ <div class="brandTools" id="tones">${['#175acc','#087766','#663fbc','#ae3964','#b65310'].map(c=>'<button type="button" aria-label="'+c+'" data-tint="'+c+'" style="background:'+c+'"></button>').join('')}<input type="color" id="tint" aria-label="직접 색상 선택"></div>
+ <small id="tintNote"></small>
+ <p>저장하면 이 NAS의 로그인 화면과 모든 사용자의 대시보드에 표시됩니다.</p>
+ <div role="status" id="brandMsg"></div>
+ <div class="brandTools"><button type="button" id="restore">기본값 복원</button><button class="save">변경 저장</button></div></form>`);
+ const form=$('#branding'),name=$('#company'),color=$('#tint'),msg=$('#brandMsg'),file=$('#logoUpload'),submit=form.querySelector('.save');
+ let logo=brandConfig.logo,loading=false;
+ name.value=brandConfig.name;color.value=brandConfig.color;
+ const draft=()=>({name:name.value.trim(),color:color.value,logo});
+ function preview(){
+  const b=draft(),box=form.querySelector('.brandSample');
+  paintBrand(box.querySelector('.brand'),b);
+  const [light,night]=brandColors(b.color);
+  box.style.setProperty('--act',document.body.classList.contains('dark')?night:light);
+  form.querySelectorAll('[data-tint]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tint===b.color)));
+  $('#tintNote').textContent=b.color.toUpperCase()+' · 화면 밝기에 맞춰 명도를 조정합니다.';
+  $('#noLogo').disabled=!logo||loading;
+ }
+ name.oninput=color.oninput=preview;
+ form.querySelectorAll('[data-tint]').forEach(x=>x.onclick=()=>{color.value=x.dataset.tint;preview()});
+ $('#noLogo').onclick=()=>{logo='';msg.textContent='';preview()};
+ $('#restore').onclick=()=>{logo='';name.value='';color.value='#175acc';msg.textContent='저장하면 Orbit Hub 기본 디자인으로 돌아갑니다.';preview()};
+ file.onchange=async()=>{
+  const f=file.files[0];if(!f)return;
+  file.value='';msg.textContent='';loading=true;submit.disabled=file.disabled=form.querySelector('#restore').disabled=true;preview();
+  try{
+   if(f.size>5242880||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
+   const bitmap=await createImageBitmap(f);
+   const canvas=document.createElement('canvas');
+   const scale=Math.min(1,176/Math.max(bitmap.width,bitmap.height));
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+   logo=canvas.toDataURL('image/png');
+  }catch{msg.textContent='5MB 이하의 PNG, JPG, WebP 이미지를 선택하세요.'}
+  finally{loading=false;submit.disabled=file.disabled=form.querySelector('#restore').disabled=false;if(form.isConnected)preview()}
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();if(loading||submit.disabled)return;
+  submit.disabled=true;msg.textContent='저장 중…';
+  try{
+   const r=await fetch('/api/branding',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft())});
+   if(r.status===204){location.reload();return}
+   msg.textContent=r.status===401||r.status===403?'관리자 계정으로 다시 로그인하세요.':r.status===503?'설정 저장 공간을 확인하세요.':'회사명과 이미지를 확인하세요.';
+  }catch{msg.textContent='저장 결과를 확인하지 못했습니다. 새로고침 후 확인하세요.'}
+  submit.disabled=false;
+ };
+ preview();
+}
+
+function brandColors(hex){
+ const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16));
+ function tone(dark){
+  for(let i=0;i<=100;i++){
+   const a=rgb.map(c=>Math.round(c+(dark?255-c:-c)*i/100));
+   const y=a.reduce((s,c,j)=>s+[.2126,.7152,.0722][j]*((c/255<=.04045)?c/3294.6:((c/255+.055)/1.055)**2.4),0);
+   if(dark?y>.49:y<.15)return '#'+a.map(c=>c.toString(16).padStart(2,'0')).join('');
+  }
+ }
+ return [tone(false),tone(true)];
+}
+const brandHost=document.querySelector('.brand'),originalMark=brandHost.innerHTML;
+function paintBrand(el,b){
+ el.innerHTML=originalMark;
+ if(b.logo){
+  const img=document.createElement('img');img.alt='';img.src=b.logo;
+  el.querySelector('svg').replaceWith(img);
+ }
+ if(b.name){
+  const word=el.querySelector('.wordmark');word.textContent=b.name;word.title=b.name;
+ }
+}
+paintBrand(brandHost,brandConfig);
+if(brandConfig.name)document.title=brandConfig.name+' · '+document.title.split(' · ').pop();
+if(brandConfig.color!=='#175acc'){
+ const [light,night]=brandColors(brandConfig.color);
+ const theme=document.createElement('style');
+ theme.textContent='body{--act:'+light+';--accent:'+light+';--track:color-mix(in srgb,'+light+' 9%,white);--glow:color-mix(in srgb,'+light+' 12%,white)}body.dark{--act:'+night+';--track:color-mix(in srgb,'+night+' 14%,#11253c);--glow:color-mix(in srgb,'+night+' 15%,#091727)}';
+ if(document.querySelector('form[action="/auth/start"]'))theme.textContent+='body{--blue:var(--accent)}button{background:var(--accent)}button:hover{background:color-mix(in srgb,var(--accent) 84%,black)}input{accent-color:var(--accent)}@media(prefers-color-scheme:dark){body{--blue:'+night+'}}';
+ document.head.append(theme);
+}
+
+
+const $=s=>document.querySelector(s),dlg=$('dialog'),detail=$('#detail');
+const account=JSON.parse(document.querySelector('meta[name="orbit"]').content);
+const admin=account.role==='admin',viewer=account.role==='viewer',monitoring=admin||viewer;
+if(viewer){document.body.classList.add('viewer');$('#docker').hidden=true;$('#edit').hidden=true}
+const storageName='air:'+account.key+':';
+function loadPref(k){
+ try{
+ const value=localStorage.getItem(storageName+k);
+ if(value!==null)return value;
+ if(admin && account.migrate){
+  const old=localStorage.getItem(k);
+  if(old!==null){localStorage.setItem(storageName+k,old);localStorage.removeItem(k);return old}
+ }
+ }catch{}
+ return null
+}
+function savePref(k,v){localStorage.setItem(storageName+k,v)}
+let leavingHub=false;
+function beginSignOut(){
+ if(leavingHub)return;
+ leavingHub=true;
+ if(entryReduced.matches||!document.body.animate)return;
+ const dark=document.body.classList.contains('dark');
+ try{sessionStorage.setItem('orbitHub.exit.v1',JSON.stringify({at:Date.now(),dark}))}catch{}
+ const veil=document.createElement('div');
+ veil.id='orbitDeparture';
+ veil.setAttribute('role','status');
+ veil.innerHTML='<div class="welcomePlanet" aria-hidden="true"></div><span>로그아웃 중…</span>';
+ document.body.append(veil);
+ if(dlg.open)dlg.close();
+ veil.animate([{opacity:0},{opacity:1}],{duration:235,easing:entryEase});
+ veil.firstChild.animate([{opacity:0,transform:'scale(.66) rotate(-12deg)'},{opacity:1,transform:'none'}],{duration:320,easing:entryEase});
+}
+detail.addEventListener('submit',e=>{
+ if(!e.target.matches('form[action="/logout"]')||e.defaultPrevented)return;
+ if(leavingHub){e.preventDefault();return}
+ beginSignOut()
+});
+function expired(){if(!leavingHub)location.replace('/?expired=1')}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+function sessionCheck(r){if(r.status===401||r.status===403||r.headers.get('X-Orbit-User')!==account.key){expired();throw Error('session')}}
+const profile=document.getElementById('profile');
+profile.querySelector('b').textContent=account.name[0].toUpperCase();
+profile.querySelector('span').textContent=account.name;
+profile.onclick=()=>{
+ openBox('내 계정','<p></p><div class="row"><span>접근 권한</span><b>'+(roleLabel[account.role])+'</b></div><div class="row"><span>로그인 만료</span><b>'+new Date(account.until*1000).toLocaleString('ko-KR')+'</b></div><p>앱 배치와 테마는 이 브라우저에서 계정별로 저장됩니다. 로그아웃하면 Orbit Hub 세션만 종료됩니다.</p><form method="post" action="/logout"><button class="save">로그아웃</button></form>');
+ detail.querySelector('p').textContent=account.name+(account.local?' · Orbit Hub':' · Synology DSM');if(account.local)detail.querySelector('form').insertAdjacentHTML('beforebegin','<button class="link" onclick="changePass()">비밀번호 변경</button>')
+};
+if(!monitoring){document.querySelector('#docker').hidden=true;document.querySelector('.metrics').hidden=true;document.querySelector('#traffic').hidden=true;document.querySelector('#sky>span').hidden=true;document.querySelector('.columns').style.gridTemplateColumns='1fr'}
+
+function icon(d){return '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="'+d+'"/></svg>'}
+const cube='M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5';
+$('#settings').innerHTML=icon('M3 6h5m4 0h9M3 18h10m4 0h4M10 4a2 2 0 1 0 .01 0M15 16a2 2 0 1 0 .01 0');
+const seasons=['봄','여름','가을','겨울'],times=['아침','낮','노을','밤'];
+let manual=null,last='';
+try{let s=JSON.parse(loadPref('orbitQuietScene'));if(Array.isArray(s)&&s.length===2&&s.every(x=>Number.isInteger(x)&&x>=0&&x<4))manual=s}catch{}
+function nowScene(){let n=new Date,h=n.getHours();return [Math.floor((n.getMonth()+10)%12/3),h<5||h>=20?3:h<9?0:h<17?1:2]}
+const motionPref=matchMedia('(prefers-reduced-motion: reduce)');
+let intensity=Number(loadPref('skyMotion')??2),skyTimer,skyVisible=true;
+if(![0,1,2,3].includes(intensity))intensity=2;
+function motionMenu(){
+ $('#motionLevels').innerHTML=['끄기','잔잔하게','기본','풍부하게'].map((n,i)=>'<button aria-pressed="'+(intensity===i)+'" onclick="setSkyMotion('+i+')">'+n+'</button>').join('');
+ $('#motionInfo').textContent=motionPref.matches?'기기의 동작 줄이기 설정에 따라 정지합니다.':'모바일에서는 효과를 줄이고 다른 탭에서는 멈춥니다.'
+}
+function setSkyMotion(i){
+ intensity=i;try{savePref('skyMotion',String(i))}catch{}motionMenu();sky()
+}
+motionPref.addEventListener('change',sky);
+document.addEventListener('visibilitychange',sky);
+new IntersectionObserver(([entry])=>{skyVisible=entry.isIntersecting;sky()}).observe($('#sky'));
+function sky(){
+clearTimeout(skyTimer);
+const [s,t]=manual||nowScene(),dark=document.body.classList.contains('dark');
+last=s+'-'+t;
+$('#land span').textContent=seasons[s]+' · '+times[t]+'　'+(manual?'미리보기':'자동');
+const c=$('canvas'),w=c.offsetWidth,h=c.offsetHeight;
+if(!w||!h)return;
+const scale=Math.min(2,devicePixelRatio||1);
+if(c.width!==Math.floor(w*scale)||c.height!==Math.floor(h*scale)){c.width=w*scale;c.height=h*scale}
+const g=c.getContext('2d');g.setTransform(scale,0,0,scale,0,0);g.clearRect(0,0,w,h);
+const compact=w<600,pal=[['#f6b8ce','#e990ae','#b55c87'],['#8edcef','#68bccf','#4289bd'],['#f8cc92','#e49a54','#b46936'],['#b0cef8','#88afeb','#517ec1']][s];
+function glow(x,y,r,color,a){
+const v=g.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,color);v.addColorStop(1,color+'00');g.globalAlpha=a;g.fillStyle=v;g.fillRect(0,0,w,h)}
+const moving=intensity&&!motionPref.matches&&skyVisible&&!document.hidden;
+const sec=moving?performance.now()/1000:0,amp=moving?[0,.55,1,1.35][intensity]:0;
+const drift=amp*Math.sin(sec*.24),pulse=amp*Math.sin(sec*.41);
+if(moving)skyTimer=setTimeout(sky,compact?90:55);
+glow((.82+.036*drift)*w,h*.24,w*.63,pal[0],(dark?.16:.46)*(1+.12*pulse));
+glow((.56+.06*drift)*w,h*.05,w*.35,['#ffe6bc','#b8e1ff','#ff9961','#6b82c1'][t],(dark?.12:.26)*(1+.24*pulse));
+if(t===0)glow((.55+.1*drift)*w,h*.74,w*.32,'#ffffff',.11+.03*pulse);
+if(t===3){
+ for(let j=0;j<(compact?8:22);j++){
+  g.globalAlpha=.44+.24*amp*Math.sin(j*5+sec*(1+j%3*.22));g.fillStyle=dark?'#effaff':'#637cb3';
+  g.beginPath();g.arc(w*((compact?.56:.35)+(compact?.43:.64)*(j*.618%1)),h*(.08+.68*(j*.317%1)),j%3?.85:1.4,0,7);g.fill()
+ }
+ const trail=sec%37-13;
+ if(moving&&trail>0&&trail<1.7){g.globalAlpha=.46*Math.sin(trail/1.7*Math.PI);g.strokeStyle=dark?'#fff':'#88a6df';g.beginPath();g.moveTo(w*(.77-.15*trail),h*(.12+.35*trail));g.lineTo(w*(.82-.15*trail),h*(.01+.35*trail));g.stroke()}
+}
+glow(.88*w,h*.95,w*.3,pal[1],dark?.13:.16);
+g.save();g.scale(w,h);g.translate(.015*drift,.029*pulse);
+for(let j=0;j<3;j++){
+const v=g.createLinearGradient(.21,0,1,0);
+v.addColorStop(0,'#ffffff00');v.addColorStop(.6,j===1?pal[1]:'#ffffff');v.addColorStop(1,'#ffffff00');
+g.fillStyle=v;g.globalAlpha=(dark?.36:1)*[.5,.12,.48][j];
+g.beginPath();g.moveTo(.18,1);g.bezierCurveTo(.58,.99,.59,.12+j*.28,1.06,.64-j*.18);g.lineTo(1.08,.79-j*.1);g.bezierCurveTo(.72,.01+j*.41,.57,1.12,.18,1);g.fill()}
+g.restore();
+const marks=compact?[[.59,.19,7,-.65],[.68,.65,5,.5],[.94,.19,5,-.3]]:[[.43,.67,6,.52],[.56,.24,9,-.65],[.69,.53,6,1.1],[.74,.16,4,.3],[.94,.28,8,.64],[.97,.72,5,-.5]];
+const count=moving?Math.ceil(marks.length*[0,.7,1.45,2.4][intensity]):marks.length;
+for(let j=0;j<count;j++){
+const [x,y,size,angle]=marks[j%marks.length],speed=.65+size*.055;
+const phase=(y+Math.floor(j/marks.length)*.38+sec*(s===1?.026:.043)*speed*amp)%1;
+const dx=(j>=marks.length?-.045:0)+.024*amp*Math.sin(sec*.56+j*3);
+g.save();g.translate((x+dx)*w,moving?((s===1?1-phase:phase)*(h+24)-12):y*h);
+g.rotate(angle+amp*(s===3?sec*.22:Math.sin(j+sec*.83)*.95));g.scale(size,size);
+g.globalAlpha=dark?.52:.58;g.fillStyle=dark?pal[0]:pal[1];g.strokeStyle=dark?'#e3f4ff':pal[2];g.lineWidth=.105;g.lineCap='round';
+if(s===0){
+g.beginPath();g.moveTo(0,1);g.bezierCurveTo(-1.1,.16,-.63,-1.45,-.05,-.66);g.bezierCurveTo(.43,-1.45,1.04,-.06,0,1);g.fill()
+}else if(s===1){g.fillStyle='#ffffff';g.beginPath();g.arc(0,0,.52,0,7);g.fill();g.beginPath();g.arc(0,0,1.12,0,7);g.globalAlpha=.25;g.fill()}
+else if(s===2){g.beginPath();g.moveTo(0,1);for(let i=0;i<10;i++){let a=-Math.PI*.72+i*Math.PI*.16,r=i%2?.42:1;g.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}g.closePath();g.fill();g.beginPath();g.moveTo(0,.44);g.lineTo(0,1.38);g.stroke()}
+else{for(let k=0;k<6;k++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,1);g.moveTo(-.24,.56);g.lineTo(0,.77);g.lineTo(.24,.56);g.stroke()}}
+g.restore()}
+g.globalAlpha=1;
+}
+setInterval(()=>{if(!manual&&nowScene().join('-')!==last)sky()},30000)
+function choose(a,b){manual=a===null?null:[a,b];try{savePref("orbitQuietScene",JSON.stringify(manual))}catch{}sky();refresh()}
+function refresh(){let [s,t]=manual||nowScene();$('#choices').innerHTML=[seasons,times].map((values,j)=>'<div class="options">'+values.map((v,i)=>'<button aria-pressed="'+(i===[s,t][j])+'" onclick="choose('+(j?s:i)+','+(j?i:t)+')">'+v+'</button>').join('')+'</div>').join('');$('#automatic').setAttribute('aria-pressed',!manual);$('#sceneState').textContent=(manual?'미리보기':'자동')+' · '+seasons[s]+' '+times[t]}
+$('#land').onclick=()=>{openBox('배경 설정','<p id="sceneState"></p><button id="automatic" onclick="choose(null)">기기 시간에 맞춰 자동 변경</button><div id="choices"></div><small>한국의 사계절과 기기 시각 기준입니다.<br>05시 아침 · 09시 낮 · 17시 노을 · 20시 밤</small><h3>배경 애니메이션</h3><div class="options" id="motionLevels"></div><small id="motionInfo"></small><br><button class="save" onclick="dlg.close()">완료</button>');refresh();motionMenu()}
+$('#device').onclick=()=>openBox('Synology {{model}}','<div class="product"></div>'+lines([['모델','{{model}}'],['운영체제','DSM '+dsmName()],['NAS 연결',''+(data?'연결됨':'대기 중')+'']])+'')
+new ResizeObserver(sky).observe($('#sky'));
+function openBox(name,html){$('#title').textContent=name;detail.innerHTML=html;detail.scrollTop=0;if(!dlg.open)dlg.showModal()}
+function lines(a){return a.map(([k,v])=>'<div class="row"><span class="dim">'+k+'</span><b>'+v+'</b></div>').join('')}
+const entryReduced=matchMedia('(prefers-reduced-motion:reduce)');
+const entryEase='cubic-bezier(.2,.74,.24,1)';
+function takeEntry(){
+ try{
+  const key='orbitHub.entry.v1',v=JSON.parse(sessionStorage.getItem(key)||'null');
+  sessionStorage.removeItem(key);
+  if(!v||entryReduced.matches||!document.body.animate||performance.getEntriesByType('navigation')[0]?.type!=='navigate')return '';
+  const age=Date.now()-v.at;
+  if(age>=0 && age<(account.local?30000:600000) && v.kind===(account.local?'local':'dsm'))return v.kind;
+ }catch{}
+ return '';
+}
+const entryKind=takeEntry();
+const entryDelay=entryKind==='dsm'?590:0;
+const meterStart=performance.now()+entryDelay+145;
+const firstMeters=new Set();
+const activeTweens=new Map();
+const canMove=el=>!entryReduced.matches&&!document.hidden&&el.getClientRects().length>0;
+const mixValue=(a,b,t)=>a+(b-a)*t;
+function settle(el){activeTweens.get(el)?.()}
+function glide(el,ms,paint){
+ settle(el);
+ if(!canMove(el)){paint(1);return}
+ const start=performance.now();
+ let frame;
+ function finish(){cancelAnimationFrame(frame);activeTweens.delete(el);paint(1)}
+ function tick(now){
+  if(now-start>=ms||!el.isConnected||document.hidden||entryReduced.matches)return finish();
+  paint(1-(1-Math.max(0,(now-start)/ms))**3);
+  frame=requestAnimationFrame(tick)
+ }
+ activeTweens.set(el,finish);tick(start)
+}
+function settleAll(){for(const done of [...activeTweens.values()])done()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)settleAll()});
+entryReduced.addEventListener('change',settleAll);
+function countValue(el,prev,value,ms,render){
+ settle(el);
+ if(!Number.isFinite(prev)||!Number.isFinite(value)||prev===value)return render(value);
+ glide(el,ms,t=>render(t===1?value:mixValue(prev,value,t)))
+}
+function liveMeter(b,i,p){
+ const prev=b.lastPercent;
+ b.lastPercent=p;
+ const ring=b.querySelector('circle:last-child'),text=b.querySelector('strong');
+ const limits=report?.config||{cpu:[80,95],memory:[85,95],volume1:[80,90],storage:[80,90]};
+ const [warn,crit]=limits[['cpu','memory','volume1','storage'][i]];
+ ring.style.stroke=p>=crit?'#ed5268':p>=warn?'#eaa037':'';
+ if(prev===p)return;
+ settle(ring);settle(text);
+ ring.setAttribute('stroke-dasharray',(p||0)+' 100');
+ text.textContent=p==null?'—':p+'%';
+ if(!Number.isFinite(prev)){
+  if(canMove(b))fillMeter(b,i,p);
+  return
+ }
+ if(!Number.isFinite(p))return;
+ countValue(text,prev,p,600,v=>text.textContent=(v===p?p:+v.toFixed(i===0?1:0))+'%');
+ countValue(ring,prev,p,800,v=>ring.setAttribute('stroke-dasharray',v+' 100'))
+}
+function rateMotion(b,value){
+ const target=b.querySelector('b');
+ countValue(target,b.lastRate,value,600,v=>{
+  const val=netSpeed(v);
+  if(target.textContent!==val||!target.textContent)target.innerHTML=val.replace(' ',' <em>')+(val==='—'?'':'</em>')
+ });
+ b.lastRate=value
+}
+function dockerCount(el,a,b){
+ const parse=v=>/^(\d+(?:\.\d+)?)(%|[KMGTPE]?i?B)$/i.exec(v);
+ const prev=parse(a),next=parse(b);
+ if(!prev||!next||a===b||(prev[2]==='%')!==(next[2]==='%'))return;
+ function factor(unit){
+  const exp='KMGTPE'.indexOf(unit[0].toUpperCase())+1;
+  return (unit.includes('i')?1024:1000)**exp
+ }
+ const start=+prev[1]*factor(prev[2])/factor(next[2]);
+ countValue(el,start,+next[1],500,v=>el.textContent=v===+next[1]?b:(+v.toFixed(2))+next[2])
+}
+let dockerRows=new Map();
+function dockerMotion(row,x,old){
+ if(!old||!canMove(row))return;
+ const cells=row.children;
+ if(old.state!==x.state){
+  const tint=x.state==='running'?'var(--mint)':'#eaa037';
+  row.animate([{backgroundColor:'color-mix(in srgb,'+tint+' 16%,transparent)'},{backgroundColor:'transparent'}],{duration:1100,easing:'ease-out'});
+  cells[1].animate([{color:old.state==='running'?'var(--mint)':'#eaa037'},{color:getComputedStyle(cells[1]).color}],{duration:500})
+ }
+ dockerCount(cells[2],old.cpu,x.cpu);
+ dockerCount(cells[3],old.memory,x.memory)
+}
+
+let chartState;
+function chartMotion(k){
+ const drawing=$('.netDrawing'),old=chartState;
+ const points=netPoints.map(p=>({t:p.t,x:netX(p.x)*6,y:p.avg.map(netY),gap:p.gap}));
+ chartState={points,k,focus:netFocus};
+ if(!old||!points.length||!old.points.length||!canMove(drawing)||netPick!=null)return;
+ if(k!==old.k||old.focus!==netFocus){
+  drawing.animate([{opacity:.16,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:380,easing:entryEase});
+  return
+ }
+ const prev=new Map(old.points.map(p=>[p.t,p]));
+ const tail=old.points.at(-1);
+ if(!points.some(p=>prev.has(p.t)))return;
+ const start=points.map(p=>prev.get(p.t)||(!p.gap&&p.t>tail.t?tail:p));
+ const paths=drawing.querySelectorAll('path[stroke-width="2"]'),dots=drawing.querySelectorAll('.netEnd');
+ const segments=[];
+ let n=0;
+ for(const j of [1,0]){
+  if(!netVisible(j))continue;
+  let first=0;
+  points.forEach((p,i)=>{
+   if(points[i+1]&&!points[i+1].gap)return;
+   const line=paths[n],dot=dots[n++];
+   if(i===points.length-1&&(p.t!==tail.t||p.y[j]!==tail.y[j]))dot.classList.add('netPulse');
+   segments.push({first,last:i,j,line,dot,fill:line.previousElementSibling});
+   first=i+1
+  })
+ }
+ if(!points.some((p,i)=>p.x!==start[i].x||p.y.some((v,j)=>netVisible(j)&&v!==start[i].y[j])))return;
+ glide(drawing,900,t=>{
+  for(const {first,last,j,line,dot,fill} of segments){
+   let path='',x0,x,y;
+   for(let i=first;i<=last;i++){
+    const a=start[i],b=points[i],nx=+mixValue(a.x,b.x,t).toFixed(2),ny=+mixValue(a.y[j],b.y[j],t).toFixed(2);
+    if(i===first){x0=nx;path='M'+nx+' '+ny}
+    else{
+     const dx=(nx-x)*.32;
+     path+='C'+(x+dx).toFixed(2)+' '+y+' '+(nx-dx).toFixed(2)+' '+ny+' '+nx+' '+ny
+    }
+    x=nx;y=ny
+   }
+   line.setAttribute('d',path);
+   fill.setAttribute('d',path+'L'+x+' 100H'+x0+'Z');
+   dot.style.left=x/6+'%';dot.style.top=y+'%'
+  }
+ })
+}
+
+function fillMeter(node,index,value){
+ if(!entryKind||entryReduced.matches||!Number.isFinite(value)||firstMeters.has(index)||performance.now()>meterStart+6000)return;
+ firstMeters.add(index);
+ const text=node.querySelector('strong'),ring=node.querySelector('circle:last-child');
+ const start=Math.max(meterStart,performance.now())+index*25;
+ const decimals=String(value).includes('.')?1:0;
+ function paint(now){
+  if(!node.isConnected)return;
+  const t=entryReduced.matches?1:Math.min(1,Math.max(0,(now-start)/390));
+  const val=value*(1-(1-t)**3);
+  ring.setAttribute('stroke-dasharray',(t===1?value:val)+' 100');
+  ring.style.opacity=val===0&&t<1?'0':'1';
+  text.textContent=(t===1?String(value):val.toFixed(decimals))+'%';
+  if(t<1)requestAnimationFrame(paint);
+ }
+ paint(performance.now());
+}
+function showDashboard(first){
+ if(entryReduced.matches||!document.body.animate)return;
+ const full=first&&entryKind;
+ if(full&&entryKind==='dsm'){
+  const cover=document.createElement('div');
+  cover.id='orbitArrival';
+  cover.setAttribute('aria-hidden','true');
+  cover.innerHTML='<div class="welcomePlanet"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" stroke-dasharray="1" d="M4 12l5 5L20 6"/></svg></div>';
+  document.body.append(cover);
+  cover.querySelector('path').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:200});
+  const mobile=innerWidth<=830;
+  cover.firstChild.animate([{transform:mobile?'translateY(-23vh) scale(.75)':'translate(-18vw,-6vh) scale(.83)'},{transform:'none'}],{duration:480,easing:entryEase});
+  cover.animate([{opacity:1},{opacity:0}],{delay:410,duration:255,fill:'forwards'}).finished.then(()=>cover.remove(),()=>cover.remove());
+ }
+ if(first)$('header').animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:full?280:160,delay:entryDelay,fill:'backwards',easing:entryEase});
+ const panels=[...document.querySelectorAll('main section')].filter(el=>!el.hidden&&el.getClientRects().length);
+ panels.forEach((el,i)=>{
+  el.getAnimations().filter(a=>a.id==='panelEnter').forEach(a=>a.cancel());
+  el.animate([{opacity:0,transform:first?'translateY('+(full?18:5)+'px)':'none'},{opacity:1,transform:'none'}],{id:'panelEnter',delay:full?entryDelay+55+i*59:0,duration:full?300:160,easing:entryEase,fill:'backwards'});
+ });
+}
+let dashboardReady=false;
+
+let data=null;
+const dsm='{{dsm}}';
+function size(v){if(v==null)return '—';let i=0;while(v>=1024&&i<4){v/=1024;i++}return +v.toFixed(2)+' '+['B','KB','MB','GB','TB'][i]}
+function uptime(v){return Math.floor(v/86400)+'일 '+Math.floor(v/3600%24)+'시간 '+Math.floor(v/60%60)+'분'}
+if(admin)$("#ops").hidden=false;function healthScore(d,h,isAdmin){
+ const sensors=h?.sensors,events=h?.active||[];
+ const disks=Object.values(sensors?.smart||{});
+ const diskReady=isAdmin&&Object.keys(sensors?.raid||{}).length>0&&disks.length===2&&disks.every(x=>(x.status==='passed'&&['5','197','198'].every(k=>Number.isFinite(x.attrs?.[k])))||x.status==='failed'||(x.status==='sleep'&&x.last?.status==='passed'));
+ const valid=a=>a?.[1]>0&&Number.isFinite(a[0]);
+ const groups=[
+  ['디스크 · RAID',30,diskReady,/^(disk|raid|smart):/],
+  ['저장 공간',20,valid(d?.volume1)&&({{volcount}}<2||valid(d?.storage)),/^(volume1|storage)$/],
+  ['CPU · 메모리',15,Number.isFinite(d?.cpu)&&valid(d?.memory),/^(cpu|memory)$/],
+  ['CPU 온도',10,isAdmin&&Number.isFinite(sensors?.temp),/^temp$/],["백업",15,isAdmin&&sensors?.ops?.tasks?.length,/^ops:backup$/],["로그인 보안",10,isAdmin&&sensors?.ops?.security,/^ops:login$/]
+ ];
+ let total=0,earned=0;
+ const rows=groups.map(([name,weight,ready,rx],i)=>{
+  const alarms=events.filter(x=>rx.test(x.key)&&!x.key.endsWith(':read'));
+  const level=Math.max(0,...alarms.map(x=>x.level));
+  const available=!!d&&!!h&&(ready||(i<4&&level>0));
+  const value=available?weight*[1,.5,0][level]:null;
+  if(available){earned+=value;total+=weight}
+  const reason=!available?(!isAdmin&&(i===0||i>=3)?'관리자 전용':'수집 대기'):alarms.length?alarms.map(x=>x.title+' · '+x.reason).join(' / '):i===0&&disks.some(x=>x.status==='sleep')?'절전 중 · 마지막 판정 기준':'활성 경고 없음';
+  return {name,weight,value,reason,level}
+ });
+ const risk=Math.max(0,...events.map(x=>x.level));
+ const score=total?Math.round(earned*100/total):null;
+ const label=risk===2?'위험':risk?'주의':score==null?'확인 중':total<100?'일부 평가':score>=95?'매우 좋음':score>=80?'양호':'점검 필요';
+ return {rows,score,total,earned,risk,label}
+}
+const scoreCompact=matchMedia('(max-width:680px)');
+function positionScore(){
+ const host=scoreCompact.matches?$('#sky'):$('#sky .row');
+ host.append($('#scoreBtn'))
+}
+scoreCompact.addEventListener('change',positionScore);
+positionScore();
+function paintScore(){
+ const btn=$('#scoreBtn');
+ if(!monitoring)return;
+ const result=healthScore(data,report,admin);
+ const {score,label,risk,total}=result;
+ btn.hidden=false;
+ btn.dataset.level=risk;
+ btn.classList.toggle('partial',!risk&&total<100);
+ btn.querySelector('circle:last-child').setAttribute('stroke-dasharray',(score??0)+' 100');
+ btn.querySelector('b').textContent=score==null?'—':score+'점';
+ btn.querySelector('strong').textContent=label;
+ btn.setAttribute('aria-label','NAS 건강 점수 '+(score==null?'':score+'점 ')+label+' · 상세 보기');
+ const view=$('#scoreView');
+ if(!dlg.open||!view)return;
+ view.dataset.level=risk;
+ view.querySelector('strong').textContent=label;
+ view.querySelector('h3').textContent=score==null?'점수 계산 대기':score+'점 / 100점';
+ view.querySelector('small').textContent='평가 합계 '+result.earned+' / '+total+'점 · '+result.rows.filter(x=>x.value!==null).length+'개 항목 반영';
+ const rows=view.querySelector('.scoreRows');rows.replaceChildren();
+ for(const row of result.rows){
+  const line=document.createElement('div');line.className='scoreRow';line.dataset.level=row.level;
+  line.innerHTML='<b></b><span></span><small></small>';
+  line.firstChild.textContent=row.name;
+  line.children[1].textContent=row.value===null?'제외':row.value+' / '+row.weight+'점';
+  line.lastChild.textContent=row.reason;rows.append(line)
+ }
+ view.querySelector('.scoreAlert').textContent=risk?'활성 알림 '+report.active.length+'건 · 가장 높은 경고를 우선 표시합니다.':'';
+}
+$('#scoreBtn').onclick=()=>{
+ openBox('NAS 건강 점수','<div id="scoreView"><div class="scoreSummary"><strong></strong><h3></h3><small></small></div><div class="scoreAlert"></div><div class="scoreRows"></div><p>항목별 가장 높은 경고를 기준으로 주의는 배점의 절반, 위험은 0점으로 계산합니다. 반영된 배점 합계를 100점으로 환산합니다.</p><p>확인할 수 없는 항목은 제외합니다. Docker와 수집 경고는 상태에만 반영합니다.</p><button class="link" onclick="healthCenter()">알림 센터　›</button></div>');
+ paintScore();detail.scrollTop=0
+};
+
+// Fit the median pairwise slope of daily medians to suppress isolated spikes.
+function median(values){
+ const v=values.slice().sort((a,b)=>a-b),i=Math.floor(v.length/2);
+ return v.length?(v[i]+v[v.length-1-i])/2:null
+}
+function estimateSpace(r,key,pair){
+ const [used,total]=pair,free=total-used,stats=r.totals[key+'Bytes'];
+ const samples=r.points.filter(x=>Number.isFinite(x[1][key]?.[0])).map(([t,v])=>[t,v[key][0]*total/100]);
+ const out={samples,days:0,span:0,rate:null,eta:null,change:stats?stats[4]-stats[3]:null};
+ const hold=reason=>({...out,reason});
+ if(free<=0)return hold('공간 소진');
+ if(!samples.length||!stats)return hold('수집 대기');
+ const day=86400,step=r.step;
+ const begin=Math.max(samples[0][0],r.first||0);
+ out.span=Math.max(0,(r.end-begin)/day);
+ const medians=[];
+ for(let i=0;i<30;i++){
+  const until=r.end-i*day;
+  const group=samples.filter(([t])=>t>until-day&&t<=until&&t+step>begin);
+  if(group.length>=3)medians.push([median(group.map(x=>x[0])),median(group.map(x=>x[1]))])
+ }
+ out.days=medians.length;
+ if(r.end-samples.at(-1)[0]>step*2)return hold('최근 기록 부족');
+ if(out.span<7||out.days<7)return hold('기록 수집 중');
+ if(out.days<Math.floor(out.span)*.7)return hold('연속 기록 부족');
+ if(Math.abs(r.totals[key][0]*total/100-stats[0])>Math.max(1024*1024,total*.00001))return hold('볼륨 용량 변경 감지');
+ const slopes=[];
+ medians.forEach(([t,v],i)=>{for(const [u,w] of medians.slice(i+1))slopes.push((v-w)*day/(t-u))});
+ const rate=median(slopes);
+ out.rate=rate;
+ if(Math.abs(rate)<1){out.rate=0;return hold('사용량 유지')}
+ if(rate<=0)return hold(rate===0?'사용량 유지':'사용량 감소');
+ if(slopes.filter(v=>v>0).length<slopes.length*.65)return hold('사용량 변동이 큽니다');
+ const eta=free/rate;
+ if(eta>3650)return hold('10년 이상 · 장기 추정');
+ out.eta=eta;
+ return out
+}
+let capacityCache,capacityLoad;
+async function capacityHistory(){
+ if(capacityCache&&Date.now()-capacityCache.at<300000)return capacityCache.report;
+ if(!capacityLoad)capacityLoad=(async()=>{
+  const res=await fetch('/api/history?days=30&offset=0',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error();
+  sessionCheck(res);
+  const report=await res.json();
+  capacityCache={at:Date.now(),report};return report
+ })().finally(()=>{capacityLoad=null});
+ return capacityLoad
+}
+function signedSpace(v){return v==null?'—':(v>0?'+':v<0?'−':'')+size(Math.abs(v))}
+function forecastGraph(el,r,plan,pair){
+ const points=plan.samples;
+ if(!points.length)return;
+ const [used,total]=pair,project=plan.eta!=null;
+ const begin=Math.max(r.first||0,points[0][0]),end=r.end;
+ const extent=project?Math.min(30,plan.eta)*86400:0;
+ const x=t=>400*(Math.max(begin,t)-begin)/Math.max(1,end+extent-begin);
+ const y=v=>100*(1-Math.min(1,v/total));
+ let path='',prev;
+ for(const [t,v] of points){path+=(!prev||t-prev>r.step?'M':'L')+x(t)+' '+y(v)+'h.1';prev=t}
+ const future=project?'<path d="M'+x(end)+' '+y(used)+'L400 '+y(used+plan.rate*extent/86400)+'" stroke="var(--mint)" stroke-dasharray="5 4"/>':'';
+ el.innerHTML='<div class="row"><small>사용률 · 6시간 평균</small><small>'+(project?'점선 · 향후 '+Math.ceil(extent/86400)+'일 추정':'실측 기록')+'</small></div><svg viewBox="0 0 400 100" preserveAspectRatio="none" role="img" aria-label="볼륨 사용률 추이"><g stroke="var(--line)" stroke-width="1"><path d="M0 0H400M0 50H400M0 100H400"/></g><g fill="none" stroke-width="2.5" stroke-linecap="round"><path d="'+path+'" stroke="var(--act)"/>'+future+'</g><circle cx="'+x(end)+'" cy="'+y(used)+'" r="3.8" fill="var(--act)"/></svg><div class="row"><small>'+historyDate(begin,false)+'</small><small>'+historyDate(end+extent,false)+'</small></div>'
+}
+async function showVolume(i){
+ const key=i===2?'vol1':'vol2',name=i===2?'볼륨 {{vol1}}':'볼륨 {{vol2}}';
+ const pair=i===2?data?.volume1:data?.storage,stamp=i===2?data?.measured:data?.time;
+ if(!pair?.[1])return openBox(name,'<p>최신 용량을 기다리는 중입니다.</p>');
+ const [used,total]=pair,pct=used/total*100;
+ openBox(name+' · 저장 공간','<div class="capacity"><div class="capacityHead"><b>'+pct.toFixed(2)+'%</b><span>'+fmt(pair)+'</span></div><div class="capacityTrack"><div style="width:'+Math.min(pct,100)+'%"></div></div>'+lines([['남은 공간',size(total-used)]])+'<small>{{model}} · '+historyDate(stamp)+' 기준</small><div class="forecast" role="status">최근 30일 이력을 분석하고 있습니다.</div></div>');
+ detail.scrollTop=0;
+ const box=$('.forecast');
+ try{
+  const r=await capacityHistory();
+  if(!box.isConnected||!dlg.open)return;
+  const p=estimateSpace(r,key,pair);
+  const etaText=days=>days<1?'1일 이내':days>=730?'약 '+(days/365).toFixed(1)+'년 후':new Date((stamp+days*86400)*1000).toLocaleDateString('ko-KR')+'경';
+  const reason=p.reason||etaText(p.eta);
+  const guide=p.reason==='기록 수집 중'?'최소 7일의 기록이 필요합니다. 하루에 6시간 구간 3개 이상이 수집된 날을 집계합니다.':'최근 최대 30일의 일별 사용량 중앙값으로 증가 추세를 계산합니다. 삭제·백업 등으로 실제 소진일은 달라질 수 있습니다.';
+  box.innerHTML='<div class="forecastTop"><small>예상 소진 시점</small><h3>'+reason+'</h3><span>최근 30일 중 유효 기록 '+p.days+'일</span></div><div class="capacityPlot"></div>'+lines([['수집 기간 순변화',signedSpace(p.change)],['하루 변화 추정',signedSpace(p.rate)],['90% 도달 예상',pct>=90?'이미 도달':p.eta==null?'—':etaText((total*.9-used)/p.rate)]])+'<p>'+guide+'</p><button class="link">사용 통계 보기　›</button>';
+  forecastGraph(box.querySelector('.capacityPlot'),r,p,pair);
+  box.querySelector('button').onclick=()=>{dlg.close();historyMetric=key;historyOffset=0;historyDays=30;for(const b of historyPanel.querySelectorAll('[data-days]'))b.setAttribute('aria-pressed',String(+b.dataset.days===30));view(admin?4:3)}
+ }catch{box.textContent='이력을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.'}
+}
+
+function update(){paintScore();if(!monitoring){document.body.classList.add("guest");$(".demo").textContent=account.local?"Orbit Hub":"DSM";$("#sky .good").textContent="로그인됨";return}
+const online=!!data, label=online?'연결됨':'연결 대기';
+$('.demo').textContent=online?'실시간 · '+new Date(data.time*1000).toTimeString().slice(0,8):'수집 대기';
+$('#sky .good').textContent=label;$('#sky .good').style.color=online?'var(--mint)':'var(--dim)';
+$('#sky>span b').textContent=online?uptime(data.uptime):'—';
+const cpu=data?.cpu,mem=data?.memory,vol=data?.storage,v1=data?.volume1;
+const percent=a=>a?Math.round(100*a[0]/a[1]):null;
+
+const metrics=[['CPU',cpu,'{{model}}','#65ead3','가동 시간',online?uptime(data.uptime):'—'],['메모리',percent(mem),fmt(mem),'#a99aff','사용 가능',mem?size(mem[1]-mem[0]):'—'],['볼륨 {{vol1}}',percent(v1),fmt(v1),'#68b6ff','남은 공간',v1?size(v1[1]-v1[0]):'—'],['볼륨 {{vol2}}',percent(vol),fmt(vol),'#ffbf81','남은 공간',vol?size(vol[1]-vol[0]):'—']];
+const meters=$('.metrics');meters.dataset.volumes={{volcount}};
+metrics.forEach(([n,p,t,c,k,v],i)=>{let b=meters.children[i];if(!b){b=document.createElement('button');b.className='metric';b.innerHTML='<svg viewBox="0 0 44 44" fill="none" stroke-width="4"><circle cx="22" cy="22" r="18" stroke="#29364b"/><circle cx="22" cy="22" r="18" pathLength="100" stroke="'+c+'" stroke-linecap="round" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 22 22)"/></svg><span><span class="dim">'+n+'</span><strong>'+(p==null?'—':p+'%')+'</strong><small>'+t+'</small></span>';meters.append(b)}b.querySelector('small').textContent=t;b.onclick=()=>i<2?showUsage(i):showVolume(i);liveMeter(b,i,p)})
+}
+const apps=[
+['File Station','#ffd16d','#ed891e','M2 19V5h8l2 3h10v11zM2 11h20','SYNO.SDS.App.FileStation3.Instance'],
+['Photos','#ff919d','#cf407c','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 7a1 1 0 1 0 .01 0','SYNO.Foto.AppInstance'],
+['Docker','#68caff','#2062eb',cube],
+['Drive','#58e2c1','#0c9788','M3 14l4-9h10l4 9v5H3zM3 14h18M16 16.5h2','SYNO.SDS.Drive.Application'],
+['Video','#bd99ff','#7542d8','M3 5h18v14H3zM10 9l5 3-5 3z'],
+['DSM','#98accb','#47628a','M3 4h18v13H3zM8 21h8m-4-4v4M3 8h18'],
+['Download Station','#ae99ff','#6641cb','M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5','SYNO.SDS.DownloadStation.Application'],
+['Calendar','#ff9471','#d74055','M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2','SYNO.Cal.Application'],
+['Contacts','#56c6ed','#1269b1','M5 3h15v18H5zM3 8h3m-3 8h3m7-9a2.5 2.5 0 1 0 .01 0M9 17c0-4 8-4 8 0','SYNO.Contacts.AppInstance']
+];
+const defaults=[0,1,3,6,7,5,8,2];
+let order=[],urls={},allApps=false;
+function validLink(raw){
+ try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!/[?&#](synotoken|_?sid|access_token|password)=/i.test(u.href)}catch{return false}
+}
+try{
+ const old=JSON.parse(loadPref('orbitAirDS220'));
+ if(old?.urls)for(let i=0;i<apps.length;i++)if(validLink(old.urls[i]))urls[i]=old.urls[i];
+ if(Array.isArray(old?.order))order=old.order.filter(i=>Number.isInteger(i)&&apps[i]&&(i!==4||urls[4]));
+}catch{}
+order=[...new Set([...order,...defaults])].filter(i=>admin||(i!==2&&(!account.local||account.apps.includes(i))));
+function target(i){return urls[i]||(apps[i][4]?dsm+'?launchApp='+apps[i][4]:i===5?dsm:'')}
+function persist(){
+ render();
+ try{savePref("orbitAirDS220",JSON.stringify({order,urls}));return true}
+ catch{openBox('저장 제한','<p>현재 창에서만 적용됩니다. 브라우저의 로컬 저장소 설정을 확인하세요.</p>');return false}
+}
+function render(){
+ $('#launcher h2').textContent=allApps?'전체 앱':'자주 쓰는 앱';
+ $('#allApps').hidden=allApps;
+ $('.apps').replaceChildren();
+ for(const i of (allApps?order:order.slice(0,6))){
+  const [n,a,b,d]=apps[i],url=target(i),el=document.createElement(url?'a':'button');
+  el.className='app';
+  el.innerHTML='<span class="tile" style="--a:'+a+';--b:'+b+'">'+icon(d)+'</span>'+n;
+  if(url){el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.title=n+' 새 창에서 열기'}
+  else{el.onclick=()=>view(3);el.title='Orbit Hub 컨테이너 모니터링'}
+  $('.apps').append(el)
+ }
+}
+function address(i){if(viewer)return;
+ openBox(apps[i][0],'<p>이 브라우저에서 사용할 HTTPS 주소를 입력하세요. 비워 두면 기본 연결로 돌아갑니다.</p><form><input type="url" aria-label="앱 주소" placeholder="https://…" maxlength="500"><div class="row"><button class="save">저장</button><button type="button" class="link" onclick="edit()">취소</button></div></form>');
+ let f=$('#detail form'),u=$('#detail input');u.value=urls[i]||'';u.placeholder=target(i)||'Orbit Hub · Docker';
+ u.oninput=()=>u.setCustomValidity('');
+ f.onsubmit=e=>{e.preventDefault();if(u.value&&!validLink(u.value)){u.setCustomValidity('로그인 정보가 없는 HTTPS 주소를 입력하세요.');u.reportValidity();return}
+ if(u.value)urls[i]=u.value;else{delete urls[i];if(i===4)order=order.filter(x=>x!==4)}
+ if(persist())edit()}
+}
+function edit(){if(viewer)return;
+ openBox('앱 편집','<p>위에서부터 6개가 홈에 표시됩니다. 순서와 주소는 이 브라우저에 저장됩니다.</p>'+order.map((i,j)=>(j===6?'<p>전체 앱에서만 표시</p>':'')+'<div class="row appEdit"><b>'+apps[i][0]+'</b><span><button class="link" onclick="address('+i+')">'+(urls[i]?'내 주소':'주소 설정')+'</button><button class="icon" aria-label="위로" onclick="move('+j+',-1)">↑</button><button class="icon" aria-label="아래로" onclick="move('+j+',1)">↓</button></span></div>').join(''))
+}
+function move(j,d){const k=(j+d+order.length)%order.length;[order[j],order[k]]=[order[k],order[j]];const scroll=detail.scrollTop;if(persist()){edit();detail.scrollTop=scroll}}
+$('#edit').onclick=edit;$('#allApps').onclick=()=>view(1);
+
+const netRange=$('#traffic select'),netGraph=$('#graph'),netNames=['다운로드','업로드'];
+let netFocus=-1,netPoints=[],netPick=null,netScale=1,netStart=0,netSpan=3600,netStep=60;
+const netVisible=i=>netFocus<0||i===netFocus;
+const netSpeed=v=>Number.isFinite(v)?size(v)+'/s':'—';
+const netX=t=>100*(t-netStart)/netSpan;
+const netY=v=>100*(1-v/netScale);
+const netClock=t=>new Date(t*1000).toTimeString().slice(0,5);
+const netDate=t=>{const x=new Date(t*1000);return (x.getMonth()+1)+'/'+x.getDate()};
+function netLabel(t){return (netSpan>3600?netDate(t)+' ':'')+netClock(t)}
+function netInspect(p){
+ const probe=$('.netProbe'),tip=$('.netTip');
+ if(!p){probe.hidden=tip.hidden=true;netPick=null;return}
+ settle($('.netDrawing'));netPick=p.t;
+ const x=netX(p.x);
+ probe.hidden=tip.hidden=false;
+ probe.style.left=x+'%';
+ const width=netArea.clientWidth,px=x*width/100;
+ tip.style.left=Math.max(-38,Math.min(width-tip.offsetWidth,px+(px+tip.offsetWidth+12>width?-tip.offsetWidth-12:12)))+'px';
+ probe.innerHTML='';tip.innerHTML='<strong>'+netLabel(Math.max(p.t,netStart))+' – '+netClock(p.to)+'</strong><small>평균 / 최고'+(netSpan>3600?' · 5분 평균 기준':'')+'</small>';
+ netNames.forEach((name,i)=>{
+  if(!netVisible(i))return;
+  const cls=i?'netUp':'netDown';
+  probe.insertAdjacentHTML('beforeend','<i class="'+cls+'" style="top:'+netY(p.avg[i])+'%"></i>');
+  tip.insertAdjacentHTML('beforeend','<div class="'+cls+'"><span>'+(i?'↑':'↓')+' '+netSpeed(p.avg[i])+'</span><b>'+netSpeed(p.peak[i])+'</b></div>');
+ });
+ netArea.setAttribute('aria-valuetext',netLabel(Math.max(p.t,netStart))+' '+netNames.map((n,i)=>n+' '+netSpeed(p.avg[i])).join(', '));
+ netArea.setAttribute('aria-valuenow',String(netPoints.indexOf(p)));
+}
+netGraph.innerHTML='<div class="netPlot" role="slider" aria-label="네트워크 구간별 속도" tabindex="0" aria-valuemin="0"><div class="netDrawing"></div><div class="netProbe" hidden></div><div class="netTip" hidden></div></div><div class="netTimes"></div><div class="netMeta"></div>';
+const netArea=$('.netPlot');
+const netButtons=netNames.map((name,i)=>{
+ const b=document.createElement('button');b.className='netRate';
+ b.innerHTML='<i>'+icon('M12 3v17M5 13l7 7 7-7')+'</i><div><span>'+name+'</span><b>—</b></div>';
+ b.onclick=()=>{netFocus=netFocus===i?-1:i;netInspect(null);plot()};
+ $('.rates').append(b);return b;
+});
+function netPointer(e){
+ if(!netPoints.length)return;
+ const r=netArea.getBoundingClientRect(),t=netStart+netSpan*(e.clientX-r.left)/r.width;
+ const p=netPoints.reduce((a,b)=>Math.abs(a.x-t)<Math.abs(b.x-t)?a:b);
+ netInspect(Math.abs(p.x-t)<=netStep*.85?p:null);
+}
+netArea.onpointermove=netArea.onpointerdown=netPointer;
+netArea.onpointerleave=e=>{if(e.pointerType!=='touch')netInspect(null)};
+netArea.onblur=netArea.onpointercancel=()=>netInspect(null);
+document.addEventListener('pointerdown',e=>{if(netPick!=null&&!netArea.contains(e.target))netInspect(null)});
+netArea.onfocus=()=>{if(netPick==null&&netArea.matches(':focus-visible'))netInspect(netPoints.at(-1))};
+netArea.onkeydown=e=>{
+ if(!netPoints.length)return;
+ const i=netPoints.findIndex(p=>p.t===netPick),last=netPoints.length-1;
+ const to={ArrowLeft:i<0?last:i-1,ArrowRight:i+1,Home:0,End:last};
+ if(e.key==='Escape')return netInspect(null);
+ if(!Object.hasOwn(to,e.key))return;
+ e.preventDefault();netInspect(netPoints[Math.max(0,Math.min(last,to[e.key]))]);
+};
+function plot(){
+ if(!monitoring)return;
+ settle($('.netDrawing'));const k=netRange.selectedIndex,end=data?.time||0;
+ netSpan=[3600,86400,604800][k];netStep=[60,1200,7200][k];netStart=end-netSpan;
+ const rows=(k?data?.past:data?.history)||[],recent=data?.history?.at(-1);
+ netButtons.forEach((b,i)=>{
+  const val=netSpeed(recent?.[i+1]);
+  rateMotion(b,recent?.[i+1]);
+  b.title=netFocus===i?'두 방향 모두 보기':netNames[i]+'만 보기';
+  b.setAttribute('aria-label',netNames[i]+' 현재 '+val+' · '+b.title);
+  b.setAttribute('aria-pressed',String(netFocus===i));
+  if(netFocus<0)b.removeAttribute('aria-pressed');
+ });
+ netPoints=[];
+ let prev=0,peak=0;
+ for(const [t,a,b] of rows){
+  if(t<netStart||t>end||![t,a,b].every(Number.isFinite))continue;
+  const time=Math.floor(t/netStep)*netStep,gap=t-prev>(k?450:15);
+  let p=netPoints.at(-1);
+  if(!p||p.t!==time||gap){
+   p={t:time,x:t,to:t,avg:[0,0],peak:[0,0],n:0,gap};
+   netPoints.push(p);
+  }
+  prev=t;p.to=Math.min(end,time+netStep);p.x+=(t-p.x)/++p.n;
+  [a,b].forEach((v,i)=>{
+   p.avg[i]+=(v-p.avg[i])/p.n;p.peak[i]=Math.max(p.peak[i],v);
+   if(netVisible(i))peak=Math.max(peak,v);
+  });
+ }
+ const high=Math.max(1,...netPoints.flatMap(p=>p.avg.filter((v,i)=>netVisible(i))));
+ const unit=Math.min(4,Math.floor(Math.log(high*1.25)/Math.log(1024))),factor=1024**unit;
+ const step=10**Math.floor(Math.log10(high/factor/4));
+ const stride=[1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*step*4>=high/factor)||10;
+ netScale=factor*stride*step*4;
+ let labels='',svg='<svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">';
+ for(let i=0;i<=4;i++){
+  const y=25*i;
+  labels+='<span class="netTick" style="top:'+y+'%">'+ +(netScale/factor*(1-i/4)).toFixed(2)+(i?'':' '+['B','KB','MB','GB','TB'][unit]+'/s')+'</span>';
+  svg+='<path d="M0 '+y+'H600" stroke="var(--line)" stroke-dasharray="'+(i===4?'none':'3 4')+'" vector-effect="non-scaling-stroke"/>';
+ }
+ for(const j of [1,0]){
+  if(!netVisible(j))continue;
+  const color=j?'var(--up)':'var(--down)';
+  svg+='<defs><linearGradient id="netFill'+j+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".21"/><stop offset="1" stop-color="'+color+'" stop-opacity=".02"/></linearGradient></defs>';
+  let path='',x0,lastX,lastY;
+  netPoints.forEach((p,i)=>{
+   const x=+(netX(p.x)*6).toFixed(2),y=+netY(p.avg[j]).toFixed(2);
+   if(!path){x0=x;path='M'+x+' '+y}
+   else{
+    const dx=(x-lastX)*.32;
+    path+='C'+(lastX+dx).toFixed(2)+' '+lastY+' '+(x-dx).toFixed(2)+' '+y+' '+x+' '+y;
+   }
+   if(!netPoints[i+1]||netPoints[i+1].gap){
+    svg+='<path d="'+path+'L'+x+' 100H'+x0+'Z" fill="url(#netFill'+j+')"/><path d="'+path+'" stroke="'+color+'" stroke-width="2" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+    labels+='<i class="netEnd" style="left:'+x/6+'%;top:'+y+'%;background:'+color+'"></i>';path='';
+   }
+   lastX=x;lastY=y;
+  });
+ }
+ $('.netDrawing').innerHTML=labels+svg+'</svg>'+(!netPoints.length?'<div class="netEmpty">네트워크 측정 대기 중</div>':'');
+ chartMotion(k);$('.netTimes').innerHTML=Array.from({length:5},(_,i)=>'<span style="left:'+(k===2?Math.round(i*7/4)*100/7:i*25)+'%">'+(i===4?'현재':k===2?netDate(netStart+Math.round(i*7/4)*86400):netClock(netStart+i*netSpan/4))+'</span>').join('');
+ $('.netMeta').innerHTML='<span>'+['1분','20분','2시간'][k]+' 평균'+(netPoints.length&&(netPoints[0].x-netStart>netStep||netPoints.some((p,i)=>i&&p.gap)||end-netPoints.at(-1).to>netStep)?' · 일부 기록':'')+'</span><span>'+(k?'5분 평균 중 최고':'최고 속도')+'　<b>'+(netPoints.length?netSpeed(peak):'—')+'</b></span>';
+ netArea.setAttribute('aria-valuemax',String(Math.max(0,netPoints.length-1)));
+ netArea.setAttribute('aria-valuenow',String(Math.max(0,netPoints.length-1)));
+ netArea.removeAttribute('aria-valuetext');
+ if(netPick!=null)netInspect(netPoints.find(p=>p.t===netPick));
+}
+netRange.onchange=()=>{netInspect(null);plot()};
+
+function table(all=$('#more').hidden){
+const el=$('#rows'),items=data?.containers;
+el.replaceChildren();
+if(!items){dockerRows.clear();el.textContent='Docker 상태를 기다리는 중입니다. DSM 수집이 지연되면 이전 값은 숨깁니다.';return}
+const labels={running:'실행 중',exited:'중지',created:'생성됨',paused:'일시 정지',restarting:'재시작 중',dead:'오류',removing:'삭제 중'};
+const meta=document.createElement('small');
+meta.textContent='실행 중 '+items.filter(a=>a.state==='running').length+' / 전체 '+items.length+'　·　'+new Date(data.measured*1000).toTimeString().slice(0,8)+' 기준';
+el.append(meta);
+function row(values,kind){
+ const r=document.createElement('div');r.className='usage '+kind;
+ for(const value of values){const cell=document.createElement('span');cell.textContent=value;r.append(cell)}
+ el.append(r);return r
+}
+row(['컨테이너','상태','CPU','메모리'],'labels');
+for(const x of items.slice(0,all?items.length:5)){const r=row([x.name,labels[x.state]||'미확인',x.cpu??'—',x.memory??'—'],x.state);dockerMotion(r,x,dockerRows.get(x.name))}dockerRows=new Map(items.map(x=>[x.name,x]));
+}
+const fmt=a=>a?size(a[0])+' / '+size(a[1]):'—';
+const samples=[];
+function recordUsage(){
+ if(!monitoring)return;
+ if(data && Number.isFinite(data.time)){
+   const t=data.time, last=samples.at(-1);
+   if(last && t<last.time)samples.length=0;
+   if(last?.time!==t){
+     const m=data.memory;
+     samples.push({time:t,values:[data.cpu,m?.[1]>0?100*m[0]/m[1]:null],received:Date.now()});
+     while(samples[0].time<t-300)samples.shift();
+   }
+ }
+ if(dlg.open && $('#monitor'))drawUsage();
+}
+function showUsage(i){
+ openBox((i?'메모리':'CPU')+' 실시간 모니터',
+ '<div id="monitor" data-index="'+i+'"><div class="usageHead"><span class="pulse"></span><div class="usageRange" role="group" aria-label="모니터 조회 기간"><button data-range="60" aria-pressed="true">1분</button><button data-range="300" aria-pressed="false">5분</button></div></div><div class="readings"></div></div>');
+ const ranges=detail.querySelectorAll('[data-range]');
+ for(const b of ranges)b.onclick=()=>{
+   for(const x of ranges)x.setAttribute('aria-pressed',String(x===b));
+   drawUsage();
+ };
+ drawUsage();
+}
+function drawUsage(){
+ const panel=$('#monitor'), i=Number(panel.dataset.index);
+ const span=Number(panel.querySelector('[aria-pressed=true]').dataset.range);
+ const last=samples.at(-1), elapsed=last?(Date.now()-last.received)/1000:0;
+ const live=!!data && elapsed<15 && Number.isFinite(last?.values[i]);
+ const end=last?last.time+(live?0:Math.floor(elapsed)):0;
+ const points=samples.filter(p=>p.time>=end-span && Number.isFinite(p.values[i]));
+ const values=points.map(p=>p.values[i]);
+ const pct=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—';
+ const pulse=panel.querySelector('.pulse');
+ pulse.classList.toggle('paused',!live);
+ pulse.textContent=live?'실시간 · 5초 간격':last?'갱신 대기':'수집 대기';
+ const avg=values.reduce((a,b)=>a+b,0)/values.length;
+ const stats=[['현재',live?last.values[i]:null],['평균',avg],['최고',Math.max(...values)]];
+ const old=panel.snapshot;
+ if(old?.end===end&&old.span===span&&old.live===live)return;
+ const readings=panel.querySelector('.readings');
+ settle(readings);
+ readings.querySelectorAll('.stats b').forEach(settle);
+ panel.snapshot={span,end,live,points,stats};
+ const levels=[100,75,50,25,0];
+ const m=live?data.memory:null;
+ const info=i?[['사용 중 / 전체',fmt(m)],['사용 가능',m?size(m[1]-m[0]):'—']]:[['모델','{{model}}'],['가동 시간',live?uptime(data.uptime):'—']];
+ panel.querySelector('.readings').innerHTML='<div class="stats">'+stats.map(([k,v])=>'<div>'+k+'<b>'+pct(v)+'</b></div>').join('')+'</div>'+
+ '<div class="usageChart">'+levels.map(v=>'<span style="top:'+ (100-v)*1.44 +'px">'+v+'%</span>').join('')+
+ '<svg viewBox="0 0 400 144" preserveAspectRatio="none" role="img" aria-label="최근 '+span/60+'분 사용률"><defs><linearGradient id="usageFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>'+
+ levels.map(v=>'<path d="M0 '+(100-v)*1.44+'H400" stroke="var(--line)" stroke-dasharray="3 3"/>').join('')+
+ '<path class="usageArea" fill="url(#usageFill)"/><path class="usageLine" stroke="currentColor" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g></g></svg>'+
+ '<div class="usageFoot"><div>'+span/60+'분 전</div><div>'+(span===60?'30초':'2분 30초')+' 전</div><div>현재</div></div></div>'+
+ lines(info)+'<div class="note">'+(points.length?'마지막 측정 '+new Date(points.at(-1).time*1000).toTimeString().slice(0,8)+' · ':'')+'이 탭에서 수집한 기록입니다.</div>';
+ const svg=readings.querySelector('svg'),area=svg.querySelector('.usageArea'),line=svg.querySelector('.usageLine'),markers=svg.querySelector('g');
+ const animate=canMove(panel)&&old?.live&&live&&end>=old.end;
+ if(animate){
+  readings.querySelectorAll('.stats b').forEach((el,j)=>{
+   const from=old.stats[j][1],to=stats[j][1];
+   if(pct(from)!==pct(to))countValue(el,from,to,600,v=>el.textContent=pct(v))
+  })
+ }
+ const prev=old?.points.at(-1),tail=points.at(-1);
+ const slide=animate&&old.span===span&&end>old.end&&end-old.end<=9&&!!prev&&points.at(-2)===prev;
+ // Keep the outgoing sample until its segment reaches the left edge.
+ const outgoing=slide?old.points.find(p=>p.time<end-span):null;
+ const frames=outgoing&&points[0].time-outgoing.time<=9?[outgoing,...points]:points;
+ const ends=frames.filter((p,j)=>!frames[j+1]||frames[j+1].time-p.time>9);
+ markers.innerHTML=ends.map(()=>'<circle r="3.7" fill="currentColor" stroke="var(--card)" stroke-width="1.5"/>').join('');
+ function paint(t){
+  let path='',fill='',prior,dot=0;
+  const right=slide?mixValue(old.end,end,t):end;
+  for(let j=0;j<frames.length;j++){
+   const p=frames[j],next=frames[j+1];
+   if(p===outgoing&&t===1)continue;
+   let time=p.time,value=p.values[i];
+   if(slide&&p===tail){
+    time=right;value=mixValue(prev.values[i],value,t)
+   }else if(p===outgoing){
+    time=Math.max(time,right-span);
+    value=mixValue(value,next.values[i],(time-p.time)/(next.time-p.time))
+   }
+   const x=400*(1-(right-time)/span),y=144*(1-value/100);
+   const xy=x+' '+y,first=!prior||p.time-prior.time>9;
+   path+=(first?'M':'L')+xy;
+   fill+=(first?'M'+x+' 144':'')+'L'+xy;
+   if(!next||next.time-p.time>9){
+    fill+='L'+x+' 144Z';
+    const endDot=markers.children[dot++];
+    endDot.setAttribute('cx',x);endDot.setAttribute('cy',y)
+   }
+   prior=p
+  }
+  line.setAttribute('d',path);area.setAttribute('d',fill)
+ }
+ if(slide){
+  glide(readings,900,paint);
+  if(prev.values[i]!==tail.values[i]){
+   const ripple=document.createElementNS(svg.namespaceURI,'circle');
+   ripple.setAttribute('fill','currentColor');
+   ripple.setAttribute('cx','400');ripple.setAttribute('cy',144*(1-tail.values[i]/100));
+   ripple.setAttribute('r','4');ripple.style.opacity='0';ripple.style.transformOrigin='center';ripple.style.transformBox='fill-box';
+   svg.insertBefore(ripple,markers);
+   ripple.animate([{opacity:.36,transform:'scale(1)'},{opacity:0,transform:'scale(3.5)'}],{duration:750,delay:850,easing:'ease-out'}).finished.then(()=>ripple.remove(),()=>ripple.remove())
+  }
+ }else{
+  paint(1);
+  if(old&&old.span!==span&&canMove(panel))svg.animate([{opacity:.15,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:380,easing:entryEase})
+ }
+}
+const bell=$('#healthBell'), strip=$('#healthStrip');
+let report=null,seen=[],downSince=0,downEvent=null;
+try{seen=JSON.parse(loadPref('healthRead')||'[]');if(!Array.isArray(seen))seen=[]}catch{}
+const severity=['해제','주의','위험'];
+const stamp=e=>new Date(e.time*1000).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function alarmList(){
+ const live=[...(report?.active||[])];
+ if(downEvent)live.push(downEvent);
+ return live.sort((a,b)=>b.level-a.level||b.time-a.time)
+}
+function allNotes(){
+ const active=alarmList(), ids=new Set(active.map(x=>x.id));
+ return active.concat((report?.events||[]).filter(x=>!ids.has(x.id)))
+}
+function markNotes(items){
+ seen=[...new Set([...items.map(x=>x.id),...seen])].slice(0,500);
+ try{savePref('healthRead',JSON.stringify(seen))}catch{}
+ paintHealth()
+}
+function paintHealth(){
+ const count=allNotes().filter(x=>!seen.includes(x.id)).length;
+ bell.querySelector('b').textContent=count?(count>99?'99+':count):'';
+ bell.setAttribute('aria-label','알림 센터 · 읽지 않음 '+count+'건');
+ const live=alarmList(),first=live[0],recent=report?.events[0];
+ const item=first||(!recent?.level&&Date.now()/1000-recent?.time<15?recent:null);
+ strip.hidden=!item;
+ if(item&&strip.dataset.note!==item.id+'-'+live.length){
+  strip.dataset.note=item.id+'-'+live.length;
+  strip.dataset.level=item.level;
+  strip.querySelector('strong').textContent=severity[item.level];
+  strip.querySelector('b').textContent=item.title+' · '+item.reason;
+  strip.querySelector('small').textContent=live.length>1?'외 '+(live.length-1)+'건  ›':'상세 보기  ›';
+  strip.onclick=()=>noteDetail(item)
+ }
+ if(dlg.open&&$('#healthItems'))fillHealth()
+}
+function paintProtection(o){
+ if(!admin)return;
+ const tasks=o?.tasks,s=o?.security;
+ const date=t=>t?new Date(t*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'시각 미확인';
+ const count=tasks?.filter(x=>x.status==='성공').length;
+ const backup=$('#backupOps'),security=$('#loginOps');
+ function card(el,label,caption,attention){
+  el.querySelector('strong').textContent=label;
+  el.querySelector('small').textContent=caption;
+  el.classList.toggle('attention',!!attention)
+ }
+ card(backup,tasks?.length?count+' / '+tasks.length+' 성공':tasks?'작업 없음':o?.sample?'수집 지연':'연동 대기',tasks?.length?'최근 백업 · '+date(Math.max(...tasks.map(x=>x.end||x.start))):'Hyper Backup · DSM',tasks&&(!tasks.length||count<tasks.length));
+ card(security,s?'실패·거부 '+s.failed+'건':'수집 대기',s?'24시간 · 성공 '+s.success+'건'+(s.limited?' (일부)':''):'Orbit Hub · DSM SSO',s?.recent>=5);
+ const box=$('#opsDetail');
+ if(!box||!dlg.open)return;
+ const isBackup=box.dataset.view==='backup';
+ const row=(a,b)=>{
+  const line=document.createElement('div'),title=document.createElement('b'),value=document.createElement('span');
+  title.textContent=a;value.textContent=b;line.append(title,value);box.append(line)
+ };
+ box.replaceChildren();
+ if(isBackup){
+  row('Hyper Backup',o?.sample?'수집 '+date(o.sample):'DSM 수집 대기');
+  if(!tasks?.length)row('작업 목록',tasks?'등록된 작업 없음':'최신 결과를 확인할 수 없습니다.');
+  for(const t of tasks||[]){
+   const duration=t.end&&t.start?' · '+Math.floor((t.end-t.start)/60)+'분 '+(t.end-t.start)%60+'초':'';
+   row(t.name+' · '+t.status,(t.end?'완료 ':t.start?'시작 ':'')+date(t.end||t.start)+duration)
+  }
+  row('지연 기준','Synology Photo 및 사진 백업은 마지막 성공 기록이 48시간을 넘으면 알립니다.')
+ }else{
+  row('Orbit Hub 로그인',s?'최근 10분 실패·거부 '+s.recent+'건':'기록 수집 대기');
+  row('DSM 차단 IP',o?.blocked==null?'수집 대기':o.blocked+'개 · '+date(o.sample));
+  row('최근 24시간'+(s?.limited?' · 보관 기록 일부':''),'Hub 계정과 DSM SSO 로그인 중 최근 10건입니다. DSM 직접 로그인은 제외됩니다.');
+  for(const e of s?.events||[])row(e.source==='DSM'?'DSM SSO':'Orbit Hub',date(e.at)+' · '+e.result);
+  row('반복 실패 알림','10분 동안 5건 이상이면 주의, 10건 이상이면 위험으로 표시합니다.')
+ }
+}
+function showProtection(kind){
+ if(!admin)return;
+ openBox(kind==='backup'?'백업 모니터':'보안 모니터','<div id="opsDetail"></div>');
+ $('#opsDetail').dataset.view=kind;
+ paintProtection(report?.sensors?.ops)
+}
+
+function acceptHealth(snapshot){
+ if(!monitoring)return;
+ if(snapshot){
+  report=snapshot;paintProtection(snapshot.sensors?.ops);downSince=0;downEvent=null
+ }else{
+  downSince ||= Date.now();
+  if(!downEvent&&Date.now()-downSince>=15000)downEvent={key:'offline',id:'offline'+downSince,time:downSince/1000,level:2,title:'대시보드 연결 지연',reason:'최근 상태를 확인할 수 없습니다',advice:'현재 기기의 네트워크와 NAS 접속 상태를 확인하세요. 다른 알림은 마지막 수신 기준입니다.'}
+ }
+ paintHealth()
+}
+function noteDetail(x){
+ markNotes([x]);
+ openBox('알림 상세','<div class="healthDetail"><strong></strong><h3></h3><small></small><p></p><b></b></div><button class="save" onclick="healthCenter()">알림 목록</button>');
+ const box=$('.healthDetail');
+ box.dataset.level=x.level;
+ box.querySelector('strong').textContent=severity[x.level];
+ box.querySelector('h3').textContent=x.title;
+ box.querySelector('small').textContent=(x.start&&x.start!==x.time?'최초 감지 '+stamp({time:x.start})+' · ':'')+stamp(x);
+ box.querySelector('p').textContent=x.reason;
+ box.querySelector('b').textContent=x.level?x.advice:'현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
+}
+const diskSlots=()=>{const n=Object.keys(report?.sensors?.smart||{}).sort((a,b)=>a-b);return n.length?n:['1','2']};
+function smartDetails(){
+ if(!admin)return;
+ openBox('디스크 S.M.A.R.T.','<p>5분마다 저장된 진단 결과를 읽습니다. 절전 중에는 마지막 수신값을 표시합니다.</p><div class="options" id="smartTabs">'+diskSlots().map(n=>'<button>디스크 '+n+'</button>').join('')+'</div><div id="smartData"></div><button class="save" onclick="healthCenter()">알림 센터</button>');
+ detail.scrollTop=0;
+ const buttons=[...$('#smartTabs').children];
+ function draw(slot){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(slot)===String(diskSlots()[i])));
+  const curr=report?.sensors?.smart?.[slot];
+  const box=$('#smartData');
+  box.replaceChildren();
+  if(!curr){box.textContent='디스크 진단 수신 대기 중';return}
+  const r=curr.last||curr,a=r.attrs;
+  const statuses={passed:'통과',unknown:'확인 불가',failed:'실패',sleep:'절전 중',missing:'수집 지연',none:'기록 없음',aborted:'중단됨',running:'진행 중'};
+  const display=(v,unit='')=>v==null?'—':v.toLocaleString('ko-KR')+unit;
+  const issues=alarmList().filter(x=>x.key.split(':').slice(0,2).join(':')==='smart:'+slot);
+  const intro=document.createElement('p');
+  intro.textContent=(['sleep','missing'].includes(curr.status)?statuses[curr.status]+' · ':'')+(r.time?new Date(r.time*1000).toLocaleString('ko-KR')+' 기준':'수신 기록 없음');
+  box.append(intro);
+  for(const x of issues){
+    const btn=document.createElement('button');btn.className='healthRow';btn.dataset.level=x.level;
+    const tag=document.createElement('strong');tag.textContent=severity[x.level];btn.append(tag,document.createTextNode(x.reason+' ›'));btn.onclick=()=>noteDetail(x);box.append(btn)
+  }
+  const values=[['종합 판정',statuses[r.status]],['최근 자체 검사',statuses[r.test]+(r.testHour!=null?' · '+display(r.testHour,'h'):'')],['온도',display(a[194]??a[190],' °C')],['누적 가동',display(a[9],'시간')],['재할당 섹터 (05)',display(a[5])],['보류 섹터 (197)',display(a[197])],['복구 불가 섹터 (198)',display(a[198])],['전송 CRC 오류 (199)',display(a[199])],['ATA 오류 기록',display(r.errors)]];
+  for(const [name,val] of values){
+   const line=document.createElement('div');line.className='row smartLine';
+   const b=document.createElement('b');b.textContent=val;line.append(document.createTextNode(name),b);box.append(line)
+  }
+  const help=document.createElement('p');help.textContent='— 표시는 미수신 항목입니다. 검사 시각은 디스크 누적 가동 시간 기준입니다.';box.append(help)
+ }
+ buttons.forEach((btn,i)=>btn.onclick=()=>draw(i+1));draw(1)
+}
+function healthCenter(){
+ openBox('알림 센터','<button class="link smartLink" onclick="pushSettings()">휴대폰 알림 설정　›</button><div class="row"><button class="link" id="allRead">모두 읽음</button>'+(admin?'<button class="link" onclick="healthSettings()">감지 설정</button>':'')+'</div><div id="healthItems"></div><p>NAS에 최근 변경 이력 100건을 보관합니다. 읽음 표시는 이 브라우저의 계정별로 저장됩니다.</p>');
+ if(admin)$('#healthItems').insertAdjacentHTML('beforebegin','<button class="link smartLink" onclick="smartDetails()">디스크 S.M.A.R.T. 상세 진단　›</button>');
+ $('#allRead').onclick=()=>markNotes(allNotes());fillHealth();detail.scrollTop=0
+}
+function fillHealth(){
+ const items=allNotes(),live=alarmList(),box=$('#healthItems');
+ const key=items.map(x=>x.id+':'+seen.includes(x.id)).join(',')+'|'+live.length+'|'+!!report;
+ if(box.dataset.key===key)return;
+ box.dataset.key=key;box.replaceChildren();
+ function heading(text){let h=document.createElement('h3');h.textContent=text;box.append(h)}
+ heading(live.length?'현재 알림 '+live.length+'건':report?'현재 발생한 알림이 없습니다':'NAS 상태를 확인하고 있습니다');
+ items.forEach((x,i)=>{
+  if(i===live.length)heading('최근 이력');
+  const b=document.createElement('button');b.className='healthRow';b.dataset.level=x.level;
+  b.innerHTML='<strong></strong><span><b></b><small></small></span><i></i>';
+  b.querySelector('strong').textContent=severity[x.level];
+  b.querySelector('b').textContent=x.title;
+  b.querySelector('small').textContent=stamp(x)+' · '+x.reason;
+  if(!seen.includes(x.id))b.querySelector('i').textContent='●';
+  b.onclick=()=>noteDetail(x);box.append(b)
+ })
+}
+function healthSettings(){
+ if(!admin)return;
+ const cfg=report?.config,h=report?.sensors||{};
+ if(!cfg)return openBox('감지 설정','<p>NAS 상태 수신 후 다시 시도해 주세요.</p>');
+ const fields={cpu:'CPU',memory:'메모리',volume1:'볼륨 {{vol1}}',storage:'볼륨 {{vol2}}',temp:'CPU 온도'};
+ openBox('감지 설정','<form id="limits"><p>모든 모니터링 계정에 적용됩니다.</p><div class="limit"><b>사용률 (%)</b><b>주의</b><b>위험</b></div>'+
+ Object.entries(fields).map(([k,n])=>'<div class="limit"><span>'+n+(k==='temp'?' (°C)':'')+'</span>'+cfg[k].map((v,i)=>'<input required type="number" min="1" max="100" aria-label="'+n+' '+severity[i+1]+'" name="'+k+i+'" value="'+v+'">').join('')+'</div>').join('')+
+ '<label class="row">CPU 지속 시간 (분)<input required name="minutes" type="number" min="1" max="60" value="'+cfg.minutes+'"></label><p id="sensorInfo"></p><button class="link smartLink" type="button" onclick="smartDetails()">디스크 S.M.A.R.T. 상세 진단　›</button><h3>Docker 감시 대상</h3><p>기본은 오류와 재시작 중에만 알립니다. 필수로 지정하면 중지되거나 목록에서 사라져도 위험으로 표시합니다.</p><div id="watchRows"></div><p role="alert" id="limitMsg"></p><button class="save">설정 저장</button></form>');
+ $('#sensorInfo').textContent='센서 수신 · CPU '+(h.temp==null?'온도 미지원':h.temp+'°C')+' · RAID '+Object.keys(h.raid||{}).length+'개 · 디스크 연결 '+Object.keys(h.disk||{}).length+'개. 미수신 항목은 DSM에서 확인하세요.';
+ const names=[...new Set([...(data?.containers||[]).map(x=>x.name),...cfg.required,...cfg.ignore])].sort();
+ const modes=names.map(name=>{
+  const row=document.createElement('div');row.className='watchLine';
+  row.innerHTML='<b></b><select><option value="default">기본</option><option value="required">필수</option><option value="ignore">제외</option></select>';
+  row.firstChild.textContent=name;
+  const s=row.lastChild;s.id='watch'+$('#watchRows').childElementCount;s.setAttribute('aria-label',name+' 감시');
+  s.value=cfg.required.includes(name)?'required':cfg.ignore.includes(name)?'ignore':'default';
+  $('#watchRows').append(row);orbitPicker(s);return s
+ });
+ detail.scrollTop=0;
+ const form=$('#limits'),msg=$('#limitMsg');
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const next={minutes:+form.elements.minutes.value,required:[],ignore:[]};
+  for(const [k,n] of Object.entries(fields)){
+   next[k]=[0,1].map(i=>+form.elements[k+i].value);
+   if(next[k][0]>=next[k][1]){msg.textContent=n+' 위험 기준을 주의보다 높게 설정하세요.';return}
+  }
+  modes.forEach((s,i)=>{if(s.value!=='default')next[s.value].push(names[i])});
+  form.querySelector('.save').disabled=true;
+  try{await accountPost('health',next);report.config=next;if(form.isConnected&&dlg.open)healthCenter()}
+  catch(err){msg.textContent=err.message;form.querySelector('.save').disabled=false}
+ }
+}
+// Web push: each device turns its own NAS alerts on or off.
+const pushSupported=window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const appleMobile=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function pushCall(action,extra={}){
+ const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(20000)});
+ if(r.status===401){expired();throw Error('다시 로그인하세요.')}
+ if(!r.ok)throw Error(r.status===429?'잠시 후 다시 시도하세요.':r.status===502?'푸시 서버로 보내지 못했습니다. 알림을 껐다가 다시 켜 보세요.':'서버에서 처리하지 못했습니다. 잠시 후 다시 시도하세요.');
+ return r.status===204?{}:r.json()
+}
+const pushKeyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pushDevice(){
+ const reg=await navigator.serviceWorker.register('/sw.js');
+ await navigator.serviceWorker.ready;
+ return reg.pushManager
+}
+async function pushEnable(level){
+ const manager=await pushDevice(),{key}=await pushCall('key'),bytes=pushKeyBytes(key);
+ let sub=await manager.getSubscription();
+ const old=sub?.options.applicationServerKey;
+ if(old&&String(new Uint8Array(old))!==String(bytes)){await sub.unsubscribe();sub=null}
+ sub ||= await manager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+ const {endpoint,keys}=sub.toJSON();
+ await pushCall('subscribe',{endpoint,p256dh:keys.p256dh,auth:keys.auth,level});
+ savePref('orbitPush',String(level))
+}
+async function pushCurrent(){
+ const sub=await (await pushDevice()).getSubscription();
+ if(!sub||Notification.permission!=='granted')return {sub,level:null};
+ return {sub,level:(await pushCall('status',{endpoint:sub.endpoint})).level}
+}
+function pushSettings(){
+ openBox('휴대폰 알림','<p>대시보드를 닫아 두어도 NAS에 문제가 생기거나 해결되면 이 기기로 알려드립니다. 기기마다 따로 켜고 끕니다.</p><div id="pushBody"></div><p id="pushMsg" role="status"></p><button class="link" onclick="healthCenter()">알림 센터　›</button>');
+ pushPaint()
+}
+async function pushPaint(note=''){
+ const box=$('#pushBody'),msg=$('#pushMsg');
+ if(!box)return;
+ msg.textContent=note;
+ const say=text=>{const p=document.createElement('p');p.textContent=text;box.replaceChildren(p)};
+ if(appleMobile&&!installed)return say('아이폰·아이패드는 Safari의 공유 버튼에서 "홈 화면에 추가"를 한 뒤, 홈 화면의 아이콘으로 열어야 알림을 켤 수 있습니다. (iOS 16.4 이상)');
+ if(!pushSupported)return say('이 브라우저는 웹 푸시를 지원하지 않습니다.');
+ if(Notification.permission==='denied')return say('이 기기에서 알림이 차단되어 있습니다. 브라우저 또는 기기의 알림 설정에서 허용해 주세요.');
+ say('확인하는 중…');
+ try{
+  const {sub,level}=await pushCurrent();
+  if(!box.isConnected)return;
+  box.innerHTML='<div class="options" role="group" aria-label="알림 받을 단계"><button data-level="1">주의와 위험</button><button data-level="2">위험만</button></div><div class="row"></div>';
+  const chosen=level||Number(loadPref('orbitPush'))||1,row=box.lastChild;
+  const run=async(task,done)=>{
+   box.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='처리 중…';
+   try{await task();await pushPaint(done)}
+   catch(err){if(box.isConnected){box.querySelectorAll('button').forEach(b=>b.disabled=false);msg.textContent=err.name==='NotAllowedError'?'알림 권한이 허용되지 않았습니다.':err.message}}
+  };
+  const button=(text,cls,click)=>{const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=click;row.append(b)};
+  let pick=chosen;
+  box.querySelectorAll('[data-level]').forEach(b=>{
+   const n=+b.dataset.level;
+   b.setAttribute('aria-pressed',n===pick);
+   b.onclick=()=>{
+    pick=n;box.querySelectorAll('[data-level]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.level===pick));
+    if(level)run(()=>pushEnable(pick),'알림 단계를 저장했습니다.')
+   }
+  });
+  if(level){
+   button('테스트 알림 보내기','save',()=>run(()=>pushCall('test',{endpoint:sub.endpoint}),'테스트 알림을 보냈습니다.'));
+   button('이 기기 알림 끄기','link',()=>run(async()=>{
+    await pushCall('unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();savePref('orbitPush','')
+   },'알림을 껐습니다.'));
+  }else{
+   button('이 기기에서 알림 받기','save',()=>run(async()=>{
+    // Ask first: Safari only allows the prompt directly after the tap.
+    if(await Notification.requestPermission()!=='granted')throw Error('알림 권한이 허용되지 않았습니다.');
+    await pushEnable(pick)
+   },'알림을 켰습니다.'));
+  }
+ }catch(err){if(box.isConnected)say('알림 설정을 불러오지 못했습니다. 잠시 후 다시 시도하세요.')}
+}
+// Restore this device's alerts after a logout or an account change on the server.
+if(monitoring&&pushSupported&&Notification.permission==='granted'&&Number(loadPref('orbitPush'))){
+ pushCurrent().then(({level})=>{if(!level)return pushEnable(Number(loadPref('orbitPush')))}).catch(()=>{})
+}
+// Container control: only shown to the owner, and only once the NAS agent is installed.
+const controlButton=$('#control');
+async function controlCall(action,extra={}){
+ const r=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(15000)});
+ if(r.status===401){expired();throw Error('다시 로그인하세요.')}
+ if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'처리할 수 없습니다. 잠시 후 다시 시도하세요.');
+ return r.json()
+}
+if(admin)controlCall('state').then(()=>{controlButton.hidden=false}).catch(()=>{});
+let controlTab='containers';
+controlButton.onclick=()=>{
+ openBox('NAS 관리','<div class="options" id="ctlTabs" role="group" aria-label="관리 대상"><button data-tab="containers">컨테이너</button><button data-tab="tasks">작업 스케줄러</button><button data-tab="projects">프로젝트</button></div><p id="ctlNote"></p><p id="ctlMsg" role="status"></p><div id="ctlList">불러오는 중…</div><pre id="ctlLog" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:45vh;overflow:auto"></pre>');
+ document.querySelectorAll('#ctlTabs button').forEach(b=>b.onclick=()=>{controlTab=b.dataset.tab;$('#ctlMsg').textContent='';$('#ctlLog').hidden=true;controlPaint()});
+ controlPaint()
+};
+async function controlPaint(){
+ const list=$('#ctlList');
+ if(!list)return;
+ const tab=controlTab;
+ document.querySelectorAll('#ctlTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+ let s;
+ try{s=await controlCall('state')}catch(err){if(list.isConnected)list.textContent=err.message;return}
+ if(!list.isConnected||tab!==controlTab)return;
+ $('#ctlNote').textContent=!s.agent?'NAS 실행 스크립트의 응답이 없습니다. DSM 작업 스케줄러를 확인하세요.':!s.fresh?'실행은 로그인 후 30분 안에만 가능합니다. 로그아웃한 뒤 다시 로그인하세요.':'NAS에서 허용한 항목만 실행할 수 있습니다.';
+ list.replaceChildren();
+ const add=(title,detail,allowed,actions)=>{
+  const row=document.createElement('div');row.className='row ctlRow';
+  const text=document.createElement('span'),name=document.createElement('b'),tools=document.createElement('span');
+  name.textContent=title;text.append(name);tools.className='ctlTools'+(tab==='tasks'?' wide':'');
+  if(detail){const small=document.createElement('small');small.textContent=detail;small.style.display='block';text.append(small)}
+  if(!allowed)tools.textContent='보기만';
+  else for(const action of actions){
+   if(!action){tools.append(document.createElement('span'));continue}
+   const [label,run]=action,b=document.createElement('button');b.className='link';b.textContent=label;b.disabled=!s.agent||!s.fresh;b.onclick=run;tools.append(b)
+  }
+  row.append(text,tools);list.append(row)
+ };
+ if(tab==='tasks'){
+  const results={Success:'성공',Running:'실행 중','Not Available':'기록 없음'};
+  for(const t of s.tasks||[])
+   add(t.name+(t.state==='enabled'?'':' · 꺼짐'),'최근 결과 '+(results[t.status]||'실패 ('+t.status+')')+(t.last?' · '+(isNaN(Date.parse(t.last))?t.last:new Date(t.last).toLocaleString('ko-KR')):'')+(t.next&&t.next!=='N/A'&&t.state==='enabled'?' · 다음 '+t.next:''),t.allowed,[['지금 실행',()=>controlRun('task','실행',t.name,{task:t.id})]]);
+  if(!s.tasks?.length)list.textContent='작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.';
+  return
+ }
+ if(tab==='projects'){
+  for(const p of s.projects||[]){
+   const actions=[];
+   if(p.present&&!p.containers)actions.push(['추가',()=>projectUp(p.name)]);
+   if(p.present||p.containers)actions.push(['삭제',()=>projectAsk(p.name)]);
+   add(p.name,p.containers?'컨테이너 '+p.containers+'개 · 실행 '+p.running+'개':'올라가 있지 않음',p.allowed,actions)
+  }
+  if(!s.projects?.length)list.textContent='프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.';
+  return
+ }
+ const states={running:'실행 중',exited:'중지',paused:'일시 정지',restarting:'재시작 중',created:'생성됨',dead:'오류'};
+ for(const c of s.containers){
+  const actions=c.state==='running'?[['restart','재시작'],['stop','중지'],['logs','로그']]:[['start','시작'],null,['logs','로그']];
+  add(c.name+' · '+(states[c.state]||c.state),'',c.allowed,actions.map(a=>a&&[a[1],()=>controlRun(a[0],a[1],c.name,{name:c.name})]))
+ }
+}
+// Sends one request and waits for the NAS to answer it.
+async function controlSend(command,target,seconds=60){
+ const {id}=await controlCall('run',{command,...target}),msg=$('#ctlMsg');
+ for(const end=Date.now()+seconds*1000;Date.now()<end&&msg.isConnected;){
+  await new Promise(done=>setTimeout(done,1500));
+  const r=await controlCall('result',{id});
+  if(!r.pending)return r
+ }
+ return null
+}
+function controlShow(r){
+ const msg=$('#ctlMsg'),log=$('#ctlLog');
+ if(!msg)return;
+ msg.textContent=r?r.message:'아직 결과가 없습니다. 잠시 후 목록을 다시 확인하세요.';
+ if(r?.log!=null){log.textContent=r.log||'기록된 로그가 없습니다.';log.hidden=false;log.scrollTop=log.scrollHeight}
+}
+async function controlWork(label,command,target,seconds){
+ const list=$('#ctlList'),msg=$('#ctlMsg');
+ list.querySelectorAll('button,input').forEach(b=>b.disabled=true);$('#ctlLog').hidden=true;msg.textContent=label+' 요청 중…';
+ try{controlShow(await controlSend(command,target,seconds))}catch(err){msg.textContent=err.message}
+ return controlPaint()
+}
+function controlRun(action,label,name,target){
+ if(action!=='logs'&&!confirm(name+(action==='task'?' 작업을 ':' 컨테이너를 ')+label+'할까요?'))return;
+ return controlWork(name+' '+label,action,target)
+}
+function projectUp(name){
+ if(confirm(name+' 프로젝트를 추가할까요?'))return controlWork(name+' 추가 (몇 분 걸릴 수 있음)','project',{project:name,op:'up'},900)
+}
+async function projectAsk(name){
+ const list=$('#ctlList'),msg=$('#ctlMsg');
+ list.querySelectorAll('button').forEach(b=>b.disabled=true);$('#ctlLog').hidden=true;msg.textContent='삭제 대상을 확인하는 중…';
+ let r;
+ try{r=await controlSend('project',{project:name,op:'plan'})}catch(err){msg.textContent=err.message;return controlPaint()}
+ if(!list.isConnected||controlTab!=='projects')return;
+ if(!r?.plan){controlShow(r);return controlPaint()}
+ msg.textContent='';
+ const plan=r.plan;
+ // Names and paths come from the NAS; insert them as text only.
+ const put=(tag,text,parent=list)=>{const el=document.createElement(tag);el.textContent=text;el.style.overflowWrap='anywhere';parent.append(el);return el};
+ list.replaceChildren();
+ put('h3','"'+name+'" 프로젝트 삭제');
+ put('p','컨테이너와 네트워크는 항상 삭제됩니다. 아래는 체크한 항목만 지우며, 지운 것은 되돌릴 수 없습니다.');
+ const boxes={};
+ for(const [key,title,items] of [['volumes','Docker 볼륨',plan.volumes],['data','데이터 폴더',plan.data],['images','이미지',plan.images],['files','compose 파일과 설정',plan.files]]){
+  const label=put('label',''),box=document.createElement('input');
+  label.style.display='block';label.style.margin='12px 0 2px';
+  box.type='checkbox';box.disabled=!items.length;boxes[key]=box;
+  label.append(box,' '+title+(items.length?'':' (없음)'));
+  if(items.length){const small=put('small',items.join('\n'));small.style.cssText+=';display:block;white-space:pre-wrap;margin-left:26px'}
+ }
+ put('p','compose 파일을 지우면 대시보드에서 다시 추가할 수 없습니다. 다른 컨테이너가 쓰는 이미지와 볼륨은 남습니다.');
+ if(plan.kept.length)put('small','지우지 않는 연결 경로:\n'+plan.kept.join('\n')).style.cssText+=';display:block;white-space:pre-wrap';
+ put('p','확인을 위해 프로젝트 이름을 입력하세요.');
+ const input=put('input',''),row=put('div',''),go=put('button','삭제',row),back=put('button','취소',row);
+ input.setAttribute('aria-label','프로젝트 이름');input.placeholder=name;input.autocomplete='off';input.autocapitalize='none';
+ input.style.cssText='width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;cursor:text';
+ row.className='row';row.style.marginTop='12px';
+ go.className='save';go.disabled=true;back.className='link';back.onclick=()=>controlPaint();
+ input.oninput=()=>{go.disabled=input.value!==name};
+ go.onclick=()=>{
+  const options={};for(const key in boxes)options[key]=boxes[key].checked;
+  controlWork(name+' 삭제','project',{project:name,op:'delete',confirm:name,options},600)
+ }
+}
+
+if(monitoring){
+ bell.hidden=false;bell.innerHTML=icon('M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0')+'<b></b>';bell.onclick=healthCenter
+}
+let dsmInfo=null;
+const dsmName=()=>dsmInfo?.version||'7.4';
+let appInfo=null,appBusy=false;
+function paintApp(info){appInfo=info;$('#appUpdate').hidden=!info?.available}
+async function appUpdate(button,message){
+ if(!confirm('Orbit Hub를 업데이트할까요? 1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다.'))return;
+ button.disabled=true;message.textContent='업데이트를 요청하는 중…';
+ try{
+  const {id}=await controlCall('run',{command:'update'});
+  appBusy=true;message.textContent='업데이트 중입니다. 창을 닫지 말고 기다려 주세요.';
+  for(const end=Date.now()+600000;Date.now()<end;){
+   await new Promise(done=>setTimeout(done,3000));
+   let r;
+   try{r=await controlCall('result',{id})}
+   catch{
+    // The dashboard restarts during an update; reload once it answers again.
+    try{if((await fetch('/login',{cache:'no-store'})).ok){location.href='/login';return}}catch{}
+    continue
+   }
+   if(!r.pending){message.textContent=r.message;return}
+  }
+  message.textContent='아직 결과가 없습니다. 잠시 후 새로고침해 확인하세요.'
+ }catch(err){message.textContent=err.message;button.disabled=false}
+}
+$('#appUpdate').onclick=()=>{
+ openBox('Orbit Hub 업데이트','<p id="appVer"></p><p id="appNotes" style="white-space:pre-wrap"></p><button type="button" class="save" id="appGo">업데이트</button><p id="appMsg" role="status"></p>');
+ $('#appVer').textContent='현재 '+appInfo.current+' → 새 버전 '+appInfo.latest;
+ $('#appNotes').textContent=appInfo.notes;
+ $('#appGo').onclick=()=>appUpdate($('#appGo'),$('#appMsg'))
+};
+function paintDsm(info){
+ if(info)dsmInfo=info;
+ // The banner has little room: leave the build number to the dialog.
+ $('#dsmVer').textContent=dsmName().replace(/-\d+/,'');
+ const badge=$('#dsmUpdate'),score=$('#scoreBtn');
+ // The health score button is moved around by layout code, so follow it.
+ if(badge.previousElementSibling!==score)score.after(badge);
+ badge.hidden=!dsmInfo?.available
+}
+$('#dsmUpdate').onclick=()=>{
+ openBox('DSM 업데이트','<div id="dsmDetail"></div><p>설치하면 NAS가 재부팅됩니다. 릴리스 노트를 확인한 뒤 DSM의 제어판 → 업데이트 및 복원에서 진행하세요.</p><a class="link" target="_blank" rel="noopener">DSM에서 열기　›</a>');
+ const box=$('#dsmDetail');
+ // Version names come from the NAS; insert them as text only.
+ for(const [k,v] of [['현재 버전',dsmName()],['새 버전',dsmInfo.latest||'DSM에서 확인'],['확인한 시각',dsmInfo.checked?new Date(dsmInfo.checked*1000).toLocaleString('ko-KR'):'—']]){
+  const row=document.createElement('div'),key=document.createElement('span'),value=document.createElement('b');
+  row.className='row';key.className='dim';key.textContent=k;value.textContent=v;row.append(key,value);box.append(row)
+ }
+ $('#detail a').href=dsm
+};
+async function poll(){try{const r=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(9000)});sessionCheck(r);const payload=await r.json();data=r.ok?payload:null;paintDsm(payload.dsm);paintApp(payload.app);acceptHealth(payload.health)}catch{data=null;acceptHealth(null)}
+recordUsage();update();plot();table();setTimeout(poll,monitoring?5000:30000)}
+update();poll();
+const historyPanel=$('#history'),historyChart=$('#histChart');
+let historyDays=1,historyOffset=0,historyMetric='cpu',historyRequest=0,historyData=null;
+const historyFields={cpu:['CPU','var(--act)'],memory:['메모리','var(--mint)'],vol1:['볼륨 {{vol1}}','var(--act)'],vol2:['볼륨 {{vol2}}','var(--mint)'],down:['다운로드','var(--act)'],up:['업로드','var(--mint)']};
+const historyDate=(t,full=true)=>new Date(t*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',...(full?{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:{})});
+const hSpeed=k=>k==='down'||k==='up';
+const hValue=(k,n)=>!Number.isFinite(n)?'—':hSpeed(k)?netSpeed(n):n.toFixed(k.startsWith('vol')?2:1)+'%';
+function showHistory(){
+ const r=historyData;
+ $('#histPrev').disabled=!r.previous;
+ $('#histNext').disabled=$('#histNow').disabled=!historyOffset;
+ $('#histDate').textContent=historyDate(r.start)+' – '+historyDate(r.end)+' · '+({300:'5분',3600:'1시간',21600:'6시간'}[r.step])+' 단위';
+ $('#histStatus').textContent=!r.points.length?'선택한 기간에 수집된 기록이 없습니다.':(!r.latest||Date.now()/1000-r.latest>120?'수집 지연 · ':'')+'수집 시작 '+historyDate(r.first??r.points[0][0])+' · 최근 저장 '+(r.saved?historyDate(r.saved):'대기 중')+' · 365일 보관';
+ $('#histBody').hidden=!r.points.length;
+ if(!r.points.length)return;
+ const cards=$('#histCards');
+ for(const [k,[label,color]] of Object.entries(historyFields)){
+  let b=cards.querySelector('[data-metric="'+k+'"]');
+  if(!b){
+   b=document.createElement('button');b.dataset.metric=k;b.style.setProperty('--series',color);
+   b.onclick=()=>{historyMetric=k;drawHistory()};cards.append(b)
+  }
+  const v=r.totals[k];
+  b.innerHTML=label+' 평균<strong>'+hValue(k,v?.[0])+'</strong><small>최고 '+hValue(k,v?.[1])+'</small>'
+ }
+ drawHistory();
+ $('#histApps').hidden=!admin||!Object.keys(r.apps||{}).length;
+ if(admin){
+  const tbody=$('#histApps tbody');tbody.replaceChildren();
+  for(const [name,x] of Object.entries(r.apps||{}).sort((a,b)=>(b[1].cpu?.[0]||0)-(a[1].cpu?.[0]||0))){
+   const row=tbody.insertRow();
+   for(const val of [name,hValue('cpu',100*x.running[0]),hValue('cpu',x.cpu?.[0]),hValue('cpu',x.cpu?.[1]),size(x.memory?.[0]),size(x.memory?.[1])])row.insertCell().textContent=val
+  }
+ }
+}
+function drawHistory(){
+ const r=historyData,k=historyMetric,tot=r.totals[k],chart=historyChart;
+ for(const b of $('#histCards').children)b.setAttribute('aria-pressed',String(b.dataset.metric===k));
+ historyPanel.style.setProperty('--series',historyFields[k][1]);
+ $('#histTitle').textContent=historyFields[k][0]+' 추이';
+ const points=r.points.filter(row=>row[1][k]).map(([t,v])=>[t,...v[k]]);
+ chart.hidden=!points.length;
+ $('#histHint').textContent='';
+ if(!points.length){$('#histRead').textContent='해당 지표에 수집된 값이 없습니다.';return}
+ const firstTime=Math.min(r.end,Math.max(points[0][0],r.first||0));
+ const lo=firstTime,hi=Math.max(lo+1,r.end),top=hSpeed(k)?Math.max(4,tot[1]*1.12):100;
+ const tickTime=t=>hi-lo<600?new Date(t*1000).toTimeString().slice(0,8):netClock(t);
+ const x=t=>1000*Math.max(0,t-lo)/(hi-lo),y=v=>180*(1-v/top);
+ let labels='',svg='<svg viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">';
+ for(let j=0;j<5;j++){
+  const value=top*(1-j/4);
+  labels+='<span class="hy" style="top:'+25*j+'%">'+(hSpeed(k)?size(value).replace(' ',''):value+'%')+'</span>';
+  svg+='<path d="M0 '+45*j+'H1000" stroke="var(--line)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>'
+ }
+ for(const col of [2,1]){
+  let path='',last;
+  for(const p of points){
+   const start=!last||p[0]-last>r.step;
+   path+=(start?'M':'L')+x(p[0])+' '+y(p[col])+(start?'h.1':'');
+   last=p[0]
+  }
+  svg+='<path d="'+path+'" fill="none" stroke="'+(col===1?'var(--series)':'var(--dim)')+'" stroke-width="'+(col===1?2.6:1.5)+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(col===1?'none':'4 5')+'" vector-effect="non-scaling-stroke"/>'
+ }
+ const ticks=points.length===1?1:chart.clientWidth>500?4:2;
+ for(let j=0;j<=ticks;j++){
+  const t=lo+(hi-lo)*j/ticks;
+  labels+='<span class="hx" style="left:'+100*j/ticks+'%">'+(hi-lo>86400?historyDate(t,false):tickTime(t))+'</span>'
+ }
+ if(points.length===1)svg+='<path d="M0 '+y(points[0][2])+'h.1" stroke="var(--dim)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+ chart.innerHTML=svg+'</svg><i class="cursor"></i>'+labels;
+ const used=r.totals[k+'Bytes'];
+ $('#histHint').textContent='측정 '+tot[5].toLocaleString()+'회 · '+(points.length===1?'첫 구간을 집계 중입니다. 두 번째 구간부터 추이선이 표시됩니다.':'기록이 있는 시점부터 표시합니다.')+(used?' 사용량 '+size(used[3])+' → '+size(used[4]):'')+(hSpeed(k)?' 세로축은 초당 전송량입니다.':'');
+ let idx=points.length-1;
+ function inspect(n){
+  idx=Math.max(0,Math.min(points.length-1,n));
+  const [t,a,b]=points[idx],cursor=chart.querySelector('.cursor');
+  cursor.style.left=x(t)/10+'%';cursor.style.setProperty('--y',y(a)/1.8+'%');
+  const begin=Math.max(lo,t);const text=historyDate(begin,false)+' '+tickTime(begin)+' – '+tickTime(Math.min(t+r.step,r.end))+'　평균 '+hValue(k,a)+'　최고 '+hValue(k,b);
+  $('#histRead').textContent=text;
+  chart.setAttribute('aria-valuenow',idx);chart.setAttribute('aria-valuetext',text)
+ }
+ chart.setAttribute('aria-valuemax',points.length-1);
+ chart.onpointermove=chart.onpointerdown=e=>{
+  const box=chart.getBoundingClientRect(),at=lo+(hi-lo)*(e.clientX-box.left)/box.width;
+  inspect(points.reduce((best,p,n)=>Math.abs(p[0]-at)<Math.abs(points[best][0]-at)?n:best,0))
+ };
+ chart.onkeydown=e=>{
+  const n={ArrowLeft:idx-1,ArrowRight:idx+1,Home:0,End:points.length-1}[e.key];
+  if(Number.isFinite(n)){e.preventDefault();inspect(n)}
+ };
+ inspect(idx)
+}
+async function fetchHistory(refresh=false){
+ if(!monitoring||historyPanel.hidden||refresh&&historyPanel.hasAttribute('aria-busy'))return;
+ const id=++historyRequest,body=$('#histBody'),status=$('#histStatus');
+ const moving=!refresh&&!body.hidden&&!entryReduced.matches;
+ if(!refresh){
+  historyPanel.setAttribute('aria-busy','true');
+  status.textContent='사용 이력을 불러오는 중입니다.';
+  if(body.hidden)$('#histDate').textContent='';
+  body.getAnimations().filter(a=>a.id==='historyIn').forEach(a=>a.cancel())
+ }
+ try{
+  const delay=moving?new Promise(resolve=>setTimeout(resolve,140)):null;
+  const res=await fetch('/api/history?days='+historyDays+'&offset='+historyOffset,{cache:'no-store',signal:AbortSignal.timeout(14000)});
+  if(res.status===401||res.status===403)return expired();
+  if(!res.ok)throw Error();
+  sessionCheck(res);
+  const result=await res.json();
+  await delay;
+  if(historyRequest!==id||historyPanel.hidden)return;
+  historyData=result;showHistory();
+  if(moving&&!body.hidden)body.animate([{opacity:.46,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{id:'historyIn',duration:300,easing:'cubic-bezier(.22,1,.36,1)'})
+ }catch{
+  if(id===historyRequest){
+   status.textContent='이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+   if(!refresh){body.hidden=true;$('#histDate').textContent=''}
+   $('#histNow').disabled=false
+  }
+ }finally{
+  if(id===historyRequest)historyPanel.removeAttribute('aria-busy')
+ }
+}
+
+for(const b of historyPanel.querySelectorAll('[data-days]'))b.onclick=()=>{
+ historyDays=+b.dataset.days;historyOffset=0;
+ for(const el of b.parentElement.children)el.setAttribute('aria-pressed',String(b===el));
+ fetchHistory()
+};
+$('#histPrev').onclick=()=>{if((historyOffset+1)*historyDays<365){historyOffset++;fetchHistory()}};
+$('#histNext').onclick=()=>{historyOffset=Math.max(0,historyOffset-1);fetchHistory()};
+$('#histNow').onclick=()=>{historyOffset=0;fetchHistory()};
+setInterval(()=>{if(!document.hidden&&!historyOffset)fetchHistory(true)},60000);
+
+function view(i){settleAll();$('#ops').hidden=!admin||i!==0;historyPanel.hidden=!monitoring||i!==(admin?3:2);if(!historyPanel.hidden)fetchHistory();allApps=i===1;render();$('nav').style.setProperty('--pos',i);document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));(admin?['overview','launcher','docker']:['overview','launcher']).forEach((id,j)=>$('#'+id).hidden=!!i&&i!==j);$('#traffic').hidden=!monitoring||!!i;$('.columns').style.display=i?'block':'grid';$('#more').hidden=!!i;table(admin&&i===2);scrollTo(0,0);if(dashboardReady)showDashboard(false)}
+;(admin?['홈','앱','Docker','통계']:viewer?['홈','앱','통계']:['홈','앱']).forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>view(i);$('nav').append(b)});$('nav').style.setProperty('--tabs',$('nav').children.length);view(0);$('#more').onclick=()=>view(2);
+$('#settings').onclick=()=>openBox('대시보드 설정','<p>Orbit Hub · NAS Dashboard</p>'+lines([['장치','{{model}}'],['시스템','DSM '+dsmName()],['NAS 연결',data?'연결됨':'대기 중'],['외부 접속',location.protocol==='https:'?'HTTPS':'로컬']])+(account.local?'<button class="link" id="changePassword" onclick="changePass()">비밀번호 변경<span>›</span></button>':'')+(admin?'<button id="launchHealth" class="link" onclick="healthSettings()">NAS 이상 감지 설정<span>›</span></button><button id="launchBrand" class="link" onclick="brandEditor()">관리자 설정 · 회사 브랜딩<span>›</span></button><button id="launchAccounts" class="link" onclick="accounts()">계정 및 로그인<span>›</span></button>':'')+'<button class="save" style="display:'+(viewer?'none':'inline-block')+'" onclick="edit()">앱 편집</button>');
+const roleLabel={admin:'관리자',user:'일반 사용자',viewer:'조회 전용'};
+const accountError=msg=>{const el=$('#acctError');if(el)el.textContent=msg};
+async function accountPost(url,payload={}){
+ const r=await fetch('/api/'+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ if(r.status===401){expired();throw Error('다시 로그인하세요.')}
+ if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'저장할 수 없습니다. 권한과 설정을 확인하세요.');
+ return r.status===204?{}:r.json()
+}
+function acctBox(title,body){
+ openBox(title,'<div id="acct">'+body+'<div id="acctError" role="alert"></div></div>');
+ detail.scrollTop=0;
+}
+function changePass(){
+ acctBox('비밀번호 변경','<form><p>변경 후 모든 기기에서 다시 로그인합니다. 현재 비밀번호를 잘못 입력해도 이 기기에서 로그아웃됩니다.</p><label>현재 비밀번호<input type="password" required autocomplete="current-password" maxlength="128"></label><label>새 비밀번호<input type="password" required autocomplete="new-password" minlength="8" maxlength="128"></label><label>새 비밀번호 확인<input type="password" required autocomplete="new-password" minlength="8" maxlength="128"></label><small>8~128자 · 서로 다른 문자 5개 이상</small><button class="save">변경 후 로그아웃</button></form>');
+ $('#acct form').onsubmit=async e=>{
+  e.preventDefault();
+  const [a,b,again]=e.target.querySelectorAll('input');
+  if(b.value!==again.value){accountError('새 비밀번호가 일치하지 않습니다.');again.focus();return}
+  try{await accountPost('password',{password:a.value,new:b.value});beginSignOut();location.replace('/login')}catch(err){accountError(err.message)}
+ }
+}
+async function accounts(tab='users',note=''){
+ if(!admin)return;
+ acctBox('계정 및 로그인','불러오는 중…');
+ try{
+ const {users,events,modes,owner}=await accountPost('accounts/list');
+ if(!dlg.open||!$('#acct'))return;
+ const tabs=['users','modes','events'];
+ acctBox('계정 및 로그인','<div class="acctTabs">'+['자체 계정','로그인 방식','로그인 이력'].map((s,i)=>'<button aria-pressed="'+(tabs[i]===tab)+'">'+s+'</button>').join('')+'</div><div id="acctBody"></div>');
+ detail.querySelectorAll('.acctTabs button').forEach((b,i)=>b.onclick=()=>accounts(tabs[i]));
+ const box=$('#acctBody');
+ if(tab==='events'){
+  box.innerHTML='<p>최근 100건 · 로그인 및 계정 변경</p>';
+  for(const item of events){
+   const row=document.createElement('div');row.className='audit';
+   row.textContent=new Date(item.at*1000).toLocaleString('ko-KR')+' · '+item.source+'\n'+item.name+'  ·  '+item.result;
+   box.append(row)
+  }
+  if(!events.length)box.append('기록이 없습니다.');
+ }else if(tab==='modes'){
+  box.innerHTML='<form><label><input type="checkbox" id="useDsm"> DSM 계정</label><label><input type="checkbox" id="useLocal"> Orbit Hub 계정</label><p>로그인 방식을 끄면 해당 세션이 종료됩니다. DSM 로그인을 끄려면 먼저 자체 관리자가 로그인한 기록이 필요합니다.</p><button class="save">설정 저장</button></form>';
+  const d=$('#useDsm'),l=$('#useLocal');d.checked=modes.dsm;l.checked=modes.local;
+  if(!owner){l.disabled=true;d.disabled=modes.dsm;box.querySelector('button').disabled=modes.dsm;box.querySelector('p').textContent='DSM 최고 관리자가 설정합니다. 자체 관리자는 DSM 로그인을 다시 켤 수 있습니다.'}
+  box.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();
+   if((!d.checked&&modes.dsm||!l.checked&&modes.local)&&!confirm('해당 로그인 방식의 모든 세션을 종료할까요?'))return;
+   try{const v=await accountPost('accounts/modes',{dsm:d.checked,local:l.checked});if(v.reload)location.replace('/login');else accounts('modes','저장했습니다.')}catch(err){accountError(err.message)}
+  }
+ }else{
+  box.innerHTML='<p>DSM 계정은 Synology에서 관리합니다.</p><button class="link">＋ 자체 계정 추가</button>';
+  box.querySelector('button').onclick=()=>editAccount(null,owner);
+  if(!users.length)box.insertAdjacentHTML('beforeend','<p>등록된 자체 계정이 없습니다.</p>');
+  for(const u of users){
+   const b=document.createElement('button');b.className='acctUser';b.disabled=!owner&&u.role==='admin';
+   b.textContent=u.name+'  ·  '+roleLabel[u.role]+'  ·  '+(!u.active?'비활성':u.reset?'첫 로그인 대기':'활성');
+   b.onclick=()=>editAccount(u,owner);box.append(b)
+  }
+ }
+ if(note){const ok=document.createElement('p');ok.textContent=note;box.prepend(ok)}
+ }catch(err){accountError(err.message)}
+}
+function editAccount(u,owner){
+ const ids=[0,1,3,5,6,7,8];
+ acctBox(u?'자체 계정 편집':'자체 계정 추가','<form><label>아이디<input id="memberName" type="text" required minlength="3" maxlength="40" pattern="[a-z0-9][a-z0-9._\\-]{2,39}" autocomplete="off" placeholder="영문 소문자, 숫자, 점, 밑줄, 하이픈"></label>'+
+ '<label>권한 <select id="access" aria-label="권한"><option value="user">일반 사용자</option><option value="viewer">조회 전용</option>'+(owner?'<option value="admin">관리자</option>':'')+'</select></label><p id="roleHelp"></p>'+
+ '<label><input type="checkbox" id="enabled"> 계정 활성화</label><div id="grants">앱 바로가기<div class="appChoices">'+ids.map(i=>'<label><input type="checkbox" value="'+i+'"> '+apps[i][0]+'</label>').join('')+'</div><small>앱 자체 권한은 DSM에서 설정합니다.</small></div>'+
+ '<label>'+(u?'비밀번호 초기화 (선택)':'임시 비밀번호')+'<input type="password" id="tempPass" minlength="8" maxlength="128" autocomplete="new-password" placeholder="'+(u?'비워 두면 기존 비밀번호 유지':'8~128자')+'"></label><small>8~128자 · 서로 다른 문자 5개 이상 · 첫 로그인 시 변경</small>'+
+ '<p>저장 시 이 계정의 기존 세션이 종료됩니다.</p><button class="save">저장</button> <button type="button" class="link" onclick="accounts()">취소</button></form>');
+ const name=$('#memberName'),role=$('#access'),pw=$('#tempPass');
+ name.value=u?.name||'';name.readOnly=!!u;pw.required=!u;role.value=u?.role||'user';$('#enabled').checked=u?.active??true;
+ role.onchange=()=>{$('#grants').hidden=role.value==='admin';$('#roleHelp').textContent={user:'허용된 앱 사용 및 개인 배치 편집',viewer:'NAS 상태와 네트워크 조회 및 허용된 앱 사용 · 편집 불가',admin:'전체 모니터링, 모든 앱, 브랜딩 및 일반 계정 관리'}[role.value]};role.onchange();orbitPicker(role);
+ const checks=[...detail.querySelectorAll('#grants input')];checks.forEach(x=>x.checked=u?.apps.includes(+x.value)??false);
+ $('#acct form').onsubmit=async e=>{
+  e.preventDefault();
+  const save=e.target.querySelector('.save');save.disabled=true;
+  try{await accountPost('accounts/save',{name:name.value,role:role.value,password:pw.value,apps:checks.filter(x=>x.checked).map(x=>+x.value),active:$('#enabled').checked,version:u?.version||0});accounts('users','저장했습니다.')}catch(err){accountError(err.message);save.disabled=false}
+ }
+}
+
+function tick(){$('#time').textContent=new Date().toTimeString().slice(0,5)}tick();setInterval(tick,10000)
+function theme(dark){document.body.classList.toggle('dark',dark);$('#theme').innerHTML=icon(dark?'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M12 7a5 5 0 1 0 .01 0':'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z');sky();plot()}
+let themeBusy=false,themeTimer;
+const themeControl=$('#theme');
+themeControl.onclick=async()=>{
+ if(themeBusy)return;
+ const dark=!document.body.classList.contains('dark');
+ function apply(){
+  theme(dark);
+  try{savePref('orbitAirTheme',dark?'dark':'light')}catch{}
+ }
+ if(entryReduced.matches){apply();return}
+ clearTimeout(themeTimer);
+ themeControl.classList.add('twirl');
+ if(document.startViewTransition){
+  themeBusy=true;
+  const {left,top,width,height}=themeControl.getBoundingClientRect();
+  const x=left+width/2,y=top+height/2;
+  const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+2;
+  const style=document.documentElement.style;
+  style.setProperty('--origin-x',x+'px');
+  style.setProperty('--origin-y',y+'px');
+  style.setProperty('--reach',radius+'px');
+  try{
+   const change=document.startViewTransition(apply);
+   change.ready.catch(()=>{});
+   await change.finished;
+  }catch{
+   if(document.body.classList.contains('dark')!==dark)apply();
+  }finally{
+   themeBusy=false;
+   themeControl.classList.remove('twirl');
+   for(const k of ['--origin-x','--origin-y','--reach'])style.removeProperty(k);
+  }
+ }else{
+  document.body.classList.add('themeFade');
+  apply();
+  themeTimer=setTimeout(()=>{document.body.classList.remove('themeFade');themeControl.classList.remove('twirl')},410);
+ }
+};
+let d=false;try{d=loadPref('orbitAirTheme')==='dark'}catch{}theme(d);dashboardReady=true;showDashboard(true)
+
+function orbitPicker(select){
+  if(!HTMLElement.prototype.showPopover || select.hidden || select.multiple)return;
+  const arrow=document.querySelector('.periodPicker svg');
+  let wrap=select.closest('.periodPicker');
+  if(!wrap){
+    wrap=document.createElement('span');
+    select.before(wrap);
+    wrap.append(select,arrow.cloneNode(true));
+  }
+  wrap.classList.add('orbitPick');
+  const trigger=document.createElement('button'), list=document.createElement('div');
+  const name=select.getAttribute('aria-label');
+  trigger.type='button';
+  trigger.className='link';
+  trigger.setAttribute('role','combobox');
+  trigger.setAttribute('aria-label',name);
+  trigger.setAttribute('aria-expanded','false');
+  list.id=(select.id||'trafficRange')+'Choices';
+  list.popover='auto';
+  list.className='orbitList';
+  list.setAttribute('role','listbox');
+  list.setAttribute('aria-label',name);
+  trigger.setAttribute('aria-controls',list.id);
+  select.hidden=true;
+  select.after(trigger);
+  (wrap.closest("label")||wrap).after(list);
+  let index;
+  const open=()=>list.matches(':popover-open');
+  function sync(){
+    [...trigger.children].forEach((label,i)=>{
+      label.style.visibility=i===select.selectedIndex?'visible':'hidden';
+      list.children[i].setAttribute('aria-selected',i===select.selectedIndex);
+    });
+  }
+  function highlight(i){
+    index=Math.min(list.children.length-1,Math.max(0,i));
+    [...list.children].forEach((row,j)=>row.classList.toggle('active',index===j));
+    trigger.setAttribute('aria-activedescendant',list.children[index].id);
+  }
+  function close(){if(open())list.hidePopover()}
+  function position(){
+    const r=trigger.getBoundingClientRect(), below=innerHeight-r.bottom-16, above=r.top-16;
+    list.style.minWidth=Math.max(154,r.width)+'px';
+    list.style.maxHeight=Math.max(above,below)+'px';
+    list.style.left=Math.max(8,Math.min(r.right,innerWidth-8)-list.offsetWidth)+'px';
+    list.style.top=(below>=list.offsetHeight||below>=above?r.bottom+8:r.top-list.offsetHeight-8)+'px';
+  }
+  function show(){
+    trigger.focus({preventScroll:true});
+    list.showPopover();
+    position();
+    highlight(select.selectedIndex);
+    trigger.setAttribute('aria-expanded','true');
+    window.addEventListener('resize',position);
+    window.addEventListener('scroll',position,true);
+  }
+  list.onbeforetoggle=e=>{
+    if(e.newState==='closed'){
+      trigger.setAttribute('aria-expanded','false');
+      trigger.removeAttribute('aria-activedescendant');
+      window.removeEventListener('resize',position);
+      window.removeEventListener('scroll',position,true);
+    }
+  };
+  function choose(i){
+    close();
+    trigger.focus({preventScroll:true});
+    if(select.selectedIndex===i)return;
+    select.selectedIndex=i;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  [...select.options].forEach((option,i)=>{
+    const label=document.createElement('span'),row=document.createElement('div');
+    label.textContent=row.textContent=option.label;
+    row.id=list.id+i;
+    row.setAttribute('role','option');
+    row.onpointermove=()=>highlight(i);
+    row.onclick=e=>{e.preventDefault();choose(i)};
+    trigger.append(label);
+    list.append(row);
+  });
+  select.addEventListener('change',sync);
+  sync();
+  list.onmousedown=e=>e.preventDefault();
+  trigger.setAttribute('popovertarget',list.id);
+  trigger.onclick=e=>{e.preventDefault();open()?close():show()};
+
+  trigger.onkeydown=e=>{
+    if(e.key==='Tab'){close();return}
+    if(!['ArrowDown','ArrowUp','Home','End','Enter',' ','Escape'].includes(e.key))return;
+    if(e.key==='Escape'&&!open())return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(e.key==='Escape')return close();
+    if(e.key==='Enter'||e.key===' ')return open()?choose(index):show();
+    if(!open())show();
+    highlight(e.key==='Home'?0:e.key==='End'?list.children.length-1:index+(e.key==='ArrowDown'?1:-1));
+    list.children[index].scrollIntoView({block:'nearest'});
+  };
+}
+document.querySelectorAll('select').forEach(orbitPicker);</script></html>
+
+
