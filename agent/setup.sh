@@ -52,6 +52,8 @@ running() {
 if [ -n "$FIRST" ]; then up; else up --force-recreate web; fi
 if [ $? = 0 ] && running; then
   docker logs --tail 20 "$($DC -p "$PROJECT" ps -q web)"
+  # First install: connect the address to the dashboard. A failure only means doing it by hand.
+  [ -z "$FIRST" ] || [ -z "${1:-}" ] || python3 "$SRC/proxy.py" "$1" || true
   if python3 "${ORBIT_DEST:-/volume1/@orbit-agent}/agent.py" --ensure; then
     echo "성공. NAS Agent가 컨테이너(orbit-hub-agent)로 실행 중입니다. 반복 작업은 등록하지 않아도 됩니다."
   else
