@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prints the dashboard address: the given one, the one already set, or dash.<synology.me DDNS name>."""
+"""Prints the dashboard address: the given one, the one already set, or orbithub.<synology.me DDNS name>."""
 import json, re, subprocess, sys
 from pathlib import Path
 
@@ -41,7 +41,7 @@ def ddns():
 
 
 def free(host):
-    for name in ('dash', 'hub', 'orbit-hub'):
+    for name in ('orbithub', 'orbit-hub', 'hub'):
         site = 'https://%s.%s' % (name, host)
         try:
             row = proxy.find(proxy.entries(), *proxy.split(site))

@@ -10,14 +10,14 @@ Synology DSM 7 (Intel·AMD 모델) 용 NAS 대시보드입니다.
 4. 프로젝트 **로그**(또는 `agent/setup.log`)에서 **접속 주소**와 **설치 코드**를 확인합니다.
 5. 접속 주소에서 설치 코드로 계정을 만듭니다. 설치용 프로젝트는 한 번 실행하고 멈추며, 삭제해도 됩니다.
 
-접속 주소는 `https://dash.이름.synology.me`로 정하고 역방향 프록시도 만듭니다. 다른 주소를 쓰려면
+접속 주소는 `https://orbithub.이름.synology.me`로 정하고 역방향 프록시도 만듭니다. 다른 주소를 쓰려면
 `installer/docker-compose.yml`의 `ADDRESS`에 적습니다. 설치용 컨테이너는 **NAS 전체 권한**으로 실행됩니다.
 외부에서 접속하려면 공유기의 443 포트가 NAS로 열려 있어야 합니다.
 
 ### 작업 스케줄러로 설치 (위 방법이 안 될 때)
 `root` 사용자 작업을 만들어 **한 번 실행**합니다.
 ```
-sh /volume1/docker/orbit-hub/agent/setup.sh https://dash.이름.synology.me
+sh /volume1/docker/orbit-hub/agent/setup.sh https://orbithub.이름.synology.me
 ```
 `docker` 폴더가 `volume2`에 있으면 경로도 `volume2`로 바꿉니다. DSM 주소가 `:5001` 기본값과 다르면 뒤에 하나 더 적습니다.
 `setup.log`에 Agent 컨테이너를 만들지 못했다고 나오면, `root` 작업으로 `python3 /volume1/@orbit-agent/agent.py` 를 **1분마다** 실행합니다.

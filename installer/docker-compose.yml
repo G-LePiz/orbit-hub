@@ -10,7 +10,7 @@ services:
     network_mode: none
     restart: "no"
     environment:
-      # Leave empty to use https://dash.<your synology.me DDNS name>
+      # Leave empty to use https://orbithub.<your synology.me DDNS name>
       ADDRESS: ""
     volumes:
       - ./:/installer:ro
