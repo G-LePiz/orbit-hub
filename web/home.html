@@ -377,7 +377,7 @@ dialog:has(#acct .acctTabs){height:min(620px,92vh);height:min(620px,92dvh)}
 #detail .up-hero svg{position:absolute;inset:0;width:100%;height:100%}
 dialog>.row:first-child+#detail{margin-top:9px}
 dialog>.row:first-child h2{margin-right:auto}
-#toNotes{flex:none;margin-right:8px;padding:8px 13px;border:0;border-radius:20px;background:var(--track);color:var(--act);font-size:12px;font-weight:700;white-space:nowrap}
+dialog .row #toNotes.icon{flex:none;width:auto;height:38px;margin:0 8px 0 0;padding:0 14px;color:var(--act);font-size:13px;font-weight:700;white-space:nowrap}
 #pushMsg{min-height:1.6em}
 #detail .up-name{display:block;margin-top:20px;font-size:31px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#14b89a,#1f5fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
 #detail .up-state{display:block;margin-top:6px;font-size:17px;font-weight:800}
@@ -648,7 +648,8 @@ $('#device').onclick=()=>openBox('Synology {{model}}','<div class="product"></di
 new ResizeObserver(sky).observe($('#sky'));
 // The way back to the alert centre, beside the close button.
 function noteBack(){
- const back=document.createElement('button');back.type='button';back.id='toNotes';back.textContent='‹ 알림 센터';
+ const back=document.createElement('button');back.type='button';back.id='toNotes';back.className='icon'; // the close button's look in either theme
+ back.textContent='‹ 알림 센터';
  back.onclick=()=>healthCenter();dlg.querySelector('.row .icon').before(back)
 }
 function openBox(name,html){document.getElementById('toNotes')?.remove();$('#title').textContent=name;detail.innerHTML=html;detail.scrollTop=0;if(!dlg.open)dlg.showModal()}
