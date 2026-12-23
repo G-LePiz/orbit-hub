@@ -387,6 +387,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .sso-copy code{flex:1;min-width:0;font-size:12px;overflow-wrap:anywhere}
 .sso-copy button,.sso-off{min-height:34px;padding:0 14px;border-radius:11px}
 .sso-off{width:100%;margin-top:10px;color:#d9480f}
+.sso-row{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.sso-row span{flex:none;color:var(--dim)}.sso-row b{min-width:0;overflow-wrap:anywhere;text-align:right;font-size:12px}
 .sso-done{margin:0 0 12px;font-weight:700;color:#087b69}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:46px;height:46px;flex:none}
@@ -2207,7 +2208,10 @@ async function openSso(note=''){
  try{info=await accountPost('sso',{action:'get'})}catch(err){body.textContent='';accountError(err.message);return}
  if(!body.isConnected)return;
  body.textContent='';
- if(info.source==='file'){make('p','up-note','NAS의 설정 파일(web/oidc.json)로 연결되어 있습니다. 이 화면에서는 바꾸지 않습니다.',body);return}
+ if(info.source==='file'){
+  make('p',info.ready?'sso-done':'up-note',info.ready?'DSM 계정 로그인이 연결되어 있습니다.':'설정 파일은 있지만 연결 정보가 부족해 DSM 로그인을 쓸 수 없습니다.',body);
+  for(const [name,value] of [['SSO 서버',info.sso],['애플리케이션 ID',info.id],['리디렉션 URI',info.callback]]){const row=make('div','sso-row',null,body);make('span','',name,row);make('b','',value||'—',row)}
+  make('p','up-note','NAS의 설정 파일(web/oidc.json)로 연결한 것이라 여기서는 보기만 합니다. 바꾸려면 그 파일을 수정하세요. 비밀 키는 표시하지 않습니다.',body);return}
  if(note)make('p','sso-done',note,body);
  else if(info.source)make('p','sso-done','DSM 계정 로그인이 연결되어 있습니다.',body);
  const steps=make('ol','sso-steps',null,body);

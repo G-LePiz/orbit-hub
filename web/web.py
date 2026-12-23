@@ -495,10 +495,15 @@ class Accounts:
         action=a.get('action')
         from_file=(ROOT/'oidc.json').is_file()
         linked=None if from_file else saved_sso()
+        if action=='get' and from_file:
+            # What is connected, for reading only. The secret stays in the file.
+            try:app=str(settings().get('id') or '')
+            except (OSError,ValueError,AttributeError):app=''
+            return self.response(source='file',callback=CALLBACK,sso=SSO,id=app,ready=bool(app) and sso_ready())
         if action=='get':
             names=(linked or {}).get('users',{})
             boss=(linked or {}).get('owner') or ''
-            return self.response(source='file' if from_file else 'screen' if linked else '',callback=CALLBACK,
+            return self.response(source='screen' if linked else '',callback=CALLBACK,
                 sso=(linked or {}).get('sso') or _site['sso'] or _site['dsm'],id=(linked or {}).get('id',''),
                 owner=boss,users=sorted(n for n in names if n!=boss))
         if action not in ('save','remove'):return self.reply(400)
