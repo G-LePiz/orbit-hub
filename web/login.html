@@ -86,10 +86,12 @@ input[type=checkbox]:checked:after{animation:tickCheck .25s ease-out}
 @media(prefers-color-scheme:dark){:root{--rail-thumb:#91b7e596;--rail-hover:#a6cffff0;--rail-active:#c1e1ff}}
 .field-error{display:block;margin:5px 2px 2px;color:#d9480f;font-size:12px;font-weight:700;text-align:left}
 [aria-invalid="true"]{outline:2px solid #d9480f}
+:root{--lg1:#6db3ff;--lg2:#1d4fd0;--lg3:#19c9a6;--lg4:#1d6fe0}@media(prefers-color-scheme:dark){:root{--lg1:#b4daff;--lg2:#4d8dff;--lg3:#4ff0cd;--lg4:#7ab4ff}}
+.brand svg.orbit-mark{width:52px;height:44px}
 </style>
 <div id="scene" aria-hidden="true"><canvas id="landscape"></canvas><div id="stars"></div><canvas id="planet"></canvas><div id="satellites"></div></div>
 <main><article>
-<div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="20" cy="20" r="13"/><ellipse cx="20" cy="20" rx="21" ry="6.5" transform="rotate(-36 20 20)"/><circle cx="31" cy="8" r="3" fill="currentColor" stroke="none"/></svg><span class="wordmark">Orbit <span>Hub</span></span></div>
+<div class="brand"><svg class="orbit-mark" aria-hidden="true" viewBox="-52 -37 104 74" fill="none"><defs><linearGradient id="ohPlanet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient><linearGradient id="ohRing" gradientUnits="userSpaceOnUse" x1="-50" y1="0" x2="50" y2="0"><stop offset="0" style="stop-color:var(--lg3)"/><stop offset="1" style="stop-color:var(--lg4)"/></linearGradient><mask id="ohCut" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120"><rect x="-60" y="-60" width="120" height="120" fill="#fff" stroke="none"/><path transform="rotate(-20)" d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/></mask></defs><path transform="rotate(-20)" d="M-50-3C-48-22 48-25 50-7" stroke="url(#ohRing)" stroke-opacity=".55" stroke-width="3"/><g mask="url(#ohCut)"><circle r="27" fill="url(#ohPlanet)" stroke="none"/></g><path transform="rotate(-20)" d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z" fill="url(#ohRing)" stroke="none"/></svg><span class="wordmark">Orbit <span>Hub</span></span></div>
 <h1>대시보드 로그인</h1>
 <div class="switch" role="group" aria-label="로그인 방식"><button type="button" data-mode="local" aria-pressed="true">Orbit Hub 계정</button><button type="button" data-mode="dsm" aria-pressed="false">DSM 계정</button></div>
 <form action="/auth/start" method="post"><div id="credentials"><p>Synology 로그인 화면으로 이동합니다.</p>
