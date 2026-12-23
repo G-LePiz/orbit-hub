@@ -376,6 +376,11 @@ dialog:has(#acct .acctTabs){height:min(560px,92vh);height:min(560px,92dvh)}
 #rows .kids{padding:4px 6px 6px}
 #rows .kids .usage{padding-inline:10px;border-radius:12px;font-size:13px}#rows .kids .usage+.usage{border-top:1px solid var(--line);border-radius:0}
 #rows .kids .usage span:first-child{padding-left:16px}
+#appUpdate:not([hidden]){animation:update-pulse 1.8s ease-out infinite;position:relative;overflow:hidden}
+#appUpdate:not([hidden])::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#ffffff80,transparent);animation:update-shine 2.6s ease-in-out infinite}
+@keyframes update-pulse{0%{box-shadow:0 0 0 0 #ff7a3da8}70%{box-shadow:0 0 0 10px #ff7a3d00}100%{box-shadow:0 0 0 0 #ff7a3d00}}
+@keyframes update-shine{0%,35%{left:-60%}75%,100%{left:130%}}
+@media(prefers-reduced-motion:reduce){#appUpdate:not([hidden]),#appUpdate::after{animation:none}#appUpdate::after{display:none}}
 #detail .st-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--act) 14%,var(--card)),var(--card));border:1px solid var(--line)}
 #detail .st-head svg{width:46px;height:46px;flex:none}
 #detail .st-head div{min-width:0;flex:1}#detail .st-head b{display:block;font-size:17px}#detail .st-head small{display:block;color:var(--dim);margin-top:2px}
@@ -1008,7 +1013,7 @@ async function showVolume(i){
 
 function update(){paintScore();if(!monitoring){document.body.classList.add("guest");$(".demo").textContent=account.local?"Orbit Hub":"DSM";$("#sky .good").textContent="로그인됨";return}
 const online=!!data, label=online?'연결됨':'연결 대기';
-$('.demo').textContent=online?'실시간 · '+new Date(data.time*1000).toTimeString().slice(0,8):'수집 대기';
+$('.demo').textContent=online?'실시간 · '+clockText(new Date(data.time*1000),true):'수집 대기';
 $('#sky .good').textContent=label;$('#sky .good').style.color=online?'var(--mint)':'var(--dim)';
 $('#sky>span b').textContent=online?uptime(data.uptime):'—';
 const cpu=data?.cpu,mem=data?.memory,vol=data?.storage,v1=data?.volume1;
@@ -1204,7 +1209,7 @@ el.replaceChildren();
 if(!items){dockerRows.clear();el.textContent='Docker 상태를 기다리는 중입니다. DSM 수집이 지연되면 이전 값은 숨깁니다.';return}
 const labels={running:'실행 중',exited:'중지',created:'생성됨',paused:'일시 정지',restarting:'재시작 중',dead:'오류',removing:'삭제 중'};
 const meta=document.createElement('small');
-meta.textContent='실행 중 '+items.filter(a=>a.state==='running').length+' / 전체 '+items.length+'　·　'+new Date(data.measured*1000).toTimeString().slice(0,8)+' 기준';
+meta.textContent='실행 중 '+items.filter(a=>a.state==='running').length+' / 전체 '+items.length+'　·　'+clockText(new Date(data.measured*1000),true)+' 기준';
 el.append(meta);
 function row(values,kind){
  const r=document.createElement('div');r.className='usage '+kind;
@@ -1303,7 +1308,7 @@ function drawUsage(){
  levels.map(v=>'<path d="M0 '+(100-v)*1.44+'H400" stroke="var(--line)" stroke-dasharray="3 3"/>').join('')+
  '<path class="usageArea" fill="url(#usageFill)"/><path class="usageLine" stroke="currentColor" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g></g></svg>'+
  '<div class="usageFoot"><div>'+span/60+'분 전</div><div>'+(span===60?'30초':'2분 30초')+' 전</div><div>현재</div></div></div>'+
- lines(info)+'<div class="note">'+(points.length?'마지막 측정 '+new Date(points.at(-1).time*1000).toTimeString().slice(0,8)+' · ':'')+'이 탭에서 수집한 기록입니다.</div>';
+ lines(info)+'<div class="note">'+(points.length?'마지막 측정 '+clockText(new Date(points.at(-1).time*1000),true)+' · ':'')+'이 탭에서 수집한 기록입니다.</div>';
  const svg=readings.querySelector('svg'),area=svg.querySelector('.usageArea'),line=svg.querySelector('.usageLine'),markers=svg.querySelector('g');
  const animate=canMove(panel)&&old?.live&&live&&end>=old.end;
  if(animate){
@@ -2054,12 +2059,25 @@ function openSettings(){
   ...(admin?[['launchHealth','NAS 이상 감지 설정','',()=>healthSettings()],['launchBrand','관리자 설정 · 회사 브랜딩','',()=>brandEditor()],['launchAccounts','계정 및 로그인','',()=>accounts()]]:[]),
   ...(account.local?[['changePassword','비밀번호 변경','',()=>changePass()]]:[])
  ]);
+ clockSetting();
  group('업데이트',admin?[
   ['checkUpdate','소프트웨어 업데이트',appInfo?.available?'새 버전 있음':'자동으로 확인합니다',()=>openUpdate()],
   ['showChanges','변경 내역','',showChanges]
  ]:[])
 }
 $('#settings').onclick=openSettings;
+function clockSetting(){
+ make('span','st-title','시간 표시',detail);
+ const choice=make('div','options',null,detail);choice.setAttribute('role','group');choice.setAttribute('aria-label','시간 표시');
+ for(const [value,label] of [['12','12시간 (오후 1:30)'],['24','24시간 (13:30)']]){
+  const b=make('button','',label,choice);b.type='button';b.dataset.clock=value;b.setAttribute('aria-pressed',(value==='24')===clock24());
+  b.onclick=()=>{
+   try{localStorage.setItem('orbitHub.clock',value)}catch{}
+   choice.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+   tick();if(data){update();table()}
+  }
+ }
+}
 
 // Update screen: one place for "up to date", "ready to install" and "scheduled".
 const UPDATE_ART='<svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="upP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0d6"/><stop offset=".5" stop-color="#8fb4ff"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient><linearGradient id="upR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14b89a" stop-opacity="0"/><stop offset=".55" stop-color="#14b89a"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient></defs><ellipse cx="200" cy="96" rx="170" ry="38" fill="none" stroke="url(#upR)" stroke-width="5" stroke-linecap="round" transform="rotate(-13 200 96)" opacity=".45"/><circle cx="200" cy="88" r="58" fill="url(#upP)"/><path d="M36 134C80 162 250 138 372 58" fill="none" stroke="url(#upR)" stroke-width="7" stroke-linecap="round"/><circle cx="372" cy="58" r="8" fill="#1f5fd8"/></svg>';
@@ -2222,7 +2240,13 @@ function editAccount(u,owner){
  }
 }
 
-function tick(){$('#time').textContent=new Date().toTimeString().slice(0,5)}tick();setInterval(tick,10000)
+// 12-hour ("오후 12:30") unless this device chose 24-hour.
+function clock24(){try{return localStorage.getItem('orbitHub.clock')==='24'}catch{return false}}
+function clockText(date,seconds){
+ const two=n=>String(n).padStart(2,'0'),h=date.getHours(),tail=':'+two(date.getMinutes())+(seconds?':'+two(date.getSeconds()):'');
+ return clock24()?two(h)+tail:(h<12?'오전 ':'오후 ')+(h%12||12)+tail
+}
+function tick(){$('#time').textContent=clockText(new Date())}tick();setInterval(tick,10000)
 function theme(dark){document.body.classList.toggle('dark',dark);$('#theme').innerHTML=icon(dark?'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M12 7a5 5 0 1 0 .01 0':'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z');sky();plot()}
 let themeBusy=false,themeTimer;
 const themeControl=$('#theme');

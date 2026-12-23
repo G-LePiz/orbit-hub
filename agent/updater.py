@@ -84,13 +84,13 @@ def latest(home):
 
 
 def status(home, cached=True):
-    """What the dashboard shows. Checked at most once an hour."""
+    """What the dashboard shows. Checked at most every ten minutes."""
     current = read(home, 'VERSION')
     if not current or not source(home):
         return None
     store = home / 'release.json'
     try:
-        if cached and time.time() - store.stat().st_mtime < 3600:
+        if cached and time.time() - store.stat().st_mtime < 600:
             seen = json.loads(store.read_text(encoding='utf-8'))
         else:
             raise OSError
