@@ -85,7 +85,14 @@ async function checkPolling() {
     recordUsage: noop,
     update: noop,
     plot: noop,
-    table: noop,
+    syncDocker: noop,
+    $: () => ({ hidden: false }),
+    document: {
+      hidden: false,
+      addEventListener: (name, fn) => {
+        context[name] = fn
+      },
+    },
     connectionResult: () => completed++,
   }
   vm.runInNewContext(fs.readFileSync('web/scripts/poll.js', 'utf8'), context)
@@ -96,6 +103,16 @@ async function checkPolling() {
   assert.equal(await context.poll(), true)
   assert.equal(calls, 2)
   assert.equal(timers, 2)
+  const active = context.poll()
+  context.document.hidden = true
+  context.visibilitychange()
+  await active
+  assert.equal(timers, 2)
+  context.document.hidden = false
+  context.visibilitychange()
+  await context.poll()
+  assert.equal(calls, 4)
+  assert.equal(timers, 3)
 }
 Promise.all([checkWorker(), checkPolling()]).then(() =>
   console.log('PASS navigation, alerts, reconnect and request coalescing'),

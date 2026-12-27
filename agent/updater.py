@@ -434,6 +434,18 @@ def restart(docker, app, project, wait, started=None):
     return True
 
 
+def restore_files(targets, backup, added, override, old_override):
+    for name, target in targets.items():
+        saved = backup.joinpath(*name.split('/'))
+        if saved.is_file():
+            put(saved, target)
+    for target in added:
+        if target.is_file():
+            target.unlink()
+    if old_override is not None:
+        override.write_bytes(old_override)
+
+
 def apply(home, docker, wait=20, expected=None, report=None):
     def step(name, percent):
         if report:
@@ -505,17 +517,17 @@ def apply(home, docker, wait=20, expected=None, report=None):
             ok = False
         if not ok:
             step('rollback', 90)
-            for name, target in targets.items():
-                saved = backup.joinpath(*name.split('/'))
-                if saved.is_file():
-                    put(saved, target)
-            for target in added:
-                if target.is_file():
-                    target.unlink()
-            if old_override is not None:
-                override.write_bytes(old_override)
-            restart(docker, app, project, wait)
-            return failed('업데이트에 실패해 이전 버전으로 되돌렸습니다.')
+            try:
+                restore_files(targets, backup, added, override, old_override)
+                restored = restart(docker, app, project, wait)
+            except Exception as err:
+                print('rollback:', type(err).__name__, flush=True)
+                restored = False
+            if restored:
+                return failed('업데이트에 실패해 이전 버전으로 되돌렸습니다.')
+            return failed(
+                '이전 버전 복구를 확인하지 못했습니다. NAS에서 대시보드 상태와 백업을 확인하세요.'
+            )
         # The agent replaces its own copy last, once the new dashboard is known to run.
         for name in ('agent.py', 'updater.py'):
             staged = home / (name + '.new')

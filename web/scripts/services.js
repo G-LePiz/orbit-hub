@@ -60,7 +60,7 @@ async function loadServices() {
     serviceSignature = "";
     svcAdd.hidden = true;
   } finally {
-    if (seq === serviceRequest && !svcPanel.hidden)
+    if (seq === serviceRequest && !svcPanel.hidden && !document.hidden)
       serviceTimer = window.setTimeout(loadServices, wait);
   }
 }
@@ -203,3 +203,7 @@ for (const button of svcPanel.querySelectorAll("[data-days]")) {
     void loadServices();
   };
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) window.clearTimeout(serviceTimer);
+  else if (admin && !svcPanel.hidden) void loadServices();
+});

@@ -64,7 +64,19 @@ function appendDockerProject(el, name, list, container) {
   }
 }
 const openProjects = /* @__PURE__ */ new Set();
-function table(all = $("#more").hidden) {
+let renderedDocker = "";
+function dockerSnapshot(all) {
+  const alerts = report?.active?.filter((a) => a.key.startsWith("app:")).map((a) => [a.key, a.reason]);
+  return JSON.stringify([all, clock24(), data?.measured, data?.containers, alerts]);
+}
+function syncDocker() {
+  if (!admin || $("#docker").hidden) return;
+  const all = $("#more").hidden;
+  const snapshot = dockerSnapshot(all);
+  if (snapshot !== renderedDocker) table(all, snapshot);
+}
+function table(all = $("#more").hidden, snapshot = dockerSnapshot(all)) {
+  renderedDocker = snapshot;
   const el = $("#rows"), items = data?.containers;
   const focused = el.contains(document.activeElement) ? document.activeElement.id : "";
   el.replaceChildren();

@@ -163,6 +163,6 @@ function openDockerDetail(item) {
       clearInterval(timer);
       return;
     }
-    if (stamp !== data?.measured) updateDetail();
+    if (!document.hidden && stamp !== data?.measured) updateDetail();
   }, 2e3);
 }

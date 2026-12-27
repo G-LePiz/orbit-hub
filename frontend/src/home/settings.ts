@@ -25,7 +25,8 @@ function view(i) {
   $('.columns').style.display = i ? 'block' : 'grid'
   homeWidgets.setHome(i === 0)
   $('#more').hidden = !!i
-  table(admin && i === 2)
+  if (i === 0 && monitoring && data) plot()
+  if (admin && (i === 0 || i === 2)) table(i === 2)
   scrollTo(0, 0)
   if (dashboardReady) showDashboard(false)
 }

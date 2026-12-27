@@ -104,6 +104,3 @@ window.addEventListener('offline', () => {
   if (touchLayout.matches) syncMessage('네트워크 연결 끊김', true)
 })
 window.addEventListener('online', () => void poll())
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() - lastPollAt > MONITOR_INTERVAL_MS) void poll()
-})

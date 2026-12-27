@@ -3,6 +3,8 @@ import math
 import re
 import threading
 from contextlib import closing
+from copy import deepcopy
+from time import monotonic
 
 # Persistent resource history in PostgreSQL.
 from .storage import DBError, db
@@ -10,6 +12,7 @@ from .storage import DBError, db
 HISTORY_KEEP = 365 * 86400
 history_lock = threading.Lock()
 history_pending = {}
+_window_cache = {}
 history_clock = {}
 history_last_write = 0
 history_ok = False
@@ -17,6 +20,7 @@ history_ok = False
 
 def init_history():
     global history_ok
+    _window_cache.clear()
     with closing(db()) as con, con:
         row = con.execute('SELECT clocks FROM progress WHERE id=1').fetchone()
         if row:
@@ -124,7 +128,47 @@ def collect_usage(d, now):
                         'DELETE FROM usage WHERE kind=? AND bucket<?', (kind, now - HISTORY_KEEP)
                     )
         history_pending.clear()
+        _window_cache.clear()
         history_last_write = now
+
+
+def _read_window(start, end, admin, now, key):
+    # Only closed buckets can be reused. Replay the last two hours with live samples.
+    cutoff = end - 7200
+    with history_lock:
+        if not history_ok or (history_pending and now - history_last_write > 180):
+            raise DBError('history unavailable')
+        pending = {
+            k: {x: v.copy() for x, v in a.items()}
+            for k, a in history_pending.items()
+            if (admin or not k[0]) and start <= k[1] < end
+        }
+        if any(t < cutoff for _, t in pending):
+            key = None
+        cached = _window_cache.get(key)
+        if cached and cached[0] == start and monotonic() < cached[1]:
+            _, _, first, rows, aggregate = cached
+        else:
+            aggregate = None
+            with closing(db()) as con:
+                first = con.execute('SELECT min(bucket) FROM usage WHERE kind=0').fetchone()[0]
+                rows = con.execute(
+                    'SELECT kind,bucket,stats FROM usage WHERE kind IN (0,?) AND bucket>=? AND bucket<? ORDER BY kind,bucket',
+                    (int(admin), start, end),
+                ).fetchall()
+        saved = history_last_write
+        latest = history_clock.get('system')
+        first = max(first or 0, history_clock.get('first', 0)) or None
+    return key, first, latest, saved, pending, rows, aggregate
+
+
+def _remember_window(key, start, first, saved, tail, aggregate):
+    if len(aggregate[2]) > 1500 or sum(len(raw) for _, _, raw in tail) > 500000:
+        return
+    entry = (start, monotonic() + 60, first, tail, deepcopy(aggregate))
+    with history_lock:
+        if saved == history_last_write:
+            _window_cache[key] = entry
 
 
 def usage_report(days, offset, admin, now, *, rolling=False):
@@ -135,27 +179,10 @@ def usage_report(days, offset, admin, now, *, rolling=False):
     if rolling:
         end = now + 1
     start = now - days * 86400 if rolling else end - days * 86400
-    with history_lock:
-        if not history_ok or (history_pending and now - history_last_write > 180):
-            raise DBError('history unavailable')
-        with closing(db()) as con:
-            first = con.execute('SELECT min(bucket) FROM usage WHERE kind=0').fetchone()[0]
-            rows = con.execute(
-                'SELECT kind,bucket,stats FROM usage WHERE kind IN (0,?) AND bucket>=? AND bucket<? ORDER BY kind,bucket',
-                (int(admin), start, end),
-            ).fetchall()
-        pending = {
-            k: {x: v.copy() for x, v in a.items()}
-            for k, a in history_pending.items()
-            if (admin or not k[0]) and start <= k[1] < end
-        }
-        saved = history_last_write
-        latest = history_clock.get('system')
-        first = max(first or 0, history_clock.get('first', 0)) or None
+    key = (days, bool(admin)) if not rolling and not offset and days in (7, 30) else None
+    key, first, latest, saved, pending, rows, aggregate = _read_window(start, end, admin, now, key)
     coverage = {}
-    groups = {}
-    totals = {}
-    docker = {}
+    totals, groups, docker = deepcopy(aggregate) if aggregate else ({}, {}, {})
 
     def include(kind, t, values):
         if kind:
@@ -169,6 +196,15 @@ def usage_report(days, offset, admin, now, *, rolling=False):
             merge_usage(totals, values)
             merge_usage(groups.setdefault((t - start) // step, {}), values)
 
+    if key and not aggregate:
+        tail = []
+        for kind, t, raw in rows:
+            if t < end - 7200:
+                include(kind, t, json.loads(raw))
+            else:
+                tail.append((kind, t, raw))
+        _remember_window(key, start, first, saved, tail, (totals, groups, docker))
+        rows = tail
     for kind, t, raw in rows:
         values = json.loads(raw)
         merge_usage(values, pending.pop((kind, t), {}))

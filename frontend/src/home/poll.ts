@@ -4,7 +4,6 @@ const MONITOR_INTERVAL_MS = 5000
 const GUEST_INTERVAL_MS = 30000
 let statusTimer = 0
 let activePoll: Promise<boolean> | null = null
-let lastPollAt = 0
 
 async function readDashboard() {
   let connected = false
@@ -26,9 +25,8 @@ async function readDashboard() {
   }
   recordUsage()
   update()
-  plot()
-  table()
-  lastPollAt = Date.now()
+  if (!$('#traffic').hidden) plot()
+  syncDocker()
   connectionResult(connected)
   return connected
 }
@@ -37,9 +35,14 @@ function poll(): Promise<boolean> {
   window.clearTimeout(statusTimer)
   activePoll = readDashboard().finally(() => {
     activePoll = null
-    statusTimer = window.setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS)
+    if (!document.hidden)
+      statusTimer = window.setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS)
   })
   return activePoll
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) window.clearTimeout(statusTimer)
+  else void poll()
+})
 update()
-void poll()
+if (!document.hidden) void poll()
