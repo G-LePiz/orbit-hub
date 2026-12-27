@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 12 120 96" class="orbit-mark" aria-hidden="true">
+<defs>
+<radialGradient id="ohPlanet" cx=".28" cy=".13" r=".89">
+<stop stop-color="#bafff4"/>
+<stop offset=".2" stop-color="#68e3de"/>
+<stop offset=".50" stop-color="#4faffc"/>
+<stop offset=".76" stop-color="#346bfa"/>
+<stop offset=".96" stop-color="#233ec3"/>
+<stop offset="1" stop-color="#3055d7"/>
+</radialGradient>
+<linearGradient id="ohBlue" x1="0" y1="0" x2="1" y2=".32">
+<stop offset="0" style="stop-color:var(--orbit-6,#77bcff)"/>
+<stop offset="0.5" style="stop-color:var(--orbit-7,#5699ff)"/>
+<stop offset="1" style="stop-color:var(--orbit-8,#2454e3)"/>
+</linearGradient>
+<linearGradient id="ohTeal" x1="0" y1="0" x2="1" y2=".32">
+<stop offset="0" style="stop-color:var(--orbit-9,#00a8ac)"/>
+<stop offset="0.5" style="stop-color:var(--orbit-10,#1bdfce)"/>
+<stop offset="1" style="stop-color:var(--orbit-11,#00baa3)"/>
+</linearGradient>
+<radialGradient id="ohAzure" cx=".32" cy=".23" r=".79">
+<stop style="stop-color:var(--orbit-12,#accfff)"/>
+<stop offset=".49" style="stop-color:var(--orbit-13,#3a76fa)"/>
+<stop offset="1" style="stop-color:var(--orbit-14,#194ee0)"/>
+</radialGradient>
+<radialGradient id="ohMint" cx=".32" cy=".23" r=".79">
+<stop style="stop-color:var(--orbit-15,#8cfff1)"/>
+<stop offset=".49" style="stop-color:var(--orbit-16,#04bbae)"/>
+<stop offset="1" style="stop-color:var(--orbit-17,#009399)"/>
+</radialGradient>
+</defs>
+<path transform="rotate(23 60 60)" d="M7 60A53 19.5 0 0 1 113 60" stroke="url(#ohBlue)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.84"/>
+<path transform="rotate(-23 60 60)" d="M7 60A53 19.5 0 0 1 113 60" stroke="url(#ohTeal)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.84"/>
+<circle cx="60" cy="60" r="34" fill="url(#ohPlanet)"/>
+<clipPath id="ohShade">
+<circle cx="60" cy="60" r="34"/>
+</clipPath>
+<g clip-path="url(#ohShade)">
+<g transform="translate(0 2.8)">
+<path transform="rotate(23 60 60)" d="M7 60A53 19.5 0 0 0 113 60" stroke="#102c91" stroke-width="5.6" fill="none" stroke-linecap="round" opacity="0.24"/>
+<path transform="rotate(-23 60 60)" d="M7 60A53 19.5 0 0 0 113 60" stroke="#102c91" stroke-width="5.6" fill="none" stroke-linecap="round" opacity="0.24"/>
+</g>
+</g>
+<path transform="rotate(23 60 60)" d="M7 60A53 19.5 0 0 0 113 60" stroke="url(#ohBlue)" stroke-width="5.6" fill="none" stroke-linecap="round" opacity="1"/>
+<path transform="rotate(-23 60 60)" d="M7 60A53 19.5 0 0 0 113 60" stroke="url(#ohTeal)" stroke-width="5.6" fill="none" stroke-linecap="round" opacity="1"/>
+<circle cx="11.21" cy="39.29" r="5.75" fill="url(#ohAzure)"/>
+<circle cx="108.79" cy="39.29" r="5.75" fill="url(#ohMint)"/>
+</svg>

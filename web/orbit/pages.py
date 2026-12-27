@@ -16,4 +16,7 @@ def page_template(name):
             raise ValueError('Invalid asset path')
         return (ROOT / relative).read_text(encoding='utf-8')
 
+    if '<!-- orbit-mark -->' in template:
+        mark = (ROOT / 'orbit-mark.svg').read_text(encoding='utf-8')
+        template = template.replace('<!-- orbit-mark -->', mark)
     return INCLUDE.sub(fragment, template)

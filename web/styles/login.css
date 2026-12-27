@@ -588,18 +588,20 @@ input[type='checkbox']:checked:after {
 [aria-invalid='true'] {
   outline: 2px solid #d9480f;
 }
-:root {
-  --lg1: #6db3ff;
-  --lg2: #1d4fd0;
-  --lg3: #19c9a6;
-  --lg4: #1d6fe0;
-}
 @media (prefers-color-scheme: dark) {
-  :root {
-    --lg1: #b4daff;
-    --lg2: #4d8dff;
-    --lg3: #4ff0cd;
-    --lg4: #7ab4ff;
+  .orbit-mark {
+    --orbit-6: #9bd9ff;
+    --orbit-7: #87bcff;
+    --orbit-8: #407dfd;
+    --orbit-9: #21d0c8;
+    --orbit-10: #6dfaed;
+    --orbit-11: #26d7bd;
+    --orbit-12: #e4f5ff;
+    --orbit-13: #80bdff;
+    --orbit-14: #4689ff;
+    --orbit-15: #d3fff7;
+    --orbit-16: #55f1d7;
+    --orbit-17: #00bba5;
   }
 }
 .brand svg.orbit-mark {

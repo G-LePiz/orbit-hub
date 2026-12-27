@@ -11,6 +11,7 @@ from .storage import DBError, db
 PUSH_FILE = Path('/tmp/orbit-push.json')
 STATIC = {
     '/sw.js': ('sw.js', 'text/javascript'),
+    '/favicon.png': ('favicon.png', 'image/png'),
     '/icon-192.png': ('icon-192.png', 'image/png'),
     '/icon-512.png': ('icon-512.png', 'image/png'),
     '/apple-touch-icon.png': ('apple-touch-icon.png', 'image/png'),
