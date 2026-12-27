@@ -42,6 +42,16 @@ interface NasStatus {
   health?: unknown
 }
 interface ContainerInfo {
+  image?: string
+  instance?: string
+  started?: string
+  restarts?: number
+  limit?: number
+  check?: string
+  failures?: number
+  exitCode?: number
+  oom?: boolean
+  io?: string[]
   name: string
   state: string
   cpu: string | null

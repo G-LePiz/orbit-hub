@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, notice_rules, reports, runtime, services, widgets
+from . import auth, docker_monitor, notice_rules, reports, runtime, services, widgets
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -35,7 +35,7 @@ from .device import app_version, device_info, product_style
 from .health import check_limits, health, health_lock, health_snapshot, save_health, timers
 from .history import usage_report
 from .maintenance import BackupRoutes
-from .metrics import add_projects, app_status, host_metrics
+from .metrics import app_status, host_metrics
 from .pages import page_template
 from .pwa import STATIC, PushRoutes, manifest
 from .runtime import CONTROL, ROOT
@@ -314,14 +314,21 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return self.reply(200, data, 'application/json')
         if url.path == '/auth/callback':
             return self.callback(query)
-        if url.path not in ('/', '/api/status', '/login', '/api/history', '/api/report'):
+        if url.path not in (
+            '/',
+            '/api/status',
+            '/login',
+            '/api/history',
+            '/api/report',
+            '/api/container',
+        ):
             return self.reply(404)
         with closing(db()) as c:
             profile = active_profile(self.getcookie(SID), c)
             if profile and url.path in ('/', '/login'):
                 profile = dict(profile, layouts=widgets.layouts(c, profile))
         if not profile:
-            if url.path in ('/api/status', '/api/history', '/api/report'):
+            if url.path in ('/api/status', '/api/history', '/api/report', '/api/container'):
                 return self.reply(401)
             msg = (
                 '로그인 시간이 만료됐습니다. 다시 로그인하세요.'
@@ -333,29 +340,12 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 else ''
             )
             return self.login(msg)
+        if url.path == '/api/container':
+            return docker_monitor.respond(self, profile, query)
         if url.path == '/api/report':
             return reports.respond(self, profile, query)
         if url.path == '/api/history':
-            if profile['role'] not in ('admin', 'viewer'):
-                return self.reply(403)
-            try:
-                days = int(query.get('days', ['1'])[0])
-                offset = int(query.get('offset', ['0'])[0])
-                if days not in (1, 7, 30) or offset < 0 or offset * days >= 365:
-                    return self.reply(400)
-            except ValueError:
-                return self.reply(400)
-            headers = [('X-Orbit-User', profile['key'])]
-            try:
-                result = usage_report(days, offset, profile['role'] == 'admin', int(time.time()))
-                return self.reply(
-                    200,
-                    json.dumps(result, separators=(',', ':')).encode(),
-                    'application/json',
-                    headers,
-                )
-            except (ValueError, DBError, OSError):
-                return self.reply(503, headers=headers)
+            return self.history_data(profile, query)
         if url.path == '/api/status':
             return self.status_data(profile['role'], profile['key'])
         info = device_info()
@@ -374,6 +364,28 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         )
         return self.reply(200, data.encode(), 'text/html')
 
+    def history_data(self, profile, query):
+        if profile['role'] not in ('admin', 'viewer'):
+            return self.reply(403)
+        try:
+            days = int(query.get('days', ['1'])[0])
+            offset = int(query.get('offset', ['0'])[0])
+            if days not in (1, 7, 30) or offset < 0 or offset * days >= 365:
+                return self.reply(400)
+        except ValueError:
+            return self.reply(400)
+        headers = [('X-Orbit-User', profile['key'])]
+        try:
+            result = usage_report(days, offset, profile['role'] == 'admin', int(time.time()))
+            return self.reply(
+                200,
+                json.dumps(result, separators=(',', ':')).encode(),
+                'application/json',
+                headers,
+            )
+        except (ValueError, DBError, OSError):
+            return self.reply(503, headers=headers)
+
     def status_data(self, role, key):
         headers = [('X-Orbit-User', key)]
         if role not in ('admin', 'viewer'):
@@ -390,7 +402,6 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 payload['health'] = health_snapshot(role == 'admin')
                 if role == 'viewer':
                     payload['containers'] = None
-                add_projects(payload.get('containers'))
                 return self.reply(200, json.dumps(payload).encode(), 'application/json', headers)
         except (OSError, ValueError, KeyError):
             pass

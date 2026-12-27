@@ -30,6 +30,7 @@
     /* @include styles/widgets.css */
     /* @include styles/services.css */
     /* @include styles/reports.css */
+    /* @include styles/docker.css */
     /* @include styles/notices.css */
   </style>
   <header>
@@ -211,6 +212,21 @@
         <button class="link" id="control" hidden>NAS 관리</button
         ><button class="link" id="more">전체 보기 ›</button>
       </div>
+      <div id="dockerBrowse" hidden>
+        <div id="dockerFilter" role="group" aria-label="컨테이너 상태"></div>
+        <div class="dkTools">
+          <input
+            type="search"
+            id="dockerFind"
+            aria-label="컨테이너 또는 프로젝트 검색"
+            placeholder="컨테이너 또는 프로젝트 검색"
+          />
+          <div id="dkSort" role="group" aria-label="사용량 높은 순">
+            <button data-sort="cpu" aria-pressed="false">CPU</button
+            ><button data-sort="memory" aria-pressed="false">메모리</button>
+          </div>
+        </div>
+      </div>
       <div id="rows"></div>
     </section>
     <section class="panel" id="history" hidden>
@@ -354,6 +370,8 @@
     /* @include scripts/network.js */
 
     /* @include scripts/docker.js */
+    /* @include scripts/docker_browse.js */
+    /* @include scripts/docker_detail.js */
     /* @include scripts/monitor.js */
     /* @include scripts/alerts.js */
     /* @include scripts/protection.js */

@@ -4,6 +4,7 @@ import threading
 from contextlib import closing
 from pathlib import Path
 
+from . import docker_monitor
 from .device import host_file
 from .storage import DBError, db
 
@@ -323,6 +324,9 @@ def record_change(now, k, level, title, reason, advice):
     active = health['active']
     prev = active.get(k)
     if (prev or {}).get('level', 0) == level:
+        # 같은 단계에서 원인이 달라져도 중복 알림 없이 현재 상태를 갱신합니다.
+        if prev and k.startswith('app:') and prev['reason'] != reason:
+            active[k] = dict(prev, reason=reason)
         return
     health['seq'] += 1
     item = dict(
@@ -420,6 +424,7 @@ def assess_containers(now, d, note):
     )
     if rows is None:
         return
+    reasons = docker_monitor.evaluate(rows, d.get('measured') or now)
     states = {r['name']: r['state'] for r in rows}
     for name in sorted(
         set(states) | set(cfg['required']) | {k[4:] for k in active if k.startswith('app:')}
@@ -428,7 +433,10 @@ def assess_containers(now, d, note):
         level = (
             2
             if name in cfg['required'] and state != 'running'
-            else int(state in ('dead', 'restarting') and name not in cfg['ignore'])
+            else int(
+                (state in ('dead', 'restarting') or bool(reasons.get(name)))
+                and name not in cfg['ignore']
+            )
         )
         reason = {
             'running': '실행 중',
@@ -443,7 +451,7 @@ def assess_containers(now, d, note):
             'app:' + name,
             level,
             name,
-            'Docker · ' + reason,
+            'Docker · ' + ((reasons.get(name) if level else None) or reason),
             'Container Manager에서 실행 상태와 최근 로그를 확인하세요.',
         )
 

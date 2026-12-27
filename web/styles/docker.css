@@ -1,0 +1,270 @@
+main:not(.widgetGrid):has(#docker:not([hidden])) #healthStrip:not([hidden]) {
+  margin-bottom: 18px;
+}
+.dkJump {
+  display: block;
+  margin-top: 16px;
+}
+#dockerFilter button.dkAttention b {
+  color: #b74e16;
+}
+.dark #dockerFilter button.dkAttention b {
+  color: #ffc07b;
+}
+#rows button.usage span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#dkDetail [aria-busy='true'] {
+  min-height: 180px;
+}
+#dockerBrowse[hidden] {
+  display: none;
+}
+#dockerBrowse {
+  margin: 18px 0;
+}
+#dockerFilter,
+.dkMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+#dockerFilter button,
+.dkMetrics > div {
+  color: var(--dim);
+  background: var(--track);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#dockerFilter b,
+.dkMetrics b {
+  display: block;
+  color: var(--ink);
+  font-size: 21px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+#dockerFilter button[aria-pressed='true'],
+#dkSort button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--act) 9%, var(--card));
+  color: var(--act);
+  border-color: var(--act);
+}
+#dockerFilter button[aria-pressed='true'] b {
+  color: inherit;
+}
+.dkTools,
+#dkSort,
+.dkResult,
+.dkLine,
+.dkPeriods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.dkTools {
+  margin-top: 14px;
+}
+#dockerFind {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 14px;
+  padding: 11px 15px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+}
+#dockerFind::placeholder {
+  color: var(--dim);
+}
+#dkSort button,
+.dkPeriods button {
+  padding: 10px 14px;
+  color: var(--dim);
+  background: var(--track);
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.dkResult {
+  color: var(--dim);
+  font-size: 13px;
+  margin: 10px 0;
+}
+#rows button.usage:not(.project) {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  background: none;
+  color: var(--ink);
+  box-shadow: none;
+  outline-offset: -3px;
+  padding-inline: 14px;
+}
+#rows button.usage:not(.project):hover,
+#dockerFilter button:hover,
+#dkSort button:hover {
+  background: color-mix(in srgb, var(--act) 9%, transparent);
+}
+#rows .usage.dkIssue span:nth-child(2),
+.dkWarning {
+  color: #b74e16;
+  font-weight: 700;
+}
+.dark #rows .usage.dkIssue span:nth-child(2),
+.dark .dkWarning {
+  color: #ffc07b;
+}
+#rows button[data-rank]:before {
+  content: attr(data-rank);
+  position: absolute;
+  left: 12px;
+  color: var(--act);
+  font-size: 12px;
+  font-weight: 700;
+}
+#rows button[data-rank] {
+  position: relative;
+}
+#rows button[data-rank] span:first-child {
+  padding-left: 22px;
+}
+dialog:has(#dkDetail) {
+  width: min(500px, 94%);
+}
+dialog:has(#dkDetail) #title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dkMetrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 15px 0;
+}
+.dkMetrics > div {
+  padding: 12px;
+  font-size: 12px;
+}
+.dkMetrics b {
+  font-size: clamp(13px, 3.7vw, 17px);
+}
+.dkPeriods {
+  border-radius: 15px;
+  background: var(--track);
+  padding: 4px;
+  gap: 2px;
+}
+.dkPeriods button {
+  flex: 1;
+  background: none;
+  padding: 8px 2px;
+}
+.dkPeriods [aria-pressed='true'] {
+  color: var(--act);
+  background: var(--card);
+  box-shadow: 0 2px 8px #10254412;
+}
+.dkChart {
+  margin: 16px 0;
+}
+.dkGraph {
+  color: var(--act);
+}
+.dkChart.ram .dkGraph {
+  color: var(--mint);
+}
+.dkGraph svg {
+  width: 100%;
+  height: 72px;
+}
+.dkLine {
+  font-size: 14px;
+}
+.dkLine small,
+#dkDetail small {
+  font-size: 12px;
+  color: var(--dim);
+}
+.dkExtras {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+}
+.dkExtras summary {
+  cursor: pointer;
+  color: var(--act);
+  font-weight: 600;
+  padding: 14px 0;
+}
+.dkExtras .dkLine {
+  padding: 8px 0;
+}
+.dkExtras span {
+  flex-shrink: 0;
+}
+.dkExtras b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.dkWarning {
+  padding: 10px 0;
+}
+@media (max-width: 780px) {
+  .dkTools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #dkSort button {
+    flex: 1;
+    padding: 9px 3px;
+    font-size: 12px;
+  }
+  #dockerFilter {
+    gap: 5px;
+  }
+  #dockerFilter button {
+    text-align: center;
+    padding: 10px 0;
+    font-size: clamp(11px, 3vw, 13px);
+    border-radius: 12px;
+  }
+  #dockerFilter b {
+    font-size: 18px;
+  }
+  #rows button.usage:not(.project) {
+    font-size: 14px;
+  }
+  #dockerFind {
+    font-size: 16px;
+  }
+  .dkMetrics {
+    gap: 4px;
+  }
+  .dkMetrics > div {
+    padding: 10px 3px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dockerFilter button,
+  #dkSort button,
+  .dkPeriods button {
+    transition:
+      color 0.18s,
+      background-color 0.18s,
+      border-color 0.18s;
+  }
+}

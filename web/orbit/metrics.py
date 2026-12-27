@@ -10,9 +10,20 @@ def add_projects(rows):
     """Which compose project each container belongs to, as the agent last saw it."""
     try:
         state = json.loads((CONTROL / 'out' / 'state.json').read_bytes())
-        names = {c['name']: c.get('project') for c in state['containers']}
+        names = {c['name']: c for c in state['containers']}
+        fresh = -10 <= time.time() - state.get('at', 0) < 90
         for row in rows or []:
-            row['project'] = names.get(row['name'])
+            meta = names.get(row['name'], {})
+            row['project'] = meta.get('project')
+            if fresh and meta.get('state') == row['state']:
+                detail = meta.get('detail') or {}
+                for k in ('image', 'instance', 'started', 'check'):
+                    if isinstance(detail.get(k), str):
+                        row[k] = detail[k]
+                for k in ('restarts', 'limit', 'failures', 'exitCode'):
+                    if type(detail.get(k)) is int:
+                        row[k] = detail[k]
+                row['oom'] = detail.get('oom') is True
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         pass
 
@@ -84,7 +95,15 @@ def host_metrics():
                     row['cpu'] = fields[2]
                 if re.fullmatch(r'\d+(?:\.\d+)?[KMGTPEk]?i?B', fields[3]):
                     row['memory'] = fields[3]
+            if (
+                len(fields) == 6
+                and fields[0] == 'io'
+                and fields[1] in rows
+                and all(re.fullmatch(r'\d+(?:\.\d+)?[KMGTPEk]?i?B', s) for s in fields[2:])
+            ):
+                rows[fields[1]]['io'] = fields[2:]
         if 'listed' in lines:
+            add_projects(rows.values())
             result['containers'] = sorted(
                 rows.values(), key=lambda x: (x['state'] == 'running', x['name'])
             )

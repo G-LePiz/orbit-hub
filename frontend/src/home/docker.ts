@@ -42,10 +42,18 @@ function appendDockerProject(
   head.id = 'project-' + name
   head.className =
     'usage project ' + (running === list.length ? 'running' : running ? 'partial' : 'exited')
+  const issues = list.filter(dockerIssue).length
+  if (issues) head.classList.add('dkIssue')
   head.setAttribute('aria-expanded', String(open))
   for (const value of [
     name,
-    running === list.length ? '실행 중' : running ? running + '/' + list.length + ' 실행' : '중지',
+    issues
+      ? '확인 ' + issues + '개'
+      : running === list.length
+        ? '실행 중'
+        : running
+          ? running + '/' + list.length + ' 실행'
+          : '중지',
     cpu === null ? '—' : cpu.toFixed(2) + '%',
     memory === null
       ? '—'
@@ -76,45 +84,71 @@ const openProjects = new Set()
 function table(all = $('#more').hidden) {
   const el = $('#rows'),
     items = data?.containers
+  const focused = el.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement).id
+    : ''
   el.replaceChildren()
+  $('#dockerBrowse').hidden = !all || !items
   if (!items) {
     dockerRows.clear()
     el.textContent = 'Docker 상태를 기다리는 중입니다. DSM 수집이 지연되면 이전 값은 숨깁니다.'
     return
   }
-  const labels = {
-    running: '실행 중',
-    exited: '중지',
-    created: '생성됨',
-    paused: '일시 정지',
-    restarting: '재시작 중',
-    dead: '오류',
-    removing: '삭제 중',
-  }
+  const list = all ? dockerSelection(items) : null
   const meta = document.createElement('small')
   meta.textContent =
-    '실행 중 ' +
-    items.filter((a) => a.state === 'running').length +
-    ' / 전체 ' +
-    items.length +
-    '　·　' +
+    (all
+      ? ''
+      : '실행 중 ' +
+        items.filter((a) => a.state === 'running').length +
+        ' / 전체 ' +
+        items.length +
+        '　·　') +
     clockText(new Date(data.measured * 1000), true) +
     ' 기준'
   el.append(meta)
-  function row(values, kind) {
-    const r = document.createElement('div')
+  if (list) dockerResult(el, list)
+  if (!items.length && !list) el.append('등록된 컨테이너가 없습니다.')
+  if (!(list ?? items).length) return
+  function row(values: string[], kind: string, header = false) {
+    const r = document.createElement(header ? 'div' : 'button')
     r.className = 'usage ' + kind
     for (const value of values) {
       const cell = document.createElement('span')
       cell.textContent = value
       r.append(cell)
     }
-    el.append(r)
     return r
   }
-  row(['프로젝트', '상태', 'CPU', '메모리'], 'labels')
-  const groups = new Map(),
-    single = []
+  const grouped = !list && items.some((x) => x.project)
+  el.append(row([grouped ? '프로젝트' : '컨테이너', '상태', 'CPU', '메모리'], 'labels', true))
+  const container = (x: ContainerInfo) => {
+    const state = dockerIssue(x) ? '확인 필요' : dockerLabels[x.state] || '미확인'
+    const r = row([x.name, state, x.cpu ?? '—', x.memory ?? '—'], x.state)
+    r.firstElementChild.setAttribute('title', x.name)
+    bindDockerRow(r, x)
+    dockerMotion(r, x, dockerRows.get(x.name))
+    return r
+  }
+  if (list) {
+    for (const [i, x] of list.entries()) {
+      const button = container(x)
+      if (dockerSort && i < 5 && projectUsage([x])[dockerSort] != null)
+        button.dataset.rank = String(i + 1)
+      el.append(button)
+    }
+  } else groupedDocker(el, items, all, container)
+  dockerRows = new Map(items.map((x) => [x.name, x]))
+  if (focused) document.getElementById(focused)?.focus({ preventScroll: true })
+}
+function groupedDocker(
+  el: HTMLElement,
+  items: ContainerInfo[],
+  all: boolean,
+  container: (x: ContainerInfo) => HTMLElement,
+) {
+  const groups = new Map<string, ContainerInfo[]>(),
+    single: ContainerInfo[] = []
   for (const x of items) {
     if (!x.project) {
       single.push(x)
@@ -123,22 +157,10 @@ function table(all = $('#more').hidden) {
     if (!groups.has(x.project)) groups.set(x.project, [])
     groups.get(x.project).push(x)
   }
-  const container = (x) => {
-    const r = row([x.name, labels[x.state] || '미확인', x.cpu ?? '—', x.memory ?? '—'], x.state)
-    r.firstElementChild.setAttribute('title', x.name)
-    dockerMotion(r, x, dockerRows.get(x.name))
-    return r
-  }
-  const entries = [
-    ...[...groups].sort((a, b) => a[0].localeCompare(b[0])),
-    ...single.map((x) => [null, x]),
-  ]
-  for (const [name, list] of entries.slice(0, all ? entries.length : 5)) {
-    if (!name) {
-      container(list)
-      continue
-    }
+  let left = all ? items.length : 5
+  for (const [name, list] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (left-- <= 0) return
     appendDockerProject(el, name, list, container)
   }
-  dockerRows = new Map(items.map((x) => [x.name, x]))
+  for (const item of single.slice(0, left)) el.append(container(item))
 }

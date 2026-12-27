@@ -81,6 +81,23 @@ def allowed_names():
         return set()
 
 
+def container_details(item):
+    # 환경 변수, 마운트 경로, 상태 검사 출력은 전달하지 않습니다.
+    state = item.get('State') or {}
+    health = state.get('Health') or {}
+    return dict(
+        instance=str(item.get('Id', ''))[:12],
+        image=str(item['Config'].get('Image') or '')[:255],
+        started=state.get('StartedAt'),
+        restarts=item.get('RestartCount'),
+        limit=(item.get('HostConfig') or {}).get('Memory'),
+        check=health.get('Status'),
+        failures=health.get('FailingStreak') or 0,
+        exitCode=state.get('ExitCode'),
+        oom=bool(state.get('OOMKilled')),
+    )
+
+
 def containers():
     rows, own = [], set()
     for item in inspect_all():
@@ -96,6 +113,7 @@ def containers():
                 state=item['State']['Status'],
                 project=project,
                 raw=item['Name'],
+                detail=container_details(item),
             )
         )
     allow = allowed_names()
@@ -1079,14 +1097,20 @@ def metrics_text():
             'stats',
             '--no-stream',
             '--format',
-            'stat {{.Name}} {{.CPUPerc}} {{.MemUsage}}',
+            'stat {{.Name}} {{.CPUPerc}} {{.MemUsage}}|{{.NetIO}}|{{.BlockIO}}',
             timeout=25,
         )
-        lines += [
-            ' '.join(line.split()[:4])
-            for line in out.decode().splitlines()
-            if line.startswith('stat ')
-        ]
+        for line in out.decode().splitlines():
+            if not line.startswith('stat '):
+                continue
+            stat, *totals = line.split('|')
+            fields = stat.split()
+            if len(fields) < 4:
+                continue
+            lines.append(' '.join(fields[:4]))
+            counts = [v.strip() for pair in totals for v in pair.split('/')]
+            if len(counts) == 4:
+                lines.append('io ' + fields[1] + ' ' + ' '.join(counts))
     except (OSError, subprocess.TimeoutExpired) as err:
         print('monitor: docker', type(err).__name__, flush=True)
     return '\n'.join(lines) + '\n'

@@ -42,7 +42,11 @@ function paintHealth() {
     recent = report?.events[0]
   const item = first || (!recent?.level && Date.now() / 1000 - recent?.time < 15 ? recent : null)
   strip.hidden = !item
-  if (item && strip.dataset.note !== item.id + '-' + live.length) {
+  if (
+    item &&
+    (strip.dataset.note !== item.id + '-' + live.length ||
+      strip.querySelector('b').textContent !== item.title + ' · ' + item.reason)
+  ) {
     strip.dataset.note = item.id + '-' + live.length
     strip.dataset.level = item.level
     strip.querySelector('strong').textContent = severity[item.level]

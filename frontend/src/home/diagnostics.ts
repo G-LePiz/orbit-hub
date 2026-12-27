@@ -63,6 +63,12 @@ function noteDetail(x) {
   box.querySelector('b').textContent = x.level
     ? x.advice
     : '현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
+  if (admin && x.key?.startsWith('app:')) {
+    const target = data?.containers?.find((row) => row.name === x.key.slice(4))
+    if (target)
+      make('button', 'link dkJump', '컨테이너 상태 보기 ›', box).onclick = () =>
+        openDockerDetail(target)
+  }
 }
 const diskSlots = () => {
   const n = Object.keys(report?.sensors?.smart || {}).sort((a, b) => Number(a) - Number(b))
@@ -284,7 +290,7 @@ function healthSettings() {
         .join('') +
       '<label class="row">CPU 지속 시간 (분)<input required name="minutes" type="number" min="1" max="60" value="' +
       cfg.minutes +
-      '"></label><p id="sensorInfo"></p><button class="link smartLink" type="button" onclick="smartDetails()">디스크 S.M.A.R.T. 상세 진단　›</button><h3>Docker 감시 대상</h3><p>기본은 오류와 재시작 중에만 알립니다. 필수로 지정하면 중지되거나 목록에서 사라져도 위험으로 표시합니다.</p><div id="watchRows"></div><p role="alert" id="limitMsg"></p><button class="save">설정 저장</button></form>',
+      '"></label><p id="sensorInfo"></p><button class="link smartLink" type="button" onclick="smartDetails()">디스크 S.M.A.R.T. 상세 진단　›</button><h3>Docker 감시 대상</h3><p>기본은 오류·비정상 종료, 반복 재시작, 상태 검사 연속 3회 실패, CPU 80% 이상 5분 지속, 메모리 제한의 90% 이상 사용을 알립니다. 필수로 지정하면 중지되거나 목록에서 사라져도 위험으로 표시합니다.</p><div id="watchRows"></div><p role="alert" id="limitMsg"></p><button class="save">설정 저장</button></form>',
   )
   $('#sensorInfo').textContent =
     '센서 수신 · CPU ' +
