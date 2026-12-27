@@ -21,7 +21,7 @@ function openSettings(){
  group('설정',[
   ...(viewer?[]:[['editApps','앱 편집','',()=>edit()]]),
   ...(admin?[['launchHealth','NAS 이상 감지 설정','',()=>healthSettings()],['launchBrand','관리자 설정 · 회사 브랜딩','',()=>brandEditor()],['launchAccounts','계정 및 로그인','',()=>accounts()]]:[]),
-  ...(account.dbOwner?[['launchDatabase','데이터베이스 백업 · 복구','PostgreSQL',databasePanel]]:[]),
+  ...(account.dbOwner?[['launchDatabase','데이터베이스 관리','PostgreSQL',databasePanel]]:[]),
   ...(account.local?[['changePassword','비밀번호 변경','',()=>changePass()]]:[])
  ]);
  clockSetting();

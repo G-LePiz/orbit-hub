@@ -1,27 +1,30 @@
 name: PostgreSQL upgrade
 on:
   push:
-    branches: [verify/postgres-190, main]
+    branches: [verify/postgres-191, main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        prior: ['1.8.1','1.9.0']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Upgrade a disposable 1.8.1 installation
+      - name: Upgrade a disposable installation
         run: |
           set -euo pipefail
           mkdir ../old
-          git archive v1.8.1 | tar -C ../old -xf -
+          git archive v${{ matrix.prior }} | tar -C ../old -xf -
           echo '{"site":"https://hub.example.org","dsm":"https://nas.example.org"}' > ../old/web/site.json
           cp ../old/web/site.json web/
-          # Hosted runners restrict direct procfs bind mounts.
           cp /proc/net/dev /tmp/orbit-net
           sed -i 's|/proc/1/net/dev:|/tmp/orbit-net:|' ../old/docker-compose.yml docker-compose.yml
           dc(){ docker compose -p orbitci "$@"; }
@@ -29,11 +32,17 @@ jobs:
           dc -f ../old/docker-compose.yml up -d web collector
           curl -fsS --retry-all-errors --retry-delay 2 --retry 10 http://127.0.0.1:18761/login >/dev/null
           dc -f ../old/docker-compose.yml exec -T web python - <<'PY'
-          import sqlite3
-          with sqlite3.connect('/tmp/orbit-hub.sqlite3') as c:
+          import sqlite3, runpy, os
+          from contextlib import closing
+          if os.path.exists('/tmp/orbit-hub.sqlite3'):
+              db=lambda:sqlite3.connect('/tmp/orbit-hub.sqlite3')
+          else:
+              runpy.run_path('/app/web.py')
+              from orbit.storage import db
+          with closing(db()) as c,c:
               c.execute("INSERT INTO meta VALUES('fixture','한글')")
           PY
-          timeout 100 docker compose -p orbitci up -d --force-recreate web collector
+          dc up -d --force-recreate web collector
           curl -fsS http://127.0.0.1:18761/login >/dev/null
           dc exec -T web python -IB - <<'PY'
           import sys,runpy
@@ -42,23 +51,39 @@ jobs:
           from contextlib import closing
           with closing(storage.db()) as c,c:
               assert c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()[0]=='한글'
-          assert archive.listing() and (archive.DATA/archive.LEGACY[0]).exists()
+          assert archive.listing()
+          from orbit import dbwatch
+          dbwatch.FILE=archive.DATA/'test-state.json'
+          r=dbwatch.report()
+          assert r['info']['total']>0 and r['info']['capacity']==40
+          assert r['info']['version']==17 and r['samples']
+          dbwatch.persist(config=dict(r['config'],auto=False))
+          assert not dbwatch.due(r['info']['at'])
+          dbwatch.misses=2
+          assert dbwatch.notices(r['info']['at'])[0][1]==2
+          dbwatch.probe()
+          assert dbwatch.misses==0
           p=archive.snapshot('manual')
           with closing(storage.db()) as c,c:
               c.execute("DELETE FROM meta WHERE key='fixture'")
           bad=p.with_name('manual-1111111111-aaaaaaaa.jsonl.gz')
           bad.write_bytes(p.read_bytes()[:-12])
-          try: archive.initialize('1.9.0',bad.name)
+          try: archive.initialize('1.9.1',bad.name)
           except (ValueError,EOFError,OSError): pass
           else: raise AssertionError('corrupt backup')
           with closing(storage.db()) as c:
               assert not c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()
-          archive.initialize('1.9.0',p.name)
+          archive.initialize('1.9.1',p.name)
           with closing(storage.db()) as c:
               assert c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()[0]=='한글'
           PY
-          timeout 100 docker compose -p orbitci up -d --force-recreate web collector
+          dc up -d --force-recreate web collector
           dc exec -T web python -IB /app/web.py backups | grep '^before-'
+          dc stop postgres
+          test "$(curl -so /tmp/offline -w '%{http_code}' http://127.0.0.1:18761/login)" = 503
+          grep -q "다시 연결" /tmp/offline
+          dc start postgres
+          curl -fsS --retry-all-errors --retry-delay 2 --retry 15 http://127.0.0.1:18761/login >/dev/null
           dc down -v
-          timeout 100 docker compose -p orbitci up -d web collector
+          dc up -d web collector
           curl -fsS http://127.0.0.1:18761/login >/dev/null

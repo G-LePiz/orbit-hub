@@ -5,7 +5,7 @@ import threading
 import time
 from contextlib import closing
 
-from . import archive, runtime
+from . import archive, runtime, dbwatch
 from .accounts import active_profile, owner
 from .auth import SID
 from .storage import db
@@ -27,14 +27,20 @@ def _run(kind, name):
                 # Compose restarts web, dropping all pre-restore sessions and cached statistics.
                 os._exit(0)
         archive.snapshot(kind)
-        now = time.time()
+        now = int(time.time())
+        if kind=='daily':
+            dbwatch.persist(daily=now, failures=0)
+        elif kind=='manual':
+            dbwatch.persist(failures=0)
         for path in archive.listing():
-            if path.name.startswith(('daily-', 'manual-', 'before-', 'upgrade-')) and now-path.stat().st_mtime>30*86400:
+            if path.name.startswith(('daily-', 'manual-', 'before-', 'upgrade-')) and now-path.stat().st_mtime>dbwatch.state['config']['days']*86400:
                 path.unlink(missing_ok=True)
         _job.update(error=False, last=int(now))
     except Exception as ex:
         print('database maintenance failed:', type(ex).__name__, flush=True)
         _job.update(error=True)
+        if kind!='restore':
+            dbwatch.persist(failures=dbwatch.state['failures']+1)
     finally:
         _job.update(busy=False)
         _lock.release()
@@ -43,6 +49,15 @@ def _run(kind, name):
 def start(kind, name=''):
     if not _lock.acquire(False):
         return False
+    if kind=='daily':
+        try:
+            if not dbwatch.due(int(time.time())):
+                _lock.release()
+                return False
+            dbwatch.persist(attempt=int(time.time()))
+        except OSError:
+            _lock.release()
+            raise
     _job.update(busy=True, error=False)
     threading.Thread(target=_run, args=(kind,name),daemon=True).start()
     return True
@@ -51,11 +66,11 @@ def start(kind, name=''):
 def automatic():
     while True:
         try:
-            if not any(p.name.startswith('daily-') and time.time()-p.stat().st_mtime<86400 for p in archive.listing()):
+            if dbwatch.due(int(time.time())):
                 start('daily')
         except OSError:
             _job.update(error=True)
-        time.sleep(900)
+        time.sleep(30)
 
 
 class BackupRoutes:
@@ -70,19 +85,34 @@ class BackupRoutes:
             return self.reply(415)
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=512:
+            if not 0<size<=1024:
                 return self.reply(400)
             body=json.loads(self.rfile.read(size))
             if not isinstance(body,dict):
                 return self.reply(400)
             action=body.get('action')
+            if action=='status':
+                return self.response(**dbwatch.report())
             if action=='list':
                 files=[dict(name=p.name,size=p.stat().st_size,at=int(p.stat().st_mtime)) for p in archive.listing()]
                 return self.response(files=files, **_job)
-            if action not in ('manual','restore'):
+            if action not in ('manual','restore','settings'):
                 return self.reply(400)
             if time.time()-profile.get('at',0)>=runtime.FRESH_LOGIN:
                 return self.response(403,error='다시 로그인한 후 30분 이내에 실행하세요.')
+            if action=='settings':
+                cfg=body.get('config')
+                try:
+                    dbwatch.validate(cfg)
+                except ValueError:
+                    return self.response(400,error='주의 기준을 위험 기준보다 낮게 설정하고 입력 범위를 확인하세요.')
+                if not _lock.acquire(False):
+                    return self.response(409,error='백업 작업 완료 후 다시 시도하세요.')
+                try:
+                    dbwatch.persist(config=cfg)
+                finally:
+                    _lock.release()
+                return self.response(saved=True)
             name=body.get('name','')
             if action=='restore' and (not isinstance(name,str) or not archive.NAME.fullmatch(name)
                                       or archive.BACKUPS/name not in archive.listing() or body.get('confirm')!='복구'):

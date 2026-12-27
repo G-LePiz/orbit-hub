@@ -167,7 +167,7 @@ def smart_alerts(now,note):
             snapshots[slot]=row
     sensors['smart']=output
 
-def assess(d,now,hw):
+def assess(d,now,hw,db_notes=()):
     active=health['active']
     cfg=health['config']
     def note(k,level,title,reason,advice):
@@ -179,6 +179,8 @@ def assess(d,now,hw):
         else:active.pop(k)
         health['events'].insert(0,item)
         del health['events'][100:]
+    for item in db_notes:
+        note(*item)
     def duration(k,on):
         if not on:
             timers.pop(k,None)

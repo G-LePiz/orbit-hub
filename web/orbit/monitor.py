@@ -2,7 +2,7 @@ import json
 import time
 from pathlib import Path
 
-from . import runtime
+from . import runtime, dbwatch
 from .control import dsm_status
 from .health import assess, hardware, health, health_lock, protection, save_health
 from .history import collect_usage
@@ -21,18 +21,21 @@ def watch_health():
                 if abs(now-d['time'])>=45:d=None
                 else:d.update(host_metrics())
             except (OSError,ValueError,KeyError):d=None
+            if tick%6==0:
+                try:dbwatch.probe()
+                except Exception as exc:print('database check:',type(exc).__name__,flush=True)
             try:collect_usage(d,now)
             except Exception as exc:print('usage history:',type(exc).__name__,flush=True)
             try:hw=dict(hardware(),ops=protection(now)) if tick%6==0 else None
             except OSError:hw=None
             with health_lock:
-                assess(d,now,hw)
+                assess(d,now,hw,dbwatch.notices(now))
                 version=(health['seq'],tuple(x['time'] for x in health.get('smart',{}).values()))
                 if saved!=version:
                     save_health()
                     saved=version
                 events,seq=list(health['events']),health['seq']
-            if runtime.push_service:
+            if runtime.push_service and not dbwatch.misses:
                 runtime.push_service.publish(events,seq)
                 info=dsm_status(now)
                 if info and info['available']:

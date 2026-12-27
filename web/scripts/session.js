@@ -38,7 +38,7 @@ detail.addEventListener('submit',e=>{
 });
 function expired(){if(!leavingHub&&!window.hubUpdating)location.replace('/?expired=1')}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-function sessionCheck(r){if(r.status===401||r.status===403||r.headers.get('X-Orbit-User')!==account.key){expired();throw Error('session')}}
+function sessionCheck(r){if(r.status===503){if(r.headers.get('X-Orbit-Database')==='offline')location.replace('/');throw Error('unavailable')}if(r.status===401||r.status===403||r.headers.get('X-Orbit-User')!==account.key){expired();throw Error('session')}}
 const profile=document.getElementById('profile');
 profile.querySelector('b').textContent=account.name[0].toUpperCase();
 profile.querySelector('span').textContent=account.name;

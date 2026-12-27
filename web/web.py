@@ -23,7 +23,9 @@ from orbit.monitor import watch_health
 from orbit.pages import page_template
 from orbit.pwa import PUSH_FILE, push_role
 from orbit.server import Web
-from orbit import archive, maintenance
+from orbit import archive, maintenance, dbwatch
+from orbit.storage import DBError,db
+from contextlib import closing
 
 
 APP_VERSION = (ROOT / 'VERSION').read_text().strip()
@@ -44,7 +46,27 @@ def main():
             print('Restore verified')
             return
         raise SystemExit('web.py [backups | restore BACKUP_NAME]')
+    if archive.MARK.exists():
+        # Keep a DB-independent page available during a database restart.
+        class Waiting(Web):
+            def do_GET(self):
+                return self.unavailable()
+            do_POST=do_HEAD=do_GET
+        waiting=None
+        while True:
+            try:
+                with closing(db()) as c:
+                    c.execute('SELECT 1')
+                break
+            except DBError:
+                if waiting is None:
+                    waiting=ThreadingHTTPServer(('0.0.0.0',8080),Waiting)
+                    waiting.timeout=2
+                waiting.handle_request()
+        if waiting:
+            waiting.server_close()
     archive.initialize(APP_VERSION)
+    dbwatch.read_state()
     init_accounts()
     threading.Thread(target=maintenance.automatic,daemon=True).start()
     if health_file.exists():

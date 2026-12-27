@@ -1,5 +1,6 @@
 """Short-lived PostgreSQL transactions over the private local socket."""
 import queue
+import time
 import threading
 from pathlib import Path
 
@@ -9,7 +10,7 @@ dbapi.paramstyle = "qmark"
 DBError = dbapi.Error
 DATA = Path('/tmp')
 SOCKET = '/run/orbit-db/.s.PGSQL.5432'
-_idle = queue.LifoQueue(maxsize=4)
+_idle = queue.LifoQueue(maxsize=3)
 _slots = threading.BoundedSemaphore(16)
 
 
@@ -77,7 +78,7 @@ class Transaction:
             return
         try:
             raw.rollback()
-            _idle.put_nowait(raw)
+            _idle.put_nowait((time.monotonic(),raw))
         except (queue.Full, DBError, OSError):
             discard(raw)
         finally:
@@ -97,9 +98,20 @@ def db():
     try:
         while True:
             try:
-                raw = _idle.get_nowait()
+                idle_since, raw = _idle.get_nowait()
+                if time.monotonic()-idle_since>90:
+                    discard(raw)
+                    continue
             except queue.Empty:
-                return Transaction(connect())
+                # Only retry opening the connection. Never replay a write.
+                try:
+                    return Transaction(connect())
+                except (OSError,DBError):
+                    time.sleep(.15)
+                    try:
+                        return Transaction(connect())
+                    except OSError as exc:
+                        raise DBError('unavailable') from exc
             try:
                 raw.cursor().execute('SELECT 1')
                 raw.rollback()
