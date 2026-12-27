@@ -38,6 +38,7 @@
     /* @include styles/mobile.css */
     /* @include styles/access.css */
     /* @include styles/quick.css */
+    /* @include styles/hubs.css */
   </style>
   <header>
     <script>
@@ -88,7 +89,47 @@
     <section id="overview">
       <div id="sky">
         <canvas></canvas
-        ><button id="device" aria-label="{{model}} 제품 정보"><span class="product"></span></button>
+        ><button id="device" aria-label="{{model}} 제품 정보">
+          <span class="deviceHalo" aria-hidden="true"
+            ><svg viewBox="0 0 320 180" fill="none">
+              <g transform="rotate(18 160 90)">
+                <ellipse
+                  cx="160"
+                  cy="90"
+                  rx="142"
+                  ry="37"
+                  stroke="#539bfa"
+                  stroke-width="1.5"
+                  opacity=".53"
+                />
+                <circle cx="18" cy="90" r="5" fill="#599cff" />
+              </g>
+              <g transform="rotate(-18 160 90)">
+                <ellipse
+                  cx="160"
+                  cy="90"
+                  rx="142"
+                  ry="37"
+                  stroke="#12bfae"
+                  stroke-width="1.5"
+                  opacity=".54"
+                />
+                <circle cx="302" cy="90" r="5" fill="#17c9b5" />
+              </g></svg></span
+          ><span class="product"></span>
+        </button>
+        <button id="hubSwitch" type="button" hidden aria-haspopup="dialog">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <rect x="4" y="3" width="16" height="18" rx="3" />
+            <path d="M9 7v10m4-10v10m3-2v2" /></svg
+          ><b></b><small></small>
+        </button>
         <div class="row" style="justify-content:flex-start;gap:18px">
           <h1>{{model}}</h1>
           <b class="good">연결 대기</b>
@@ -377,6 +418,7 @@
     /* @include scripts/picker.js */
     /* @include scripts/install.js */
     /* @include scripts/mobile.js */
+    /* @include scripts/hubs.js */
     /* @include scripts/quick.js */
   </script>
 </html>

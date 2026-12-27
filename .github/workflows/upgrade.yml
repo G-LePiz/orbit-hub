@@ -42,6 +42,7 @@ jobs:
       - run: node .github/diagnosis_checks.cjs
       - run: node .github/mobile_checks.cjs
       - run: node .github/quick_checks.cjs
+      - run: node .github/hub_checks.cjs
   upgrade:
     strategy:
       fail-fast: false

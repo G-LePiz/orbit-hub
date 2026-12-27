@@ -22,6 +22,7 @@ function quickCatalog() {
     add('page:' + name, name, () => view(index), name === 'Docker' ? '도커 컨테이너' : '', '메뉴'),
   )
   add('settings', '대시보드 설정', openSettings, '테마 시계 시작 화면')
+  add('hub-switch', 'NAS 전환', () => showHubs(), '나스 장치 추가 주소')
   add('layout', '홈 위젯 편집', () => {
     view(0)
     $('#layoutEdit').click()

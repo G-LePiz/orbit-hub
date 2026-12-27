@@ -1,0 +1,300 @@
+#sky {
+  overflow: hidden;
+}
+#device .deviceHalo {
+  position: absolute;
+  inset: -8% -65%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, #65cff538, transparent);
+}
+.deviceHalo svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+#hubSwitch[hidden] {
+  display: none;
+}
+#hubSwitch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 16px;
+  padding: 6px 11px 6px 10px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--act);
+  font:
+    620 13px Pretendard,
+    sans-serif;
+  margin: 0 0 12px;
+  min-height: 34px;
+  max-width: 61%;
+  box-shadow: 0 3px 9px #0b2b6010;
+}
+#hubSwitch b {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#hubSwitch small {
+  font-weight: 700;
+  font-size: 11px;
+  background: var(--track);
+  border-radius: 8px;
+  min-width: 19px;
+  line-height: 18px;
+}
+#hubSwitch svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#hubSwitch:after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin: -3px 2px 0 1px;
+  border-right: 1.6px solid;
+  border-bottom: 1.6px solid;
+  transform: rotate(45deg);
+}
+#hubSwitch:hover,
+.hubCard:hover,
+.hubAdd:hover {
+  border-color: var(--act);
+}
+#sky:has(#hubSwitch:not([hidden])) #device {
+  max-height: 158px;
+  top: 50%;
+  translate: 0 -50%;
+}
+#sky .row h1 {
+  overflow-wrap: anywhere;
+  max-width: 43%;
+}
+.hubList {
+  display: grid;
+  gap: 10px;
+  margin-block: 14px;
+}
+.hubCard {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 19px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  padding: 6px;
+  transition: border-color 0.2s;
+}
+.hubCard.here {
+  background: color-mix(in srgb, var(--act) 8%, var(--glass));
+  border-color: color-mix(in srgb, var(--act) 30%, var(--line));
+}
+#detail .hubCard .hubTarget {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  gap: 12px;
+  color: var(--ink);
+  border-radius: 13px;
+  text-decoration: none;
+  position: relative;
+}
+.hubText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px;
+  flex: 1;
+}
+.hubText b {
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.hubText small {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--dim);
+}
+.hubGlyph,
+.hubTransit {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--track);
+  color: var(--act);
+  flex: none;
+}
+.hubTransit {
+  position: absolute;
+  left: 8px;
+  z-index: 2;
+  background: var(--card);
+  box-shadow: 0 3px 15px #1439671f;
+}
+.hubGlyph svg {
+  width: 22px;
+  height: 22px;
+}
+.hubGlyph .orbit-mark,
+.hubTransit svg {
+  width: 36px;
+  height: 36px;
+}
+.hubHere,
+.hubArrow {
+  color: var(--act);
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.hubArrow {
+  font-size: 18px;
+}
+#detail .hubEdit {
+  margin: 0;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  padding: 10px;
+  background: none;
+  color: var(--dim);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+}
+.hubEdit svg {
+  width: 17px;
+  height: 17px;
+}
+#detail .hubEdit:hover {
+  background: var(--track);
+  color: var(--act);
+}
+#detail .hubAdd {
+  width: 100%;
+  margin: 0;
+  height: 45px;
+  border-radius: 15px;
+  background: var(--track);
+  border: 1px solid var(--line);
+  color: var(--act);
+  font-size: 14px;
+  font-weight: 650;
+}
+#detail .hubHint {
+  margin: 14px 3px 2px;
+  line-height: 1.65;
+  color: var(--dim);
+  font-size: 13px;
+}
+#detail .hubField {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  margin: 18px 0 0;
+}
+#detail .hubField input {
+  width: 100%;
+  font:
+    500 16px Pretendard,
+    sans-serif;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin: 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--track);
+  color: var(--ink);
+}
+.hubActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+#detail .hubActions button {
+  flex: 1;
+  margin: 0;
+  height: 44px;
+}
+#detail .hubRemove {
+  display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 10px auto 0;
+  color: var(--dim);
+  padding: 12px;
+}
+.hubError:not(:empty) {
+  display: block;
+  margin: 10px 0;
+  color: #b44118;
+}
+.dark .hubError:not(:empty) {
+  color: #ffc598;
+}
+@media (max-width: 680px) {
+  #sky:has(#hubSwitch:not([hidden])) #device {
+    top: 35%;
+    height: 38%;
+  }
+  #hubSwitch {
+    margin-bottom: 8px;
+  }
+  #sky .row h1 {
+    max-width: 43%;
+    font-size: clamp(20px, 6vw, 28px);
+  }
+  #detail .hubCard .hubTarget {
+    gap: 8px;
+  }
+  .hubCard {
+    padding: 3px;
+  }
+  .hubText b {
+    font-size: 14px;
+  }
+  #detail .hubEdit {
+    width: 34px;
+    padding: 6px;
+  }
+}
+@media (max-width: 430px) {
+  #sky:has(#hubSwitch:not([hidden])) #device {
+    height: 31%;
+    right: 6%;
+  }
+  #device .deviceHalo {
+    inset: -8% -36%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hubCard {
+    animation: hubAppear 0.23s ease-out;
+  }
+  .hubTarget:hover .hubArrow {
+    transform: translate(1px, -1px);
+  }
+}
+@keyframes hubAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

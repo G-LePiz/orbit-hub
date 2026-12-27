@@ -101,6 +101,12 @@ function openSettings() {
     }
   };
   group("설정", [
+    [
+      "hubDirectory",
+      "NAS 전환",
+      hubs.links.length ? hubs.links.length + 1 + "대" : "NAS 추가",
+      showHubs
+    ],
     ...touchLayout.matches || installRequest || standaloneMode ? [["installHub", "홈 화면 앱", standaloneMode ? "사용 중" : "설치 안내", showInstall]] : [],
     ...viewer ? [] : [["editApps", "앱 편집", "", () => edit()]],
     ...admin ? [
