@@ -206,7 +206,7 @@ class Push:
         )
 
     # --- alerts --------------------------------------------------------
-    def publish(self, events, seq, now=None):
+    def publish(self, events, seq, now=None, *, minimum=None, recovery=True, quiet=False):
         """Queue notifications for health changes. events are newest first; call this regularly.
 
         Worse news goes out at once. Better news waits until it has held for SETTLE seconds, so
@@ -224,7 +224,16 @@ class Push:
             changed = cursor != seq
             self.state['cursor'] = seq
             # Keep only the latest change of each item.
-            latest = {e['key']: e for e in fresh}
+            held = self.state.pop('quiet_events', {})
+            if cursor is None or seq < cursor:
+                held.clear()
+            latest = {**held, **{e['key']: e for e in fresh}}
+            if quiet:
+                self.state['quiet_events'] = latest
+                if changed:
+                    self.save()
+                return
+            changed = changed or bool(held)
             for sid, sub in list(self.state['subs'].items()):
                 alerted = sub['alerted']
                 if not latest and not any(a['low'] is not None for a in alerted.values()):
@@ -237,14 +246,25 @@ class Push:
                     if role != 'admin' and key.startswith(('app:', 'ops:')):
                         continue
                     a, level = alerted.get(key), e['level']
-                    if level >= sub['level'] and (a is None or level > a['told']):
+                    threshold = max(sub['level'], minimum(key) if minimum else 1)
+                    if threshold == 3:
+                        changed = changed or key in alerted
+                        alerted.pop(key, None)
+                        continue
+                    if level >= threshold and (a is None or level > a['told']):
                         items.append(e)
                         alerted[key] = dict(told=level, low=None, event=e)
                         changed = True
                     elif a is not None:
                         a['event'] = e
                         a['low'] = (
-                            None if level >= a['told'] else (now if a['low'] is None else a['low'])
+                            None
+                            if level >= a['told']
+                            else (
+                                max(e.get('time', now), now - SETTLE)
+                                if a['low'] is None
+                                else a['low']
+                            )
                         )
                         changed = True
                 for key, a in list(alerted.items()):
@@ -254,7 +274,12 @@ class Push:
                     if a['event']['level']:
                         a.update(told=a['event']['level'], low=None)
                     else:
-                        items.append(a['event'])
+                        if (
+                            recovery
+                            and (not minimum or minimum(key) != 3)
+                            and (role == 'admin' or not key.startswith(('ops:', 'app:')))
+                        ):
+                            items.append(a['event'])
                         alerted.pop(key)
                 if items:
                     self.enqueue(sid, message(items))

@@ -2,7 +2,7 @@ import json
 import time
 from pathlib import Path
 
-from . import dbwatch, runtime
+from . import dbwatch, notice_rules, runtime
 from .control import dsm_status
 from .health import assess, hardware, health, health_lock, protection, save_health
 from .history import collect_usage
@@ -48,7 +48,15 @@ def watch_health():
                     saved = version
                 events, seq = list(health['events']), health['seq']
             if runtime.push_service and not dbwatch.misses:
-                runtime.push_service.publish(events, seq)
+                policy = notice_rules.config['policy']
+                runtime.push_service.publish(
+                    events,
+                    seq,
+                    now,
+                    quiet=notice_rules.quiet(policy, now),
+                    minimum=lambda key: policy['levels'][notice_rules.group(key)],
+                    recovery=policy['recovery'],
+                )
                 info = dsm_status(now)
                 if info and info['available']:
                     # Once per new version; without a version name, once per installed version.

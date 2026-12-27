@@ -98,7 +98,10 @@ function openSettings() {
         ]
       : []),
     ...(account.dbOwner
-      ? [['launchDatabase', '데이터베이스 관리', 'PostgreSQL', databasePanel]]
+      ? [
+          ['launchNotices', '알림 발송 설정', '채널 · 방해 금지', noticeSettings],
+          ['launchDatabase', '데이터베이스 관리', 'PostgreSQL', databasePanel],
+        ]
       : []),
     ...(account.local ? [['changePassword', '비밀번호 변경', '', () => changePass()]] : []),
   ])
