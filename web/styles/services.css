@@ -1,0 +1,207 @@
+#services[hidden],
+#svcAdd[hidden],
+main:has(#services:not([hidden])) #healthStrip {
+  display: none;
+}
+#services {
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  --svcWarn: #ba5319;
+}
+.dark #services {
+  --svcWarn: #ffb679;
+}
+.svcHead,
+.svcTools,
+.svcChart,
+#svcSummary,
+.svcStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svcHead h2,
+.svcHead h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#svcTime,
+.svcAddress,
+.svcChart small,
+.svcStats,
+#svcSummary {
+  color: var(--dim);
+  font-size: 13px;
+}
+#svcTime,
+.svcAddress {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.svcTools .options button {
+  flex: none;
+  white-space: nowrap;
+  min-width: 54px;
+}
+.svcTools .options {
+  margin: 0;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: var(--track);
+  border-radius: 16px;
+}
+.svcTools .options button,
+.svcInfo {
+  background: none;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  padding: 7px 13px;
+  border-radius: 12px;
+}
+.svcTools .options button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--act);
+  box-shadow: 0 2px 6px #13386812;
+}
+.svcInfo {
+  padding-left: 0;
+  color: var(--act);
+}
+#svcSummary,
+.svcCard {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+#svcSummary {
+  margin: 20px 0;
+  gap: 0;
+}
+#svcSummary div,
+.svcStats div {
+  flex: 1;
+}
+#svcSummary div {
+  text-align: center;
+}
+#svcSummary div + div {
+  border-left: 1px solid var(--line);
+}
+#svcSummary b,
+.svcStats b {
+  color: var(--ink);
+  font-size: 20px;
+  display: block;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+#svcGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.svcState {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--svcWarn);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 20px;
+  padding: 6px 10px;
+}
+.svcState.ok {
+  color: var(--mint);
+}
+.svcState.paused,
+.svcState.waiting {
+  color: var(--dim);
+}
+.svcState.down {
+  color: #eb5365;
+}
+.svcStats {
+  margin: 24px 0 16px;
+  gap: 4px;
+}
+.svcChart {
+  color: var(--act);
+  flex-wrap: wrap;
+  min-height: 96px;
+  font-size: 13px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 14px;
+  margin-bottom: 14px;
+}
+.svcChart svg {
+  width: 100%;
+  height: 74px;
+  overflow: visible;
+}
+.svcChart small {
+  font-size: 11px;
+}
+.svcDetail {
+  line-height: 1.6;
+}
+.svcDetail label,
+.svcDetail input {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+}
+.svcDetail input {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--track);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.svcDetail b {
+  text-align: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svcChart svg {
+    animation: svcAppear 0.36s ease-out;
+  }
+  @keyframes svcAppear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+@media (min-width: 781px) {
+  header nav:has(button:nth-child(5)) button {
+    width: clamp(51px, 6.2vw, 72px);
+  }
+}
+@media (max-width: 780px) {
+  #svcGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #services > .svcHead {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .svcCard {
+    padding: 18px;
+  }
+  #svcSummary {
+    padding: 16px 4px;
+  }
+  .svcStats b {
+    font-size: clamp(15px, 4.6vw, 19px);
+  }
+  .svcTools .options button {
+    padding: 7px 9px;
+  }
+}

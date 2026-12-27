@@ -17,7 +17,7 @@ from .storage import db
 
 FILE = Path('/tmp/orbit-notices.json')
 LOCK = threading.RLock()
-GROUPS = ('system', 'disk', 'docker', 'backup', 'security', 'database')
+GROUPS = ('system', 'disk', 'docker', 'backup', 'security', 'database', 'service')
 DEFAULT = dict(
     quiet=False, start='22:00', end='07:00', recovery=True, levels=dict.fromkeys(GROUPS, 1)
 )
@@ -27,6 +27,8 @@ tested = {}
 
 
 def group(key):
+    if key.startswith('ops:service:'):
+        return 'service'
     if key.startswith('ops:db:'):
         return 'database'
     if key.startswith('ops:login'):
@@ -86,6 +88,10 @@ def load():
     try:
         data = json.loads(FILE.read_bytes())
         stored = data['config']
+        # 1.12에 저장된 발송 경로와 방해 금지는 그대로 유지합니다.
+        levels = stored['policy']['levels']
+        if isinstance(levels, dict):
+            levels.setdefault('service', 1)
         checked_policy(stored['policy'])
         for name in CHANNELS:
             checked_route(name, stored['routes'][name], {})

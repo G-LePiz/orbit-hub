@@ -57,6 +57,7 @@ const noticeGroups = {
   backup: '백업',
   security: '보안',
   database: '데이터베이스',
+  service: '서비스',
 }
 const noticeChannels = { telegram: 'Telegram', discord: 'Discord', email: '이메일' }
 type NoticeChannel = keyof typeof noticeChannels

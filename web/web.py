@@ -18,7 +18,7 @@ from contextlib import closing
 from http.server import ThreadingHTTPServer
 
 import certifi
-from orbit import archive, dbwatch, maintenance, notice_rules, notice_worker, runtime
+from orbit import archive, dbwatch, maintenance, notice_rules, notice_worker, runtime, services
 from orbit.accounts import init_accounts
 from orbit.auth import SITE
 from orbit.branding import BRAND_DEFAULT, BRAND_FILE, save_brand
@@ -91,6 +91,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError):
             print('push unavailable', flush=True)
     threading.Thread(target=watch_health, daemon=True).start()
+    threading.Thread(target=services.run, daemon=True).start()
     if not BRAND_FILE.exists():
         try:
             save_brand(BRAND_DEFAULT)

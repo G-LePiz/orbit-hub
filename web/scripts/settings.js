@@ -1,6 +1,7 @@
 // Generated from frontend/src/home/settings.ts — npm run build
 function view(i) {
   settleAll();
+  servicePage.show(admin && i === 4);
   $("#ops").hidden = !admin || i !== 0;
   historyPanel.hidden = !monitoring || i !== (admin ? 3 : 2);
   if (!historyPanel.hidden) fetchHistory();
@@ -20,14 +21,12 @@ function view(i) {
   if (dashboardReady) showDashboard(false);
 }
 ;
-(admin ? ["홈", "앱", "Docker", "통계"] : viewer ? ["홈", "앱", "통계"] : ["홈", "앱"]).forEach(
-  (n, i) => {
-    const b = document.createElement("button");
-    b.textContent = n;
-    b.onclick = () => view(i);
-    $("nav").append(b);
-  }
-);
+(admin ? ["홈", "앱", "Docker", "통계", "서비스"] : viewer ? ["홈", "앱", "통계"] : ["홈", "앱"]).forEach((n, i) => {
+  const b = document.createElement("button");
+  b.textContent = n;
+  b.onclick = () => view(i);
+  $("nav").append(b);
+});
 $("nav").style.setProperty("--tabs", String($("nav").children.length));
 view(0);
 $("#more").onclick = () => view(2);

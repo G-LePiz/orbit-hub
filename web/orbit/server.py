@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, notice_rules, runtime, widgets
+from . import auth, notice_rules, runtime, services, widgets
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -121,6 +121,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/api/sso',
         ):
             return self.accounts()
+        if self.path == '/api/services':
+            return services.action(self)
         if self.path == '/api/notifications':
             return notice_rules.action(self)
         if self.path == '/api/layout':

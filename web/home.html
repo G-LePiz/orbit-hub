@@ -28,6 +28,7 @@
     /* @include styles/projects.css */
     /* @include styles/account_and_updates.css */
     /* @include styles/widgets.css */
+    /* @include styles/services.css */
     /* @include styles/notices.css */
   </style>
   <header>
@@ -265,6 +266,24 @@
         </div>
       </div>
     </section>
+    <section id="services" hidden aria-label="서비스 모니터링">
+      <div class="svcHead">
+        <div>
+          <h2>서비스 모니터링</h2>
+          <small id="svcTime">5분 간격 · NAS에서 측정</small>
+        </div>
+        <div class="svcTools">
+          <div class="options" role="group" aria-label="서비스 조회 기간">
+            <button aria-pressed="true" data-days="1">24시간</button
+            ><button aria-pressed="false" data-days="7">7일</button>
+          </div>
+          <button class="link" id="svcAdd" hidden>＋ 서비스 추가</button>
+        </div>
+      </div>
+      <div id="svcSummary"></div>
+      <div id="svcGrid"></div>
+      <p id="svcNote" role="status"></p>
+    </section>
   </main>
   <dialog aria-labelledby="title">
     <div class="row">
@@ -325,6 +344,8 @@
     /* @include scripts/database_chart.js */
     /* @include scripts/database.js */
     /* @include scripts/widgets.js */
+    /* @include scripts/service_chart.js */
+    /* @include scripts/services.js */
     /* @include scripts/notices.js */
     /* @include scripts/settings.js */
 
