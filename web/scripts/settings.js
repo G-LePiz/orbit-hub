@@ -13,6 +13,7 @@ function view(i) {
   );
   $("#traffic").hidden = !monitoring || !!i;
   $(".columns").style.display = i ? "block" : "grid";
+  homeWidgets.setHome(i === 0);
   $("#more").hidden = !!i;
   table(admin && i === 2);
   scrollTo(0, 0);

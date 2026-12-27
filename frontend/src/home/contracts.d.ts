@@ -13,6 +13,7 @@ interface SessionProfile {
   until: number
   migrate?: boolean
   dbOwner: boolean
+  layouts?: Partial<Record<HomeScreen, WidgetRow[]>>
 }
 interface DiskReading {
   status: string

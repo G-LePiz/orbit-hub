@@ -1,0 +1,201 @@
+#layoutEdit[hidden],
+main.widgetGrid .widgetOff {
+  display: none !important;
+}
+main.widgetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+main.widgetGrid .columns,
+main.widgetGrid #ops:not([hidden]) {
+  display: contents !important;
+}
+.widgetGrid :is(#overview, #docker, #healthStrip, .widgetWide) {
+  grid-column: 1/-1;
+}
+.widgetGrid #healthStrip {
+  margin: 0;
+}
+.widgetGrid .panel {
+  min-width: 0;
+}
+.widgetCompact#overview #sky {
+  min-height: 0;
+  padding-block: 16px;
+}
+.widgetCompact#overview #sky :is(#device, #land, canvas) {
+  display: none;
+}
+.widgetCompact#docker #rows > :is(.grp, .usage:not(.labels)):nth-child(n + 6),
+.widgetCompact#launcher .apps > :nth-child(n + 4),
+.widgetCompact#traffic #graph,
+#ops button.widgetCompact small {
+  display: none;
+}
+.widgetCompact#traffic .rates {
+  margin-bottom: 0;
+}
+#widgetEditor {
+  width: min(490px, 94vw);
+  max-width: 94vw;
+  padding: 22px;
+}
+#widgetEditor .widgetHint,
+#widgetEditor small {
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.55;
+}
+#widgetEditor small {
+  margin: 12px 0;
+  display: block;
+}
+.widgetList {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.widgetList > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 60px;
+  border-top: 1px solid var(--line);
+  transition: background 0.18s;
+}
+.widgetList b {
+  flex: 1;
+  font-size: 14px;
+  word-break: keep-all;
+}
+.widgetList .isOff b {
+  color: var(--dim);
+  font-weight: 500;
+}
+.widgetList button,
+.widgetList .grip {
+  display: grid;
+  place-items: center;
+  color: var(--act);
+  width: 34px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--track);
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.widgetList .grip {
+  font-size: 22px;
+  color: var(--dim);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  background: none;
+  width: 26px;
+}
+.widgetList .dragging {
+  opacity: 0.6;
+}
+.widgetList .dropHere {
+  background: var(--track);
+  box-shadow: inset 3px 0 var(--act);
+}
+.widgetList button:disabled {
+  opacity: 0.38;
+}
+.widgetList .widgetSize {
+  font-size: 12px;
+  width: 48px;
+}
+.widgetList .widgetSwitch {
+  width: 40px;
+  background: none;
+  position: relative;
+}
+.widgetSwitch::before,
+.widgetSwitch::after {
+  content: '';
+  position: absolute;
+  border-radius: 99px;
+}
+.widgetSwitch::before {
+  width: 38px;
+  height: 22px;
+  background: var(--dim);
+}
+.widgetSwitch::after {
+  width: 16px;
+  height: 16px;
+  background: white;
+  transform: translateX(-8px);
+}
+.widgetSwitch[aria-pressed='true']::before,
+.widgetList .widgetSize[aria-pressed='true'],
+#widgetEditor [data-save] {
+  background: var(--act);
+  color: var(--card);
+}
+.widgetSwitch[aria-pressed='true']::after {
+  transform: translateX(8px);
+  background: var(--card);
+}
+.widgetFoot {
+  display: flex;
+  gap: 8px;
+}
+.widgetFoot [data-reset] {
+  margin-right: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .widgetSwitch::after {
+    transition: transform 0.2s;
+  }
+  #widgetEditor[open] .widgetList > div {
+    animation: widgetEnter 0.23s ease-out;
+  }
+  @keyframes widgetEnter {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+  }
+}
+@media (max-width: 780px) {
+  main.widgetGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  header > div {
+    gap: 5px;
+  }
+}
+@media (max-width: 490px) {
+  #widgetEditor {
+    padding: 16px 12px;
+  }
+  .widgetList > div {
+    gap: 4px;
+  }
+  .widgetList button {
+    width: 30px;
+  }
+  .widgetList b {
+    font-size: 13px;
+  }
+  .widgetList .grip {
+    width: 22px;
+  }
+  .widgetList .widgetSize {
+    width: 40px;
+  }
+  .widgetFoot .link {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 370px) {
+  header .brand .wordmark {
+    display: none;
+  }
+}

@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1']
+        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1','1.10.2']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -106,6 +106,7 @@ jobs:
           PY
           dc up -d --force-recreate web collector
           dc exec -T web python -IB /app/web.py backups | grep '^before-'
+          dc exec -T web python -IB - < .github/widget_checks.py
           dc stop postgres
           test "$(curl -so /tmp/offline -w '%{http_code}' http://127.0.0.1:18761/login)" = 503
           grep -q "다시 연결" /tmp/offline

@@ -27,6 +27,7 @@
     /* @include styles/database.css */
     /* @include styles/projects.css */
     /* @include styles/account_and_updates.css */
+    /* @include styles/widgets.css */
   </style>
   <header>
     <script>
@@ -83,6 +84,27 @@
       <span class="demo">수집 대기</span><span id="time"></span
       ><button class="icon" id="theme" aria-label="테마 전환"></button
       ><button class="icon" id="healthBell" hidden aria-label="알림 센터"></button
+      ><button
+        class="icon"
+        id="layoutEdit"
+        aria-label="홈 위젯 편집"
+        title="홈 위젯 편집"
+        aria-haspopup="dialog"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="19"
+          height="19"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <rect x="3" y="3" width="7" height="7" rx="2" />
+          <rect x="14" y="3" width="7" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <path d="M17.5 14v7M14 17.5h7" stroke-linecap="round" />
+        </svg></button
       ><button class="icon" id="settings" aria-label="설정"></button
       ><button id="profile" aria-label="내 계정"><b></b><span></span></button>
     </div>
@@ -301,6 +323,7 @@
 
     /* @include scripts/database_chart.js */
     /* @include scripts/database.js */
+    /* @include scripts/widgets.js */
     /* @include scripts/settings.js */
 
     /* @include scripts/updates.js */

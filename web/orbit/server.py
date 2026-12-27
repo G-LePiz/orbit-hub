@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, runtime
+from . import auth, runtime, widgets
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -121,6 +121,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/api/sso',
         ):
             return self.accounts()
+        if self.path == '/api/layout':
+            return widgets.save_layout(self)
         if self.path == '/api/database':
             return self.database_action()
         if self.path == '/api/push':
@@ -317,6 +319,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return self.reply(404)
         with closing(db()) as c:
             profile = active_profile(self.getcookie(SID), c)
+            if profile and url.path in ('/', '/login'):
+                profile = dict(profile, layouts=widgets.layouts(c, profile))
         if not profile:
             if url.path in ('/api/status', '/api/history'):
                 return self.reply(401)
