@@ -4,7 +4,11 @@
 Uses DSM's own web API (not a published one), so every failure falls back to
 telling the installer how to add the entry by hand. Existing entries are never changed.
 """
-import json, re, subprocess, sys
+
+import json
+import re
+import subprocess
+import sys
 
 WEBAPI = '/usr/syno/bin/synowebapi'
 API = 'SYNO.Core.AppPortal.ReverseProxy'
@@ -16,7 +20,7 @@ def call(method, **params):
     args += ['%s=%s' % (k, json.dumps(v, ensure_ascii=False)) for k, v in params.items()]
     done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
     text = done.stdout.decode('utf-8', 'replace')
-    reply = json.loads(text[text.index('{'):])
+    reply = json.loads(text[text.index('{') :])
     if not reply.get('success'):
         raise ValueError('DSM error %s' % (reply.get('error') or {}).get('code'))
     return reply.get('data') or {}
@@ -47,11 +51,20 @@ def ensure(site):
     row = find(entries(), host, port)
     if row:
         return 'exists' if (row.get('backend') or {}).get('port') == PORT else 'taken'
-    call('create', entry=dict(
-        description='Orbit Hub', proxy_connect_timeout=60, proxy_read_timeout=60, proxy_send_timeout=60,
-        proxy_http_version=1, proxy_intercept_errors=False, customize_headers=[],
-        frontend=dict(acl=None, fqdn=host, port=port, protocol=1, https=dict(hsts=False)),
-        backend=dict(fqdn='127.0.0.1', port=PORT, protocol=0)))
+    call(
+        'create',
+        entry=dict(
+            description='Orbit Hub',
+            proxy_connect_timeout=60,
+            proxy_read_timeout=60,
+            proxy_send_timeout=60,
+            proxy_http_version=1,
+            proxy_intercept_errors=False,
+            customize_headers=[],
+            frontend=dict(acl=None, fqdn=host, port=port, protocol=1, https=dict(hsts=False)),
+            backend=dict(fqdn='127.0.0.1', port=PORT, protocol=0),
+        ),
+    )
     if not find(entries(), host, port):
         raise ValueError('entry missing after create')
     return 'created'
@@ -70,14 +83,29 @@ def main(args):
     site = args[0]
     try:
         result = ensure(site)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as err:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        subprocess.TimeoutExpired,
+    ) as err:
         print('역방향 프록시를 자동으로 만들지 못했습니다 (%s).' % err)
-        print('제어판 → 로그인 포털 → 고급 → 역방향 프록시에서 %s → http://localhost:%d 을 직접 만드세요.' % (site, PORT))
+        print(
+            '제어판 → 로그인 포털 → 고급 → 역방향 프록시에서 %s → http://localhost:%d 을 직접 만드세요.'
+            % (site, PORT)
+        )
         return 1
     if result == 'taken':
-        print('%s 는 이미 다른 서비스가 쓰고 있어 건드리지 않았습니다. 다른 주소를 사용하세요.' % site)
+        print(
+            '%s 는 이미 다른 서비스가 쓰고 있어 건드리지 않았습니다. 다른 주소를 사용하세요.' % site
+        )
         return 1
-    print('역방향 프록시: %s → http://localhost:%d (%s)' % (site, PORT, '만들었습니다' if result == 'created' else '이미 있습니다'))
+    print(
+        '역방향 프록시: %s → http://localhost:%d (%s)'
+        % (site, PORT, '만들었습니다' if result == 'created' else '이미 있습니다')
+    )
     return 0
 
 

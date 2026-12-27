@@ -94,7 +94,8 @@ function orbitPicker(select) {
   trigger.setAttribute("popovertarget", String(list.id));
   trigger.onclick = (e) => {
     e.preventDefault();
-    open() ? close() : show();
+    if (open()) close();
+    else show();
   };
   trigger.onkeydown = (e) => {
     if (e.key === "Tab") {

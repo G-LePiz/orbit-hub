@@ -41,7 +41,8 @@ function paintProtection(o) {
   box.replaceChildren();
   if (isBackup) {
     row("Hyper Backup", o?.sample ? "수집 " + date(o.sample) : "DSM 수집 대기");
-    if (!tasks?.length) row("작업 목록", tasks ? "등록된 작업 없음" : "최신 결과를 확인할 수 없습니다.");
+    if (!tasks?.length)
+      row("작업 목록", tasks ? "등록된 작업 없음" : "최신 결과를 확인할 수 없습니다.");
     for (const t of tasks || []) {
       const duration = t.end && t.start ? " · " + Math.floor((t.end - t.start) / 60) + "분 " + (t.end - t.start) % 60 + "초" : "";
       row(

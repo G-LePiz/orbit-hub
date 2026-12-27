@@ -10,7 +10,9 @@ async function accountPost(url, payload = {}) {
     throw Error("다시 로그인하세요.");
   }
   if (!r.ok)
-    throw Error((await r.json().catch(() => ({}))).error || "저장할 수 없습니다. 권한과 설정을 확인하세요.");
+    throw Error(
+      (await r.json().catch(() => ({}))).error || "저장할 수 없습니다. 권한과 설정을 확인하세요."
+    );
   return r.status === 204 ? {} : r.json();
 }
 function acctBox(title, body) {
@@ -214,7 +216,12 @@ async function accounts(tab = "users", note = "") {
       }
       box.querySelector("form").onsubmit = async (e) => {
         e.preventDefault();
-        if ((!d.checked && modes.dsm || !l.checked && modes.local) && !await ask("로그인 방식을 끌까요?", "해당 로그인 방식의 모든 세션이 종료됩니다.", "끄기", true))
+        if ((!d.checked && modes.dsm || !l.checked && modes.local) && !await ask(
+          "로그인 방식을 끌까요?",
+          "해당 로그인 방식의 모든 세션이 종료됩니다.",
+          "끄기",
+          true
+        ))
           return;
         try {
           const v = await accountPost("accounts/modes", { dsm: d.checked, local: l.checked });

@@ -2,13 +2,17 @@
 const seasons = ["봄", "여름", "가을", "겨울"], times = ["아침", "낮", "노을", "밤"];
 let manual = null, last = "";
 try {
-  let s = JSON.parse(loadPref("orbitQuietScene"));
-  if (Array.isArray(s) && s.length === 2 && s.every((x) => Number.isInteger(x) && x >= 0 && x < 4)) manual = s;
+  const s = JSON.parse(loadPref("orbitQuietScene"));
+  if (Array.isArray(s) && s.length === 2 && s.every((x) => Number.isInteger(x) && x >= 0 && x < 4))
+    manual = s;
 } catch {
 }
 function nowScene() {
-  let n = /* @__PURE__ */ new Date(), h = n.getHours();
-  return [Math.floor((n.getMonth() + 10) % 12 / 3), h < 5 || h >= 20 ? 3 : h < 9 ? 0 : h < 17 ? 1 : 2];
+  const n = /* @__PURE__ */ new Date(), h = n.getHours();
+  return [
+    Math.floor((n.getMonth() + 10) % 12 / 3),
+    h < 5 || h >= 20 ? 3 : h < 9 ? 0 : h < 17 ? 1 : 2
+  ];
 }
 const motionPref = matchMedia("(prefers-reduced-motion: reduce)");
 let intensity = Number(loadPref("skyMotion") ?? 2), skyTimer, skyVisible = true;
@@ -67,7 +71,13 @@ function sky() {
   const sec = moving ? performance.now() / 1e3 : 0, amp = moving ? [0, 0.55, 1, 1.35][intensity] : 0;
   const drift = amp * Math.sin(sec * 0.24), pulse = amp * Math.sin(sec * 0.41);
   if (moving) skyTimer = setTimeout(sky, compact ? 90 : 55);
-  glow((0.82 + 0.036 * drift) * w, h * 0.24, w * 0.63, pal[0], (dark ? 0.16 : 0.46) * (1 + 0.12 * pulse));
+  glow(
+    (0.82 + 0.036 * drift) * w,
+    h * 0.24,
+    w * 0.63,
+    pal[0],
+    (dark ? 0.16 : 0.46) * (1 + 0.12 * pulse)
+  );
   glow(
     (0.56 + 0.06 * drift) * w,
     h * 0.05,
@@ -164,7 +174,7 @@ function sky() {
       g.beginPath();
       g.moveTo(0, 1);
       for (let i = 0; i < 10; i++) {
-        let a = -Math.PI * 0.72 + i * Math.PI * 0.16, r = i % 2 ? 0.42 : 1;
+        const a = -Math.PI * 0.72 + i * Math.PI * 0.16, r = i % 2 ? 0.42 : 1;
         g.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
       }
       g.closePath();
@@ -202,7 +212,7 @@ function choose(a, b) {
   refresh();
 }
 function refresh() {
-  let [s, t] = manual || nowScene();
+  const [s, t] = manual || nowScene();
   $("#choices").innerHTML = [seasons, times].map(
     (values, j) => '<div class="options">' + values.map(
       (v, i) => '<button aria-pressed="' + (i === [s, t][j]) + '" onclick="choose(' + (j ? s : i) + "," + (j ? i : t) + ')">' + v + "</button>"

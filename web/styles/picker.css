@@ -1,19 +1,107 @@
-.orbitPick{display:inline-flex;position:relative;align-items:center;vertical-align:middle;color:var(--act);margin-left:10px}
-.orbitPick select[hidden]{display:none}
-.orbitPick button.link{display:inline-grid;padding-right:34px;font-size:13px;white-space:nowrap}
-.orbitPick button span{grid-area:1/1}
-.orbitPick svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none}
-.orbitPick button[aria-expanded=true]{box-shadow:0 0 0 2px color-mix(in srgb,var(--act) 24%,transparent)}
-.orbitPick button[aria-expanded=true]+svg{transform:translateY(-50%) rotate(180deg)}
-#traffic .orbitPick{margin-left:0}
-@container(max-width:308px){#traffic .orbitPick button.link{font-size:12px;padding:8px 29px 8px 8px}}
-.orbitList{position:fixed;inset:auto;margin:0;padding:6px;overflow:auto;box-sizing:border-box;border:1px solid var(--shine);border-radius:18px;background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(20px);color:var(--ink);box-shadow:0 10px 32px var(--shadow),0 2px 8px var(--shadow),0 0 0 1px var(--line);font:inherit}
-.orbitList [role=option]{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 12px;min-height:39px;border-radius:12px;cursor:pointer;font-size:13px;font-weight:550;white-space:nowrap}
-.orbitList [aria-selected=true]{color:var(--act);background:var(--track);font-weight:700}
-.orbitList [aria-selected=true]::after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
-.orbitList .active[aria-selected=false]{background:color-mix(in srgb,var(--act) 9%,transparent);color:var(--act)}
-@media(prefers-reduced-motion:no-preference){
-.orbitPick svg{transition:transform .18s ease}
-.orbitList:popover-open{animation:pickIn .15s ease-out}
-@keyframes pickIn{from{opacity:0;transform:translateY(-3px)}}
+.orbitPick {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  vertical-align: middle;
+  color: var(--act);
+  margin-left: 10px;
+}
+.orbitPick select[hidden] {
+  display: none;
+}
+.orbitPick button.link {
+  display: inline-grid;
+  padding-right: 34px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.orbitPick button span {
+  grid-area: 1/1;
+}
+.orbitPick svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.orbitPick button[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--act) 24%, transparent);
+}
+.orbitPick button[aria-expanded='true'] + svg {
+  transform: translateY(-50%) rotate(180deg);
+}
+#traffic .orbitPick {
+  margin-left: 0;
+}
+@container (max-width:308px) {
+  #traffic .orbitPick button.link {
+    font-size: 12px;
+    padding: 8px 29px 8px 8px;
+  }
+}
+.orbitList {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--shine);
+  border-radius: 18px;
+  background: var(--card);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(20px);
+  color: var(--ink);
+  box-shadow:
+    0 10px 32px var(--shadow),
+    0 2px 8px var(--shadow),
+    0 0 0 1px var(--line);
+  font: inherit;
+}
+.orbitList [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 12px;
+  min-height: 39px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.orbitList [aria-selected='true'] {
+  color: var(--act);
+  background: var(--track);
+  font-weight: 700;
+}
+.orbitList [aria-selected='true']::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.orbitList .active[aria-selected='false'] {
+  background: color-mix(in srgb, var(--act) 9%, transparent);
+  color: var(--act);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbitPick svg {
+    transition: transform 0.18s ease;
+  }
+  .orbitList:popover-open {
+    animation: pickIn 0.15s ease-out;
+  }
+  @keyframes pickIn {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
 }

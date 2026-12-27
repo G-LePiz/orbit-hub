@@ -2,7 +2,7 @@ import json
 import time
 from pathlib import Path
 
-from . import runtime, dbwatch
+from . import dbwatch, runtime
 from .control import dsm_status
 from .health import assess, hardware, health, health_lock, protection, save_health
 from .history import collect_usage
@@ -11,40 +11,62 @@ from .notifications import announce_app, announce_images
 
 
 def watch_health():
-    tick=0
-    saved=None
+    tick = 0
+    saved = None
     while True:
         try:
-            now=int(time.time())
+            now = int(time.time())
             try:
-                d=json.loads(Path('/data/status.json').read_bytes())
-                if abs(now-d['time'])>=45:d=None
-                else:d.update(host_metrics())
-            except (OSError,ValueError,KeyError):d=None
-            if tick%6==0:
-                try:dbwatch.probe()
-                except Exception as exc:print('database check:',type(exc).__name__,flush=True)
-            try:collect_usage(d,now)
-            except Exception as exc:print('usage history:',type(exc).__name__,flush=True)
-            try:hw=dict(hardware(),ops=protection(now)) if tick%6==0 else None
-            except OSError:hw=None
+                d = json.loads(Path('/data/status.json').read_bytes())
+                if abs(now - d['time']) >= 45:
+                    d = None
+                else:
+                    d.update(host_metrics())
+            except (OSError, ValueError, KeyError):
+                d = None
+            if tick % 6 == 0:
+                try:
+                    dbwatch.probe()
+                except Exception as exc:
+                    print('database check:', type(exc).__name__, flush=True)
+            try:
+                collect_usage(d, now)
+            except Exception as exc:
+                print('usage history:', type(exc).__name__, flush=True)
+            try:
+                hw = dict(hardware(), ops=protection(now)) if tick % 6 == 0 else None
+            except OSError:
+                hw = None
             with health_lock:
-                assess(d,now,hw,dbwatch.notices(now))
-                version=(health['seq'],tuple(x['time'] for x in health.get('smart',{}).values()))
-                if saved!=version:
+                assess(d, now, hw, dbwatch.notices(now))
+                version = (
+                    health['seq'],
+                    tuple(x['time'] for x in health.get('smart', {}).values()),
+                )
+                if saved != version:
                     save_health()
-                    saved=version
-                events,seq=list(health['events']),health['seq']
+                    saved = version
+                events, seq = list(health['events']), health['seq']
             if runtime.push_service and not dbwatch.misses:
-                runtime.push_service.publish(events,seq)
-                info=dsm_status(now)
+                runtime.push_service.publish(events, seq)
+                info = dsm_status(now)
                 if info and info['available']:
                     # Once per new version; without a version name, once per installed version.
-                    name=info['latest'] or 'DSM '+info['version']+' 이후'
-                    runtime.push_service.announce('dsm',name,dict(title='DSM 새 업데이트',
-                        body=runtime.push.clip((info['latest'] or '새 버전')+' · 현재 '+info['version'],200),tag='dsm-update'))
+                    name = info['latest'] or 'DSM ' + info['version'] + ' 이후'
+                    runtime.push_service.announce(
+                        'dsm',
+                        name,
+                        dict(
+                            title='DSM 새 업데이트',
+                            body=runtime.push.clip(
+                                (info['latest'] or '새 버전') + ' · 현재 ' + info['version'], 200
+                            ),
+                            tag='dsm-update',
+                        ),
+                    )
                 announce_app(now)
                 announce_images()
-            tick+=1
-        except Exception as exc:print('health monitor:',type(exc).__name__,flush=True)
+            tick += 1
+        except Exception as exc:
+            print('health monitor:', type(exc).__name__, flush=True)
         time.sleep(5)

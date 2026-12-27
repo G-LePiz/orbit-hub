@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """First installation: writes the address file and the code for creating the first account."""
-import hashlib, json, os, re, secrets, sys
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import sys
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / 'web'
@@ -30,7 +36,9 @@ def main(args, web=None):
             sys.exit('주소는 https://이름 형식이어야 합니다.')
         save('site.json', dict(site=args[0], dsm=dsm, sso=''))
     elif not (WEB / 'site.json').is_file():
-        sys.exit('대시보드 주소를 알려주세요. 예: sh setup.sh https://dashboard.example.synology.me')
+        sys.exit(
+            '대시보드 주소를 알려주세요. 예: sh setup.sh https://dashboard.example.synology.me'
+        )
     fresh = not (WEB / 'operators.json').is_file()
     if not fresh:
         try:
@@ -41,8 +49,10 @@ def main(args, web=None):
         # The first account is made in the browser. The code proves it is the person who installed.
         code = ''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(8))
         save('operators.json', dict(setup=hashlib.sha256(code.encode()).hexdigest(), local=[]))
-        print('설치 코드: %s-%s   (대시보드에 접속해 계정을 만들 때 입력합니다. 계정을 이미 만들었다면 필요 없습니다.)'
-              % (code[:4], code[4:]))
+        print(
+            '설치 코드: %s-%s   (대시보드에 접속해 계정을 만들 때 입력합니다. 계정을 이미 만들었다면 필요 없습니다.)'
+            % (code[:4], code[4:])
+        )
 
 
 if __name__ == '__main__':

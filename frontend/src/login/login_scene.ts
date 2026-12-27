@@ -10,7 +10,9 @@ function draw() {
   const mobile = w <= 830,
     X = mobile ? w * 0.5 : Math.min(w * 0.307, (w * 0.94 - 400) * 0.5),
     Y = mobile ? Math.min(170, h * 0.184) : h * 0.418,
-    R = mobile ? Math.min(w * 0.155, h * 0.078) : Math.min(w * 0.102, h * 0.165, (w * 0.94 - 400) * 0.195),
+    R = mobile
+      ? Math.min(w * 0.155, h * 0.078)
+      : Math.min(w * 0.102, h * 0.165, (w * 0.94 - 400) * 0.195),
     L = mobile ? Y + R * 2.45 : h * 0.717
   let seed = 453
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -36,7 +38,7 @@ function draw() {
   glow(w * 0.9, L * 0.4, w * 0.68, ['#a0e8f9', '#b9ebff88', '#cdeeff00'])
   glow(X, L, R * 3.6, ['#fff9e5', '#ffede9ab', '#ffecdf00'])
   for (let i = 0; i < 275; i++) {
-    let x = rand() * w,
+    const x = rand() * w,
       y = rand() * L * 0.85
     dot(x, y, rand() ** 5 * 1.25 + 0.3, 'rgba(255,255,255,' + rand() * 0.8 + ')')
   }
@@ -56,7 +58,7 @@ function draw() {
     stars.append(s)
   }
   const saved = seed
-  for (let [a, b, r] of [
+  for (const [a, b, r] of [
     [-1.55, -0.67, 0.056],
     [1.13, -1.43, 0.044],
     [1.47, 0.55, 0.065],
@@ -64,22 +66,23 @@ function draw() {
     [-2, 0.4, 0.038],
   ])
     star(X + a * R, Y + b * R, Math.max(3, R * r), true)
-  for (let j = 0; j < (mobile ? 12 : 29); j++) star(rand() * w, rand() * L * 0.78, 0.7 + rand() * 0.9, false)
+  for (let j = 0; j < (mobile ? 12 : 29); j++)
+    star(rand() * w, rand() * L * 0.78, 0.7 + rand() * 0.9, false)
   seed = saved
   function terrain(n: number, base: number, amp: number, col: string, end: string) {
-    let a = Array.from({ length: 1500 }, rand)
+    const a = Array.from({ length: 1500 }, rand)
     function interp(u: number) {
-      let i = Math.floor(u),
+      const i = Math.floor(u),
         t = u - i
       return a[i] + (a[i + 1] - a[i]) * t * t * (3 - 2 * t)
     }
     c.beginPath()
     c.moveTo(0, L)
     for (let x = 0; x <= w; x++) {
-      let u = x / w,
-        j = 0
+      const u = x / w
+      let j = 0
       for (let i = 1; i < 10; i++) j += (interp(u * 2 ** i + i * 50) - 0.5) / Math.pow(1.77, i - 1)
-      let y = L - R * (base + amp * (j + Math.min(1.1, (Math.abs(x - X) / R) * 0.45)))
+      const y = L - R * (base + amp * (j + Math.min(1.1, (Math.abs(x - X) / R) * 0.45)))
       c.lineTo(x, Math.min(L, y))
     }
     c.lineTo(w, L)
@@ -99,15 +102,21 @@ function draw() {
   glow(X, L, R * 1.7, ['#fff7eab0', '#ffe9dc00'])
   c.restore()
   for (let i = 0; i < 8000; i++) {
-    let t = rand(),
+    const t = rand(),
       x = rand() * w,
       y = L + t * t * (h - L),
       near = Math.exp(-Math.abs(x - X) / (R * (0.4 + t)))
-    rect('rgba(255,255,255,' + rand() * (0.1 + near * 0.85) + ')', x, y, rand() * (1 + t * 35), 0.3 + t * 0.8)
+    rect(
+      'rgba(255,255,255,' + rand() * (0.1 + near * 0.85) + ')',
+      x,
+      y,
+      rand() * (1 + t * 35),
+      0.3 + t * 0.8,
+    )
   }
-  let pixels = c.getImageData(0, 0, cv.width, cv.height)
+  const pixels = c.getImageData(0, 0, cv.width, cv.height)
   for (let i = 0; i < pixels.data.length; i += 4) {
-    let v = (rand() - 0.5) * 5
+    const v = (rand() - 0.5) * 5
     for (let j = 0; j < 3; j++) pixels.data[i + j] += v
   }
   c.putImageData(pixels, 0, 0)
@@ -198,7 +207,9 @@ function draw() {
         'px) scale(' +
         (1 + 0.13 * Math.sin(angle)) +
         ')'
-      el.style.opacity = String(y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r))))
+      el.style.opacity = String(
+        y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r))),
+      )
     }
   })
   cancelAnimationFrame(frame)
@@ -233,7 +244,8 @@ function returnFromHub() {
     quiet.matches ||
     !document.body.animate ||
     location.pathname !== '/login' ||
-    (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type !== 'navigate'
+    (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type !==
+      'navigate'
   )
     return
   const ease = 'cubic-bezier(.22,.75,.25,1)'
@@ -243,7 +255,9 @@ function returnFromHub() {
     (exit.dark
       ? 'radial-gradient(ellipse at center,#395a81,#0d203b)'
       : 'radial-gradient(ellipse at 40% 60%,#fff4ed,transparent 54%),linear-gradient(140deg,#84aff8,#dceaff 60%,#aff0fa)')
-  document.getElementById('scene').insertBefore(sky, document.getElementById('planet') as HTMLCanvasElement)
+  document
+    .getElementById('scene')
+    .insertBefore(sky, document.getElementById('planet') as HTMLCanvasElement)
   sky.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: ease }).finished.then(
     () => sky.remove(),
     () => sky.remove(),

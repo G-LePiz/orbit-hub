@@ -86,6 +86,7 @@ async function backupTab(container: HTMLElement) {
 }
 
 // Uses the same native dialog, period picker and theme tokens as the dashboard.
+const DATABASE_REFRESH_MS = 30000
 function databasePanel() {
   openBox(
     '데이터베이스 관리',
@@ -104,135 +105,15 @@ function databasePanel() {
   function api(action: 'settings' | 'status', payload = {}) {
     return accountPost('database', { action, ...payload })
   }
-  const live = (id) => dlg.open && root.isConnected && cycle === id
-  function graph(canvas: HTMLCanvasElement, report: DatabaseReport, mode?: ChartMode) {
-    settle(canvas)
-    const now = report.info.at,
-      start = now - days * 86400
-    const pts = [
-      ...report.samples.filter(([t]) => t >= start && t < now),
-      [now, report.info.total] as [number, number],
-    ]
-    const values = pts.map((p) => p[1] / 1048576),
-      min = Math.min(...values),
-      max = Math.max(...values)
-    const step = Math.max(0.1, Math.ceil(((max - min) * 10) / 3) / 10),
-      base = Math.max(0, Math.floor(min / step) * step - step * 0.2)
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight,
-      r = devicePixelRatio || 1
-    const animate = mode && canMove(canvas)
-    const previous = animate && mode !== 'enter' ? document.createElement('canvas') : null
-    if (previous) {
-      previous.width = canvas.width
-      previous.height = canvas.height
-      previous.getContext('2d').drawImage(canvas, 0, 0)
-    }
-    canvas.width = w * r
-    canvas.height = h * r
-    const ctx = canvas.getContext('2d'),
-      style = getComputedStyle(root),
-      accent = style.getPropertyValue('--act')
-    ctx.scale(r, r)
-    ctx.font = '11px Pretendard,sans-serif'
-    const left = ctx.measureText((base + step * 4).toFixed(1) + ' MB').width + 10,
-      right = w - 6,
-      bottom = h - 24
-    const x = (t) => left + ((t - start) / (now - start)) * (right - left),
-      y = (v) => bottom - ((v - base) / (step * 4)) * (bottom - 10)
-    ctx.fillStyle = style.getPropertyValue('--dim')
-    ctx.strokeStyle = style.getPropertyValue('--line')
-    ctx.setLineDash([3, 4])
-    for (let i = 0; i <= 4; i++) {
-      const val = base + step * i
-      ctx.fillText(val.toFixed(1) + ' MB', 0, y(val) + 4)
-      ctx.beginPath()
-      ctx.moveTo(left, y(val))
-      ctx.lineTo(right, y(val))
-      ctx.stroke()
-    }
-    const count = w < 400 ? 3 : 6
-    for (let i = 0; i <= count; i++) {
-      const t = start + ((now - start) * i) / count,
-        date = new Date(t * 1000)
-      ctx.textAlign = i === 0 ? 'left' : i === count ? 'right' : 'center'
-      ctx.fillText(
-        i === count
-          ? '현재'
-          : days === 1
-            ? date.toTimeString().slice(0, 5)
-            : date.getMonth() + 1 + '.' + String(date.getDate()).padStart(2, '0'),
-        x(t),
-        h - 3,
-      )
-    }
-    // Cache the grid and the final plot once. Each frame just composites pixels.
-    const grid = animate && !previous ? document.createElement('canvas') : null
-    if (grid) {
-      grid.width = canvas.width
-      grid.height = canvas.height
-      grid.getContext('2d').drawImage(canvas, 0, 0)
-    }
-    ctx.setLineDash([])
-    ctx.strokeStyle = accent
-    ctx.fillStyle = accent
-    ctx.beginPath()
-    pts.forEach(([t], i) => ctx.lineTo(x(t), y(values[i])))
-    ctx.lineWidth = 2.4
-    ctx.lineJoin = 'round'
-    ctx.stroke()
-    ctx.lineTo(right, bottom)
-    ctx.lineTo(x(pts[0][0]), bottom)
-    ctx.closePath()
-    const fade = ctx.createLinearGradient(0, 0, 0, bottom)
-    fade.addColorStop(0, accent)
-    fade.addColorStop(1, 'transparent')
-    ctx.save()
-    ctx.globalAlpha = 0.33
-    ctx.fillStyle = fade
-    ctx.fill()
-    ctx.restore()
-    ctx.beginPath()
-    ctx.arc(right, y(values.at(-1)), 4, 0, Math.PI * 2)
-    ctx.fill()
-    if (pts.length < 3) {
-      ctx.textAlign = 'center'
-      ctx.fillStyle = style.getPropertyValue('--dim')
-      ctx.fillText('시간별 용량 기록을 수집하고 있습니다', (left + right) / 2, h * 0.44)
-    }
-    if (!animate) return
-    const plot = document.createElement('canvas')
-    plot.width = canvas.width
-    plot.height = canvas.height
-    plot.getContext('2d').drawImage(canvas, 0, 0)
-    ctx.resetTransform()
-    glide(canvas, previous ? 320 : 700, (t) => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.save()
-      if (previous) {
-        ctx.globalAlpha = 1 - t
-        ctx.drawImage(previous, 0, 0)
-        ctx.globalAlpha = t
-        ctx.globalCompositeOperation = 'lighter'
-      } else {
-        const edge = Math.round((left + (right - left + 6) * t) * r)
-        ctx.drawImage(grid, 0, 0)
-        ctx.clearRect(0, 0, edge, canvas.height)
-        ctx.beginPath()
-        ctx.rect(0, 0, edge, canvas.height)
-        ctx.clip()
-      }
-      ctx.drawImage(plot, 0, 0)
-      ctx.restore()
-    })
-  }
+  // 탭 변경 전에 보낸 응답이 새 화면을 덮지 않도록 요청 세대를 확인합니다.
+  const live = (id: number) => dlg.open && root.isConnected && cycle === id
   function status(id: number) {
     view.innerHTML = `<div class="dbEngine"><span class="dbMark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><strong>PostgreSQL</strong><b>확인 중</b><small></small><button class="icon" aria-label="연결 다시 확인" title="연결 다시 확인"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg></button></div>
   <div class="dbNumbers">${['DB 용량', '사용 중인 연결', '응답 시간', '캐시 적중률'].map((k) => '<div>' + k + '<strong>—</strong></div>').join('')}</div>
   <div class="dbGraph"><div class="dbLine"><b>데이터베이스 용량 변화</b><select id="dbRange" aria-label="용량 조회 기간"><option value="1">최근 24시간</option><option value="7">최근 7일</option><option value="30">최근 30일</option></select></div><canvas role="img" aria-label="시간별 데이터베이스 용량"></canvas></div>
   <div class="dbLine"><span>연속 가동 시간</span><b id="dbUptime">—</b></div>
   <div class="dbLine"><span>최근 자동 백업</span><b id="dbDaily">—</b></div>
-  <div role="status" class="dbMessage"></div><button class="link dbMore">백업·복구 관리　›</button>`
+  <div role="status" class="dbMessage"></div><button class="link dbMore">백업·복구 관리 &emsp;›</button>`
     const range = $('#dbRange'),
       canvas = view.querySelector('canvas'),
       label = view.querySelector<HTMLElement>('.dbEngine b'),
@@ -241,7 +122,7 @@ function databasePanel() {
     range.value = String(days)
     orbitPicker(range)
     const draw = (mode?: ChartMode) => {
-      if (live(id) && data) graph(canvas, data, mode)
+      if (live(id) && data) drawDatabaseChart(root, days, canvas, data, mode)
     }
     function badge(text: string, level: 0 | 1 | 2) {
       const changed = label.textContent !== text
@@ -320,7 +201,11 @@ function databasePanel() {
                   minute: '2-digit',
                 })
               : '첫 백업 대기'
-        daily.style.color = data.failures ? '#e88750' : data.daily && data.config.auto ? 'var(--mint)' : ''
+        daily.style.color = data.failures
+          ? '#e88750'
+          : data.daily && data.config.auto
+            ? 'var(--mint)'
+            : ''
         view.querySelector('.dbMessage').textContent = ''
         draw(!old ? 'enter' : old.total !== s.total ? 'update' : null)
       } catch (e) {
@@ -331,10 +216,11 @@ function databasePanel() {
       } finally {
         if (spin) {
           if (!live(id) || entryReduced.matches) spin.cancel()
-          else spin.effect.updateTiming({ iterations: Math.ceil(Number(spin.currentTime || 1) / 650) })
+          else
+            spin.effect.updateTiming({ iterations: Math.ceil(Number(spin.currentTime || 1) / 650) })
         }
         test.disabled = false
-        if (live(id)) timer = setTimeout(refresh, 30000)
+        if (live(id)) timer = setTimeout(refresh, DATABASE_REFRESH_MS)
       }
     }
     test.onclick = refresh
@@ -345,7 +231,11 @@ function databasePanel() {
     if (!live(id)) return
     const num = (k, v, max) =>
       `<input type="number" min="1" max="${max}" required aria-label="${k}" value="${v}">`
-    const thresholds: [keyof Pick<DatabaseConfig, 'connections' | 'latency' | 'age'>, string, number][] = [
+    const thresholds: [
+      keyof Pick<DatabaseConfig, 'connections' | 'latency' | 'age'>,
+      string,
+      number,
+    ][] = [
       ['connections', '연결 사용률 (%)', 100],
       ['latency', '응답 시간 (ms)', 60000],
       ['age', '백업 경과 (시간)', 720],
@@ -375,7 +265,9 @@ function databasePanel() {
         schedule: form.schedule.value,
         days: +inputs[0].value,
       }
-      thresholds.forEach(([k], i) => (cfg[k] = [+inputs[i * 2 + 1].value, +inputs[i * 2 + 2].value]))
+      thresholds.forEach(
+        ([k], i) => (cfg[k] = [+inputs[i * 2 + 1].value, +inputs[i * 2 + 2].value]),
+      )
       const btn = form.querySelector('button')
       btn.disabled = true
       try {

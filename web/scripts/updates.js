@@ -56,7 +56,8 @@ function openUpdate() {
   };
   if (!available) button("checkNow", "업데이트 확인", true, (b) => checkUpdate(b, message));
   else {
-    if (scheduled) button("unschedule", "예약 취소", false, (b) => scheduleUpdate(b, message, "unschedule"));
+    if (scheduled)
+      button("unschedule", "예약 취소", false, (b) => scheduleUpdate(b, message, "unschedule"));
     else button("schedule", "설치 예약", false, (b) => scheduleUpdate(b, message, "schedule"));
     button("appGo", "지금 설치", true, (b) => appUpdate(b, message));
   }

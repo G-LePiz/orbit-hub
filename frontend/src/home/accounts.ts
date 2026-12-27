@@ -9,7 +9,9 @@ async function accountPost(url: string, payload: object = {}) {
     throw Error('다시 로그인하세요.')
   }
   if (!r.ok)
-    throw Error((await r.json().catch(() => ({}))).error || '저장할 수 없습니다. 권한과 설정을 확인하세요.')
+    throw Error(
+      (await r.json().catch(() => ({}))).error || '저장할 수 없습니다. 권한과 설정을 확인하세요.',
+    )
   return r.status === 204 ? {} : r.json()
 }
 function acctBox(title, body) {
@@ -250,7 +252,12 @@ async function accounts(tab = 'users', note = '') {
         e.preventDefault()
         if (
           ((!d.checked && modes.dsm) || (!l.checked && modes.local)) &&
-          !(await ask('로그인 방식을 끌까요?', '해당 로그인 방식의 모든 세션이 종료됩니다.', '끄기', true))
+          !(await ask(
+            '로그인 방식을 끌까요?',
+            '해당 로그인 방식의 모든 세션이 종료됩니다.',
+            '끄기',
+            true,
+          ))
         )
           return
         try {
@@ -304,7 +311,9 @@ function editAccount(u, owner) {
       (owner ? '<option value="admin">관리자</option>' : '') +
       '</select></label><p id="roleHelp"></p>' +
       '<label><input type="checkbox" id="enabled"> 계정 활성화</label><div id="grants">앱 바로가기<div class="appChoices">' +
-      ids.map((i) => '<label><input type="checkbox" value="' + i + '"> ' + apps[i][0] + '</label>').join('') +
+      ids
+        .map((i) => '<label><input type="checkbox" value="' + i + '"> ' + apps[i][0] + '</label>')
+        .join('') +
       '</div><small>앱 자체 권한은 DSM에서 설정합니다.</small></div>' +
       '<label>' +
       (u ? '비밀번호 초기화 (선택)' : '임시 비밀번호') +

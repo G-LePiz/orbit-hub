@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Prints the dashboard address: the given one, the one already set, or orbithub.<synology.me DDNS name>."""
-import json, re, subprocess, sys
+
+import json
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
@@ -24,8 +28,12 @@ def ddns():
     """synology.me names registered on this NAS. DSM's certificate for them covers subdomains."""
     texts = []
     try:
-        done = subprocess.run([proxy.WEBAPI, '--exec', 'api=SYNO.Core.DDNS.Record', 'method=list', 'version=1'],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+        done = subprocess.run(
+            [proxy.WEBAPI, '--exec', 'api=SYNO.Core.DDNS.Record', 'method=list', 'version=1'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=60,
+        )
         texts.append(done.stdout.decode('utf-8', 'replace'))
     except (OSError, subprocess.TimeoutExpired):
         pass
@@ -45,7 +53,14 @@ def free(host):
         site = 'https://%s.%s' % (name, host)
         try:
             row = proxy.find(proxy.entries(), *proxy.split(site))
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired):
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            subprocess.TimeoutExpired,
+        ):
             return site  # cannot look: the proxy step will not touch an address in use
         if not row or (row.get('backend') or {}).get('port') == proxy.PORT:
             return site

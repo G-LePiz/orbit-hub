@@ -1,4 +1,5 @@
 """Versioned logical backups; no executable SQL is read from an archive."""
+
 import gzip
 import hashlib
 import json
@@ -8,6 +9,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
+
 from .storage import DATA, db
 
 BACKUPS = DATA / 'db-backups'
@@ -40,12 +42,12 @@ def sql(table, pg):
     key = 'kind,bucket' if table == 'usage' else columns[0]
     if pg and table in ('members', 'meta'):
         key += ' COLLATE "C"'
-    return 'SELECT '+','.join(columns)+' FROM '+table+' ORDER BY '+key
+    return 'SELECT ' + ','.join(columns) + ' FROM ' + table + ' ORDER BY ' + key
 
 
 def pgrows(c):
     for table in TABLES:
-        c.execute('DECLARE orbit_export NO SCROLL CURSOR FOR '+sql(table, True))
+        c.execute('DECLARE orbit_export NO SCROLL CURSOR FOR ' + sql(table, True))
         while True:
             rows = c.execute('FETCH 128 FROM orbit_export').fetchall()
             if not rows:
@@ -60,7 +62,7 @@ def legacy_rows():
         path = DATA / filename
         if not path.exists():
             continue
-        with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as old:
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as old:
             old.execute('BEGIN')
             if old.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
                 raise ValueError('SQLite check failed')
@@ -70,7 +72,7 @@ def legacy_rows():
 
 
 def encode(row):
-    return (json.dumps(row, separators=(',', ':'), ensure_ascii=False)+'\n').encode()
+    return (json.dumps(row, separators=(',', ':'), ensure_ascii=False) + '\n').encode()
 
 
 def summary(rows, dest=None):
@@ -117,7 +119,12 @@ def read(path):
                 if src.read(1) or row != dict(counts=counts, sha256=digest.hexdigest()):
                     raise ValueError('corrupt backup')
                 return
-            if not isinstance(row, list) or not row or row[0] not in TABLES or len(row)!=len(TABLES[row[0]].split())+1:
+            if (
+                not isinstance(row, list)
+                or not row
+                or row[0] not in TABLES
+                or len(row) != len(TABLES[row[0]].split()) + 1
+            ):
                 raise ValueError('invalid record')
             counts[row[0]] += 1
             digest.update(line)
@@ -128,14 +135,21 @@ def read(path):
 def load(c, path):
     def insert(table, batch):
         fields = TABLES[table].split()
-        tpl = '('+','.join('?' for _ in fields)+')'
-        c.execute('INSERT INTO '+table+' ('+','.join(fields)+') VALUES '+','.join([tpl]*len(batch)),
-                  [v for row in batch for v in row[1:]])
+        tpl = '(' + ','.join('?' for _ in fields) + ')'
+        c.execute(
+            'INSERT INTO '
+            + table
+            + ' ('
+            + ','.join(fields)
+            + ') VALUES '
+            + ','.join([tpl] * len(batch)),
+            [v for row in batch for v in row[1:]],
+        )
 
     def stream():
         batch = []
         for row in read(path):
-            if batch and (batch[0][0]!=row[0] or len(batch)>=128):
+            if batch and (batch[0][0] != row[0] or len(batch) >= 128):
                 insert(batch[0][0], batch)
                 batch = []
             batch.append(row)
@@ -148,7 +162,9 @@ def load(c, path):
         raise ValueError('PostgreSQL content mismatch')
     if not c.execute('SELECT 1 FROM modes WHERE id=1 AND (local=1 OR dsm=1)').fetchone():
         raise ValueError('missing login mode')
-    c.execute("SELECT setval(pg_get_serial_sequence('events','id'),coalesce(max(id),0)+1,false) FROM events")
+    c.execute(
+        "SELECT setval(pg_get_serial_sequence('events','id'),coalesce(max(id),0)+1,false) FROM events"
+    )
     print('Verified Orbit Hub import:', expected['counts'], flush=True)
 
 
@@ -159,15 +175,22 @@ def snapshot(kind):
 
 
 def listing():
-    return sorted((p for p in BACKUPS.glob('*.jsonl.gz') if NAME.fullmatch(p.name)
-                   and p.is_file() and not p.is_symlink()), key=lambda p:p.stat().st_mtime, reverse=True)
+    return sorted(
+        (
+            p
+            for p in BACKUPS.glob('*.jsonl.gz')
+            if NAME.fullmatch(p.name) and p.is_file() and not p.is_symlink()
+        ),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
 
 
 def restore(c, name):
-    if not NAME.fullmatch(name) or BACKUPS/name not in listing():
+    if not NAME.fullmatch(name) or BACKUPS / name not in listing():
         raise ValueError('unknown backup')
-    c.execute('TRUNCATE '+','.join(TABLES)+' RESTART IDENTITY')
-    load(c, BACKUPS/name)
+    c.execute('TRUNCATE ' + ','.join(TABLES) + ' RESTART IDENTITY')
+    load(c, BACKUPS / name)
 
 
 def initialize(version, recovery=None):
@@ -178,44 +201,53 @@ def initialize(version, recovery=None):
         if MARK.exists() and not recovery:
             marker = json.loads(MARK.read_bytes())
             for name, stamp in marker.get('legacy', {}).items():
-                path = DATA/name
+                path = DATA / name
                 if path.exists() and path.stat().st_mtime_ns != stamp:
-                    raise RuntimeError('SQLite changed after migration. Review both databases before restoring.')
+                    raise RuntimeError(
+                        'SQLite changed after migration. Review both databases before restoring.'
+                    )
         installed = c.execute("SELECT to_regclass('orbit.orbit_schema')").fetchone()[0]
         if not installed:
-            if not recovery and (MARK.exists() or any(not p.name.startswith('legacy-') for p in listing())):
+            if not recovery and (
+                MARK.exists() or any(not p.name.startswith('legacy-') for p in listing())
+            ):
                 raise RuntimeError('Database missing. Restore an existing backup before starting.')
             for stmt in DDL:
                 c.execute(stmt)
-            if recovery=='sqlite':
+            if recovery == 'sqlite':
                 load(c, save(legacy_rows(), 'legacy'))
             elif recovery:
                 restore(c, recovery)
-            elif (DATA/LEGACY[0]).exists():
+            elif (DATA / LEGACY[0]).exists():
                 load(c, save(legacy_rows(), 'legacy'))
-            elif (DATA/LEGACY[1]).exists():
+            elif (DATA / LEGACY[1]).exists():
                 raise RuntimeError('SQLite accounts missing')
             else:
                 c.execute('INSERT INTO modes VALUES(1,1,1)')
             identity = secrets.token_hex(16)
-            c.execute('INSERT INTO orbit_schema VALUES(1,?,?,?)',(SCHEMA,version,identity))
+            c.execute('INSERT INTO orbit_schema VALUES(1,?,?,?)', (SCHEMA, version, identity))
         else:
-            revision, previous, identity = c.execute('SELECT revision,app,installation FROM orbit_schema WHERE id=1').fetchone()
+            revision, previous, identity = c.execute(
+                'SELECT revision,app,installation FROM orbit_schema WHERE id=1'
+            ).fetchone()
             if revision != SCHEMA:
                 raise RuntimeError('Unsupported database revision')
             if MARK.exists() and json.loads(MARK.read_bytes())['id'] != identity and not recovery:
                 raise RuntimeError('Database volume mismatch')
             if recovery or previous != version:
-                c.execute('LOCK TABLE '+','.join(TABLES)+' IN ACCESS EXCLUSIVE MODE')
+                c.execute('LOCK TABLE ' + ','.join(TABLES) + ' IN ACCESS EXCLUSIVE MODE')
                 save(pgrows(c), 'before' if recovery else 'upgrade')
-                if recovery=='sqlite':
+                if recovery == 'sqlite':
                     restore(c, save(legacy_rows(), 'legacy').name)
                 elif recovery:
                     restore(c, recovery)
-                c.execute('UPDATE orbit_schema SET app=? WHERE id=1',(version,))
+                c.execute('UPDATE orbit_schema SET app=? WHERE id=1', (version,))
     tmp = MARK.with_suffix('.new')
-    legacy = {name: (DATA/name).stat().st_mtime_ns for f in LEGACY
-              for name in (f, f+'-wal') if (DATA/name).is_file()}
-    tmp.write_text(json.dumps({'id':identity, 'legacy':legacy}))
+    legacy = {
+        name: (DATA / name).stat().st_mtime_ns
+        for f in LEGACY
+        for name in (f, f + '-wal')
+        if (DATA / name).is_file()
+    }
+    tmp.write_text(json.dumps({'id': identity, 'legacy': legacy}))
     tmp.replace(MARK)
-

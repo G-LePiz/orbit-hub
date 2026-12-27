@@ -9,7 +9,12 @@ function size(v: number | null) {
 }
 function uptime(v: number) {
   return (
-    Math.floor(v / 86400) + '일 ' + Math.floor((v / 3600) % 24) + '시간 ' + Math.floor((v / 60) % 60) + '분'
+    Math.floor(v / 86400) +
+    '일 ' +
+    Math.floor((v / 3600) % 24) +
+    '시간 ' +
+    Math.floor((v / 60) % 60) +
+    '분'
   )
 }
 if (admin) $('#ops').hidden = false
@@ -23,7 +28,8 @@ function healthScore(d: NasStatus, h, isAdmin: boolean) {
     disks.length === 2 &&
     disks.every(
       (x) =>
-        (x.status === 'passed' && ['5', '197', '198'].every((k) => Number.isFinite(x.attrs?.[k]))) ||
+        (x.status === 'passed' &&
+          ['5', '197', '198'].every((k) => Number.isFinite(x.attrs?.[k]))) ||
         x.status === 'failed' ||
         (x.status === 'sleep' && x.last?.status === 'passed'),
     )
@@ -124,7 +130,8 @@ function paintScore() {
     line.dataset.level = String(row.level)
     line.innerHTML = '<b></b><span></span><small></small>'
     line.firstChild.textContent = row.name
-    line.children[1].textContent = row.value === null ? '제외' : row.value + ' / ' + row.weight + '점'
+    line.children[1].textContent =
+      row.value === null ? '제외' : row.value + ' / ' + row.weight + '점'
     line.lastChild.textContent = row.reason
     rows.append(line)
   }

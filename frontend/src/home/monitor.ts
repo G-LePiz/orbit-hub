@@ -90,7 +90,10 @@ function drawUsage() {
     span / 60 +
     '분 사용률"><defs><linearGradient id="usageFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>' +
     levels
-      .map((v) => '<path d="M0 ' + (100 - v) * 1.44 + 'H400" stroke="var(--line)" stroke-dasharray="3 3"/>')
+      .map(
+        (v) =>
+          '<path d="M0 ' + (100 - v) * 1.44 + 'H400" stroke="var(--line)" stroke-dasharray="3 3"/>',
+      )
       .join('') +
     '<path class="usageArea" fill="url(#usageFill)"/><path class="usageLine" stroke="currentColor" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g></g></svg>' +
     '<div class="usageFoot"><div>' +
@@ -100,7 +103,9 @@ function drawUsage() {
     ' 전</div><div>현재</div></div></div>' +
     lines(info) +
     '<div class="note">' +
-    (points.length ? '마지막 측정 ' + clockText(new Date(points.at(-1).time * 1000), true) + ' · ' : '') +
+    (points.length
+      ? '마지막 측정 ' + clockText(new Date(points.at(-1).time * 1000), true) + ' · '
+      : '') +
     '이 탭에서 수집한 기록입니다.</div>'
   const svg = readings.querySelector('svg'),
     area = svg.querySelector('.usageArea'),
@@ -117,7 +122,12 @@ function drawUsage() {
   const prev = old?.points.at(-1),
     tail = points.at(-1)
   const slide =
-    animate && old.span === span && end > old.end && end - old.end <= 9 && !!prev && points.at(-2) === prev
+    animate &&
+    old.span === span &&
+    end > old.end &&
+    end - old.end <= 9 &&
+    !!prev &&
+    points.at(-2) === prev
   // Keep the outgoing sample until its segment reaches the left edge.
   const outgoing = slide ? old.points.find((p) => p.time < end - span) : null
   const frames = outgoing && points[0].time - outgoing.time <= 9 ? [outgoing, ...points] : points

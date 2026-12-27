@@ -49,14 +49,18 @@ for (const page of ['home', 'login', 'db-unavailable']) {
     })
     .replaceAll('{{modes}}', '{"local":true,"dsm":false}')
     .replaceAll('{{setup}}', '1')
-  new Script([...rendered.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n;\n'), {
-    filename: page,
-  })
+  new Script(
+    [...rendered.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n;\n'),
+    {
+      filename: page,
+    },
+  )
 }
 for (const [target, code] of outputs) {
   if (!used.has(target)) throw Error('Unused entry ' + target)
   const path = resolve(web, target)
   if (!check) await writeFile(path, code)
-  else if ((await read(path)) !== code) throw Error('Stale artifact ' + target + ' — run npm run build')
+  else if ((await read(path)) !== code)
+    throw Error('Stale artifact ' + target + ' — run npm run build')
 }
 console.log((check ? 'Verified ' : 'Built ') + outputs.size + ' Orbit Hub browser scripts')

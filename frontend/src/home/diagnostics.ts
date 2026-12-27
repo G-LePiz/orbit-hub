@@ -15,7 +15,8 @@ function acceptHealth(snapshot) {
         level: 2,
         title: '대시보드 연결 지연',
         reason: '최근 상태를 확인할 수 없습니다',
-        advice: '현재 기기의 네트워크와 NAS 접속 상태를 확인하세요. 다른 알림은 마지막 수신 기준입니다.',
+        advice:
+          '현재 기기의 네트워크와 NAS 접속 상태를 확인하세요. 다른 알림은 마지막 수신 기준입니다.',
       }
   }
   paintHealth()
@@ -32,9 +33,12 @@ function noteDetail(x) {
   box.querySelector('strong').textContent = severity[x.level]
   box.querySelector('h3').textContent = x.title
   box.querySelector('small').textContent =
-    (x.start && x.start !== x.time ? '최초 감지 ' + stamp({ time: x.start }) + ' · ' : '') + stamp(x)
+    (x.start && x.start !== x.time ? '최초 감지 ' + stamp({ time: x.start }) + ' · ' : '') +
+    stamp(x)
   box.querySelector('p').textContent = x.reason
-  box.querySelector('b').textContent = x.level ? x.advice : '현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
+  box.querySelector('b').textContent = x.level
+    ? x.advice
+    : '현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
 }
 const diskSlots = () => {
   const n = Object.keys(report?.sensors?.smart || {}).sort((a, b) => Number(a) - Number(b))
@@ -54,7 +58,9 @@ function smartDetails() {
   detail.scrollTop = 0
   const buttons = [...$('#smartTabs').querySelectorAll('button')]
   function draw(slot) {
-    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(String(slot) === String(diskSlots()[i]))))
+    buttons.forEach((b, i) =>
+      b.setAttribute('aria-pressed', String(String(slot) === String(diskSlots()[i]))),
+    )
     const curr = report?.sensors?.smart?.[slot]
     const box = $('#smartData')
     box.replaceChildren()
@@ -75,7 +81,9 @@ function smartDetails() {
       running: '진행 중',
     }
     const display = (v, unit = '') => (v == null ? '—' : v.toLocaleString('ko-KR') + unit)
-    const issues = alarmList().filter((x) => x.key.split(':').slice(0, 2).join(':') === 'smart:' + slot)
+    const issues = alarmList().filter(
+      (x) => x.key.split(':').slice(0, 2).join(':') === 'smart:' + slot,
+    )
     const intro = document.createElement('p')
     intro.textContent =
       (['sleep', 'missing'].includes(curr.status) ? statuses[curr.status] + ' · ' : '') +
@@ -93,7 +101,10 @@ function smartDetails() {
     }
     const values = [
       ['종합 판정', statuses[r.status]],
-      ['최근 자체 검사', statuses[r.test] + (r.testHour != null ? ' · ' + display(r.testHour, 'h') : '')],
+      [
+        '최근 자체 검사',
+        statuses[r.test] + (r.testHour != null ? ' · ' + display(r.testHour, 'h') : ''),
+      ],
       ['온도', display(a[194] ?? a[190], ' °C')],
       ['누적 가동', display(a[9], '시간')],
       ['재할당 섹터 (05)', display(a[5])],
@@ -159,7 +170,11 @@ function fillHealth() {
     live = alarmList(),
     box = $('#healthItems')
   const key =
-    items.map((x) => x.id + ':' + seen.includes(x.id)).join(',') + '|' + live.length + '|' + !!report
+    items.map((x) => x.id + ':' + seen.includes(x.id)).join(',') +
+    '|' +
+    live.length +
+    '|' +
+    !!report
   if (box.dataset.key === key) return
   box.dataset.key = key
   box.replaceChildren()
@@ -268,7 +283,11 @@ function healthSettings() {
     const s = row.lastElementChild as HTMLSelectElement
     s.id = 'watch' + $('#watchRows').childElementCount
     s.setAttribute('aria-label', String(name + ' 감시'))
-    s.value = cfg.required.includes(name) ? 'required' : cfg.ignore.includes(name) ? 'ignore' : 'default'
+    s.value = cfg.required.includes(name)
+      ? 'required'
+      : cfg.ignore.includes(name)
+        ? 'ignore'
+        : 'default'
     $('#watchRows').append(row)
     orbitPicker(s)
     return s

@@ -103,13 +103,15 @@ async function controlPaint() {
         '최근 결과 ' +
           (results[t.status] || '실패 (' + t.status + ')') +
           (t.last
-            ? ' · ' + (isNaN(Date.parse(t.last)) ? t.last : new Date(t.last).toLocaleString('ko-KR'))
+            ? ' · ' +
+              (isNaN(Date.parse(t.last)) ? t.last : new Date(t.last).toLocaleString('ko-KR'))
             : '') +
           (t.next && t.next !== 'N/A' && t.state === 'enabled' ? ' · 다음 ' + t.next : ''),
         t.allowed,
         [['지금 실행', () => controlRun('task', '실행', t.name, { task: t.id })]],
       )
-    if (!s.tasks?.length) list.textContent = '작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+    if (!s.tasks?.length)
+      list.textContent = '작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
     return
   }
   if (tab === 'projects') {
@@ -127,12 +129,15 @@ async function controlPaint() {
       if (p.present && !p.containers) actions.push(['추가', () => projectUp(p.name)])
       if (p.present || p.containers) actions.push(['삭제', () => projectAsk(p.name)])
       const image = imageStates[p.images]
-        ? ' · ' + imageStates[p.images] + (p.images === 'available' ? ' (이미지 ' + p.new.length + '개)' : '')
+        ? ' · ' +
+          imageStates[p.images] +
+          (p.images === 'available' ? ' (이미지 ' + p.new.length + '개)' : '')
         : ''
       add(
         p.name,
-        (p.containers ? '컨테이너 ' + p.containers + '개 · 실행 ' + p.running + '개' : '올라가 있지 않음') +
-          image,
+        (p.containers
+          ? '컨테이너 ' + p.containers + '개 · 실행 ' + p.running + '개'
+          : '올라가 있지 않음') + image,
         p.allowed,
         actions,
       )
@@ -145,7 +150,8 @@ async function controlPaint() {
       check.onclick = () => controlWork('새 이미지 확인', 'images', {}, 180)
       list.append(check)
     }
-    if (!s.projects?.length) list.textContent = '프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+    if (!s.projects?.length)
+      list.textContent = '프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
     return
   }
   const states = {
@@ -225,7 +231,12 @@ async function controlRun(action, label, name, target) {
 }
 async function projectUp(name) {
   if (await ask('프로젝트를 추가할까요?', name + ' 프로젝트를 추가합니다.', '추가'))
-    return controlWork(name + ' 추가 (몇 분 걸릴 수 있음)', 'project', { project: name, op: 'up' }, 900)
+    return controlWork(
+      name + ' 추가 (몇 분 걸릴 수 있음)',
+      'project',
+      { project: name, op: 'up' },
+      900,
+    )
 }
 // An update keeps the old image for a way back, but not the old data: say so before doing it.
 async function projectImages(p, op) {
@@ -244,7 +255,8 @@ async function projectImages(p, op) {
     if (
       await ask(
         '이전 버전으로 되돌릴까요?',
-        name + ' 프로젝트를 업데이트 전 이미지로 다시 실행합니다. 그동안 바뀐 데이터는 그대로입니다.',
+        name +
+          ' 프로젝트를 업데이트 전 이미지로 다시 실행합니다. 그동안 바뀐 데이터는 그대로입니다.',
         '되돌리기',
         true,
       )
@@ -275,7 +287,12 @@ async function projectImages(p, op) {
     go.disabled = !box.checked
   }
   go.onclick = () =>
-    controlWork(name + ' 업데이트 (몇 분 걸릴 수 있음)', 'project', { project: name, op, confirm: name }, 900)
+    controlWork(
+      name + ' 업데이트 (몇 분 걸릴 수 있음)',
+      'project',
+      { project: name, op, confirm: name },
+      900,
+    )
 }
 async function projectAsk(name) {
   const list = $('#ctlList'),
@@ -347,7 +364,8 @@ async function projectAsk(name) {
   input.placeholder = name
   input.autocomplete = 'off'
   input.autocapitalize = 'none'
-  input.style.cssText = 'width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;cursor:text'
+  input.style.cssText =
+    'width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;cursor:text'
   row.className = 'row'
   row.style.marginTop = '12px'
   go.className = 'save'
@@ -360,7 +378,12 @@ async function projectAsk(name) {
   go.onclick = () => {
     const options = {}
     for (const key in boxes) options[key] = boxes[key].checked
-    controlWork(name + ' 삭제', 'project', { project: name, op: 'delete', confirm: name, options }, 600)
+    controlWork(
+      name + ' 삭제',
+      'project',
+      { project: name, op: 'delete', confirm: name, options },
+      600,
+    )
   }
 }
 

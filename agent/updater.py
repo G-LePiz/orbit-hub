@@ -1,5 +1,17 @@
 """One-click update: installs only releases signed with the publisher's key, and rolls back on failure."""
-import hashlib, io, json, os, re, shutil, stat, subprocess, sys, tempfile, time, zipfile
+
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
 from pathlib import Path
 from urllib.parse import urljoin
 from urllib.request import urlopen
@@ -10,7 +22,13 @@ MAX_MANIFEST, MAX_ZIP, MAX_UNPACKED = 65536, 50 << 20, 200 << 20
 TOP_FILES = ('VERSION', 'README.md', 'docker-compose.yml')
 TOP_DIRS = ('web', 'collector', 'agent')
 # The installer's own values. A release can never replace them.
-KEEP = ('web/site.json', 'web/oidc.json', 'web/operators.json', 'web/first-admin.json', 'agent/config.json')
+KEEP = (
+    'web/site.json',
+    'web/oidc.json',
+    'web/operators.json',
+    'web/first-admin.json',
+    'agent/config.json',
+)
 
 
 def fetch(url, limit):
@@ -51,9 +69,21 @@ def signed(home, data, signature):
     with tempfile.TemporaryDirectory(dir=str(home)) as tmp:
         (Path(tmp) / 'data').write_bytes(data)
         (Path(tmp) / 'sig').write_bytes(signature)
-        done = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', str(home / 'update.pub'),
-                               '-signature', str(Path(tmp) / 'sig'), str(Path(tmp) / 'data')],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        done = subprocess.run(
+            [
+                'openssl',
+                'dgst',
+                '-sha256',
+                '-verify',
+                str(home / 'update.pub'),
+                '-signature',
+                str(Path(tmp) / 'sig'),
+                str(Path(tmp) / 'data'),
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
     return done.returncode == 0
 
 
@@ -64,9 +94,16 @@ def clean_history(value):
         if not isinstance(entry, dict) or not VERSION.fullmatch(str(entry.get('version'))):
             continue
         sections = entry.get('sections') if isinstance(entry.get('sections'), dict) else {}
-        out.append(dict(version=entry['version'], sections={
-            str(title)[:30]: [str(i)[:200] for i in items[:30]]
-            for title, items in list(sections.items())[:6] if isinstance(items, list)}))
+        out.append(
+            dict(
+                version=entry['version'],
+                sections={
+                    str(title)[:30]: [str(i)[:200] for i in items[:30]]
+                    for title, items in list(sections.items())[:6]
+                    if isinstance(items, list)
+                },
+            )
+        )
     return out[:12]
 
 
@@ -79,12 +116,20 @@ def latest(home):
     if not signed(home, raw, fetch(url + '.sig', 4096)):
         raise ValueError('bad signature')
     info = json.loads(raw.decode('utf-8'))
-    if not (VERSION.fullmatch(str(info.get('version'))) and FILE_NAME.fullmatch(str(info.get('file')))
-            and re.fullmatch(r'[0-9a-f]{64}', str(info.get('sha256')))):
+    if not (
+        VERSION.fullmatch(str(info.get('version')))
+        and FILE_NAME.fullmatch(str(info.get('file')))
+        and re.fullmatch(r'[0-9a-f]{64}', str(info.get('sha256')))
+    ):
         raise ValueError('bad release description')
-    return dict(version=info['version'], file=info['file'], sha256=info['sha256'],
-                notes=str(info.get('notes', ''))[:2000],
-                history=clean_history(info.get('history')), url=urljoin(url, info['file']))
+    return dict(
+        version=info['version'],
+        file=info['file'],
+        sha256=info['sha256'],
+        notes=str(info.get('notes', ''))[:2000],
+        history=clean_history(info.get('history')),
+        url=urljoin(url, info['file']),
+    )
 
 
 def status(home, cached=True):
@@ -101,16 +146,29 @@ def status(home, cached=True):
     except (OSError, ValueError):
         try:
             found = latest(home)
-            seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', [])) if found else {}
+            seen = (
+                dict(
+                    version=found['version'], notes=found['notes'], history=found.get('history', [])
+                )
+                if found
+                else {}
+            )
         except Exception as err:
             print('update check:', type(err).__name__, err, flush=True)
             seen = {}
         store.write_text(json.dumps(seen), encoding='utf-8')
     version = seen.get('version', '')
-    return dict(current=current, latest=version, notes=seen.get('notes', ''), history=seen.get('history', []),
-                scheduled=(planned(home) or {}).get('at'), auto=auto_on(home),
-                held=bool(version) and version == read(home, 'held.txt'), last=outcome(home),
-                available=bool(version) and newer(version, current))
+    return dict(
+        current=current,
+        latest=version,
+        notes=seen.get('notes', ''),
+        history=seen.get('history', []),
+        scheduled=(planned(home) or {}).get('at'),
+        auto=auto_on(home),
+        held=bool(version) and version == read(home, 'held.txt'),
+        last=outcome(home),
+        available=bool(version) and newer(version, current),
+    )
 
 
 def check(home):
@@ -228,9 +286,13 @@ def plan_auto(home, now=None):
 def selftest(home, fresh):
     """Runs the new agent against this NAS before anything is replaced."""
     try:
-        done = subprocess.run([sys.executable, str(fresh / 'agent' / 'agent.py'), '--selftest'], timeout=180,
-                              env=dict(os.environ, ORBIT_HOME=str(home), PYTHONDONTWRITEBYTECODE='1'),
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        done = subprocess.run(
+            [sys.executable, str(fresh / 'agent' / 'agent.py'), '--selftest'],
+            timeout=180,
+            env=dict(os.environ, ORBIT_HOME=str(home), PYTHONDONTWRITEBYTECODE='1'),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
     except (OSError, subprocess.TimeoutExpired) as err:
         print('selftest:', type(err).__name__, flush=True)
         return False
@@ -268,7 +330,9 @@ def run_due(home, docker, now=None):
             unschedule(home)
             return None
         if now - plan['at'] > 3600:  # the NAS was off at night: not in the middle of the day
-            (home / 'schedule.json').write_text(json.dumps(dict(plan, at=next_night(now))), encoding='utf-8')
+            (home / 'schedule.json').write_text(
+                json.dumps(dict(plan, at=next_night(now))), encoding='utf-8'
+            )
             return None
     unschedule(home)
     # Automatic updates take whatever is newest; a manual booking only what the owner saw.
@@ -285,8 +349,12 @@ def unpack(data, folder):
             if item.is_dir():
                 continue
             parts = item.filename.split('/')
-            if parts[0] != 'orbit-hub' or len(parts) < 2 or '\\' in item.filename \
-                    or any(p in ('', '.', '..') for p in parts):
+            if (
+                parts[0] != 'orbit-hub'
+                or len(parts) < 2
+                or '\\' in item.filename
+                or any(p in ('', '.', '..') for p in parts)
+            ):
                 raise ValueError('unexpected path ' + item.filename)
             parts = parts[1:]
             if stat.S_ISLNK(item.external_attr >> 16):
@@ -300,7 +368,13 @@ def unpack(data, folder):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(archive.read(item))
             names.append(name)
-    for needed in ('VERSION', 'web/web.py', 'agent/agent.py', 'agent/updater.py', 'docker-compose.yml'):
+    for needed in (
+        'VERSION',
+        'web/web.py',
+        'agent/agent.py',
+        'agent/updater.py',
+        'docker-compose.yml',
+    ):
         if needed not in names:
             raise ValueError('incomplete release')
     return names
@@ -334,7 +408,15 @@ def web_project(docker, app):
 
 
 def restart(docker, app, project, wait, started=None):
-    command = ['compose', '-p', project, '--project-directory', str(app), '-f', str(app / 'docker-compose.yml')]
+    command = [
+        'compose',
+        '-p',
+        project,
+        '--project-directory',
+        str(app),
+        '-f',
+        str(app / 'docker-compose.yml'),
+    ]
     if (app / 'docker-compose.override.yml').is_file():
         command += ['-f', str(app / 'docker-compose.override.yml')]
     if docker(*command, 'up', '-d', '--force-recreate', 'web', 'collector', timeout=900)[0]:
@@ -379,8 +461,10 @@ def apply(home, docker, wait=20, expected=None, report=None):
 
     def failed(message):
         (home / 'held.txt').write_text(release['version'], encoding='utf-8')
-        (home / 'last.json').write_text(json.dumps(dict(version=release['version'], ok=False, at=int(time.time()))),
-                                        encoding='utf-8')
+        (home / 'last.json').write_text(
+            json.dumps(dict(version=release['version'], ok=False, at=int(time.time()))),
+            encoding='utf-8',
+        )
         return dict(ok=False, message=message)
 
     with tempfile.TemporaryDirectory(dir=str(home)) as tmp:
@@ -390,7 +474,9 @@ def apply(home, docker, wait=20, expected=None, report=None):
             return dict(ok=False, message='버전 정보가 맞지 않아 설치하지 않았습니다.')
         targets = {name: safe_target(app, name) for name in names}
         if not selftest(home, fresh):
-            return failed('새 버전의 NAS Agent가 이 NAS에서 정상 동작하지 않아 설치하지 않았습니다.')
+            return failed(
+                '새 버전의 NAS Agent가 이 NAS에서 정상 동작하지 않아 설치하지 않았습니다.'
+            )
         step('backup', 50)
         backup = home / 'backup'
         shutil.rmtree(str(backup), ignore_errors=True)
@@ -408,7 +494,10 @@ def apply(home, docker, wait=20, expected=None, report=None):
             for name, target in targets.items():
                 put(fresh.joinpath(*name.split('/')), target)
             if old_override is not None and (fresh / 'agent/compose.control.yml').is_file():
-                put(fresh / 'agent/compose.control.yml', safe_target(app, 'docker-compose.override.yml'))
+                put(
+                    fresh / 'agent/compose.control.yml',
+                    safe_target(app, 'docker-compose.override.yml'),
+                )
             step('restart', 75)
             ok = restart(docker, app, project, wait, lambda: step('confirm', 88))
         except Exception as err:
@@ -437,7 +526,8 @@ def apply(home, docker, wait=20, expected=None, report=None):
     remove(home, 'release.json')
     for name in ('held.txt', 'staged.zip', 'stage.try'):
         remove(home, name)
-    (home / 'last.json').write_text(json.dumps(dict(version=release['version'], ok=True, at=int(time.time()))),
-                                    encoding='utf-8')
+    (home / 'last.json').write_text(
+        json.dumps(dict(version=release['version'], ok=True, at=int(time.time()))), encoding='utf-8'
+    )
     unschedule(home)
     return dict(ok=True, message=short(release['version']) + ' 버전으로 업데이트했습니다.')

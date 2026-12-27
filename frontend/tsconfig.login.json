@@ -11,7 +11,12 @@
     "noEmit": true,
     "skipLibCheck": true,
     "strict": false,
-    "noImplicitAny": true
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false
   },
   "include": [
     "src/login/*.ts",

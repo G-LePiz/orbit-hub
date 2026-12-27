@@ -25,7 +25,8 @@ function estimateSpace(r, key, pair) {
   for (let i = 0; i < 30; i++) {
     const until = r.end - i * day;
     const group = samples.filter(([t]) => t > until - day && t <= until && t + step > begin);
-    if (group.length >= 3) medians.push([median(group.map((x) => x[0])), median(group.map((x) => x[1]))]);
+    if (group.length >= 3)
+      medians.push([median(group.map((x) => x[0])), median(group.map((x) => x[1]))]);
   }
   out.days = medians.length;
   if (r.end - samples.at(-1)[0] > step * 2) return hold("최근 기록 부족");

@@ -1,46 +1,217 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Hub · 로그인</title><meta name="branding" content="{{branding}}">
-<style>
-/* @include styles/login.css */
-</style>
-<div id="scene" aria-hidden="true"><canvas id="landscape"></canvas><div id="stars"></div><canvas id="planet"></canvas><div id="satellites"></div></div>
-<main><article>
-<div class="brand"><svg class="orbit-mark" aria-hidden="true" viewBox="-52 -37 104 74" fill="none"><defs><linearGradient id="ohPlanet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient><linearGradient id="ohRing" gradientUnits="userSpaceOnUse" x1="-50" y1="0" x2="50" y2="0"><stop offset="0" style="stop-color:var(--lg3)"/><stop offset="1" style="stop-color:var(--lg4)"/></linearGradient><mask id="ohCut" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120"><rect x="-60" y="-60" width="120" height="120" fill="#fff" stroke="none"/><path transform="rotate(-20)" d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/></mask></defs><path transform="rotate(-20)" d="M-50-3C-48-22 48-25 50-7" stroke="url(#ohRing)" stroke-opacity=".55" stroke-width="3"/><g mask="url(#ohCut)"><circle r="27" fill="url(#ohPlanet)" stroke="none"/></g><path transform="rotate(-20)" d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z" fill="url(#ohRing)" stroke="none"/></svg><span class="wordmark">Orbit <span>Hub</span></span></div>
-<h1>대시보드 로그인</h1>
-<div class="switch" role="group" aria-label="로그인 방식"><button type="button" data-mode="local" aria-pressed="true">Orbit Hub 계정</button><button type="button" data-mode="dsm" aria-pressed="false">DSM 계정</button></div>
-<form action="/auth/start" method="post"><div id="credentials"><p>Synology 로그인 화면으로 이동합니다.</p>
-<aside role="alert">{{message}}</aside>
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Orbit Hub · 로그인</title
+  ><meta name="branding" content="{{branding}}" />
+  <style>
+    /* @include styles/login.css */
+  </style>
+  <div id="scene" aria-hidden="true">
+    <canvas id="landscape"></canvas>
+    <div id="stars"></div>
+    <canvas id="planet"></canvas>
+    <div id="satellites"></div>
+  </div>
+  <main>
+    <article>
+      <div class="brand">
+        <svg class="orbit-mark" aria-hidden="true" viewBox="-52 -37 104 74" fill="none">
+          <defs>
+            <linearGradient id="ohPlanet" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" style="stop-color:var(--lg1)" />
+              <stop offset="1" style="stop-color:var(--lg2)" />
+            </linearGradient>
+            <linearGradient
+              id="ohRing"
+              gradientUnits="userSpaceOnUse"
+              x1="-50"
+              y1="0"
+              x2="50"
+              y2="0"
+            >
+              <stop offset="0" style="stop-color:var(--lg3)" />
+              <stop offset="1" style="stop-color:var(--lg4)" />
+            </linearGradient>
+            <mask id="ohCut" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="120">
+              <rect x="-60" y="-60" width="120" height="120" fill="#fff" stroke="none" />
+              <path
+                transform="rotate(-20)"
+                d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z"
+                fill="#000"
+                stroke="#000"
+                stroke-width="7"
+                stroke-linejoin="round"
+              />
+            </mask>
+          </defs>
+          <path
+            transform="rotate(-20)"
+            d="M-50-3C-48-22 48-25 50-7"
+            stroke="url(#ohRing)"
+            stroke-opacity=".55"
+            stroke-width="3"
+          />
+          <g mask="url(#ohCut)"><circle r="27" fill="url(#ohPlanet)" stroke="none" /></g>
+          <path
+            transform="rotate(-20)"
+            d="M-50-3C-52 17-18 22 4 20C30 18 52 9 50-7C45 3 25 10 2 11.5C-22 13-44 8-50-3Z"
+            fill="url(#ohRing)"
+            stroke="none"
+          /></svg
+        ><span class="wordmark">Orbit <span>Hub</span></span>
+      </div>
+      <h1>대시보드 로그인</h1>
+      <div class="switch" role="group" aria-label="로그인 방식">
+        <button type="button" data-mode="local" aria-pressed="true">Orbit Hub 계정</button
+        ><button type="button" data-mode="dsm" aria-pressed="false">DSM 계정</button>
+      </div>
+      <form action="/auth/start" method="post">
+        <div id="credentials">
+          <p>Synology 로그인 화면으로 이동합니다.</p>
+          <aside role="alert">{{message}}</aside>
 
-<fieldset id="local" hidden disabled>
-<input class="field" aria-label="아이디" placeholder="아이디" autocomplete="username" maxlength="40" required>
-<input class="field" aria-label="비밀번호" type="password" placeholder="비밀번호" autocomplete="current-password" maxlength="128" required>
-<input class="field" hidden disabled aria-label="새 비밀번호" type="password" placeholder="새 비밀번호 (8~128자)" minlength="8" maxlength="128" autocomplete="new-password" required>
-<input class="field" hidden disabled aria-label="새 비밀번호 확인" type="password" placeholder="새 비밀번호 확인" minlength="8" maxlength="128" autocomplete="new-password" required></fieldset></div><label><input type="checkbox" name="remember" value="yes">이 기기에서 7일간 로그인 유지</label>
-<button type="submit">DSM 계정으로 로그인<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button>
-</form>
-<form id="setup" hidden novalidate>
-<p>처음 설치했습니다. 이 NAS의 소유자 계정을 만드세요. 설치 코드는 <b>agent/setup.log</b>에 있습니다.</p>
-<aside role="alert"></aside>
-<input class="field" name="code" aria-label="설치 코드" placeholder="설치 코드 (예: AB12-CD34)" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
-<input class="field" name="name" aria-label="아이디" placeholder="아이디 (영문 소문자·숫자 3자 이상)" autocomplete="username" minlength="3" maxlength="40" required>
-<input class="field" name="password" type="password" aria-label="비밀번호" placeholder="비밀번호 (8자 이상)" autocomplete="new-password" minlength="8" maxlength="128" required>
-<input class="field" name="again" type="password" aria-label="비밀번호 확인" placeholder="비밀번호 확인" autocomplete="new-password" minlength="8" maxlength="128" required>
-<button type="submit">계정 만들고 시작</button>
-</form>
-<footer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 3.7 5v6q.4 7.6 8.3 11 7.9-3.4 8.3-11V5Z"/><path d="m8.4 11.5 2.5 2.5 4.8-5"/></svg>비밀번호는 Synology에서만 입력합니다.</footer>
-</article></main>
-<script>
-/* @include scripts/validation.js */
-</script>
-<script>
-/* @include scripts/login_brand.js */
+          <fieldset id="local" hidden disabled>
+            <input
+              class="field"
+              aria-label="아이디"
+              placeholder="아이디"
+              autocomplete="username"
+              maxlength="40"
+              required
+            />
+            <input
+              class="field"
+              aria-label="비밀번호"
+              type="password"
+              placeholder="비밀번호"
+              autocomplete="current-password"
+              maxlength="128"
+              required
+            />
+            <input
+              class="field"
+              hidden
+              disabled
+              aria-label="새 비밀번호"
+              type="password"
+              placeholder="새 비밀번호 (8~128자)"
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+              required
+            />
+            <input
+              class="field"
+              hidden
+              disabled
+              aria-label="새 비밀번호 확인"
+              type="password"
+              placeholder="새 비밀번호 확인"
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+              required
+            />
+          </fieldset>
+        </div>
+        <label
+          ><input type="checkbox" name="remember" value="yes" />이 기기에서 7일간 로그인 유지</label
+        >
+        <button type="submit">
+          DSM 계정으로 로그인<svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 10h14m-6-6 6 6-6 6" />
+          </svg>
+        </button>
+      </form>
+      <form id="setup" hidden novalidate>
+        <p>
+          처음 설치했습니다. 이 NAS의 소유자 계정을 만드세요. 설치 코드는 <b>agent/setup.log</b>에
+          있습니다.
+        </p>
+        <aside role="alert"></aside>
+        <input
+          class="field"
+          name="code"
+          aria-label="설치 코드"
+          placeholder="설치 코드 (예: AB12-CD34)"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="12"
+          required
+        />
+        <input
+          class="field"
+          name="name"
+          aria-label="아이디"
+          placeholder="아이디 (영문 소문자·숫자 3자 이상)"
+          autocomplete="username"
+          minlength="3"
+          maxlength="40"
+          required
+        />
+        <input
+          class="field"
+          name="password"
+          type="password"
+          aria-label="비밀번호"
+          placeholder="비밀번호 (8자 이상)"
+          autocomplete="new-password"
+          minlength="8"
+          maxlength="128"
+          required
+        />
+        <input
+          class="field"
+          name="again"
+          type="password"
+          aria-label="비밀번호 확인"
+          placeholder="비밀번호 확인"
+          autocomplete="new-password"
+          minlength="8"
+          maxlength="128"
+          required
+        />
+        <button type="submit">계정 만들고 시작</button>
+      </form>
+      <footer>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M12 2 3.7 5v6q.4 7.6 8.3 11 7.9-3.4 8.3-11V5Z" />
+          <path d="m8.4 11.5 2.5 2.5 4.8-5" /></svg
+        >비밀번호는 Synology에서만 입력합니다.
+      </footer>
+    </article>
+  </main>
+  <script>
+    /* @include scripts/validation.js */
+  </script>
+  <script>
+    /* @include scripts/brand_palette.js */
+    /* @include scripts/login_brand.js */
 
 
-/* @include scripts/login.js */
-</script>
-<script>
-/* @include scripts/login_scene.js */
-</script>
-<script>
-/* @include scripts/first_run.js */
-</script></html>
-
+    /* @include scripts/login.js */
+  </script>
+  <script>
+    /* @include scripts/login_scene.js */
+  </script>
+  <script>
+    /* @include scripts/first_run.js */
+  </script>
+</html>

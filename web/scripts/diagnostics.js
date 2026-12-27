@@ -50,7 +50,9 @@ function smartDetails() {
   detail.scrollTop = 0;
   const buttons = [...$("#smartTabs").querySelectorAll("button")];
   function draw(slot) {
-    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(String(slot) === String(diskSlots()[i]))));
+    buttons.forEach(
+      (b, i) => b.setAttribute("aria-pressed", String(String(slot) === String(diskSlots()[i])))
+    );
     const curr = report?.sensors?.smart?.[slot];
     const box = $("#smartData");
     box.replaceChildren();
@@ -70,7 +72,9 @@ function smartDetails() {
       running: "진행 중"
     };
     const display = (v, unit = "") => v == null ? "—" : v.toLocaleString("ko-KR") + unit;
-    const issues = alarmList().filter((x) => x.key.split(":").slice(0, 2).join(":") === "smart:" + slot);
+    const issues = alarmList().filter(
+      (x) => x.key.split(":").slice(0, 2).join(":") === "smart:" + slot
+    );
     const intro = document.createElement("p");
     intro.textContent = (["sleep", "missing"].includes(curr.status) ? statuses[curr.status] + " · " : "") + (r.time ? new Date(r.time * 1e3).toLocaleString("ko-KR") + " 기준" : "수신 기록 없음");
     box.append(intro);
@@ -86,7 +90,10 @@ function smartDetails() {
     }
     const values = [
       ["종합 판정", statuses[r.status]],
-      ["최근 자체 검사", statuses[r.test] + (r.testHour != null ? " · " + display(r.testHour, "h") : "")],
+      [
+        "최근 자체 검사",
+        statuses[r.test] + (r.testHour != null ? " · " + display(r.testHour, "h") : "")
+      ],
       ["온도", display(a[194] ?? a[190], " °C")],
       ["누적 가동", display(a[9], "시간")],
       ["재할당 섹터 (05)", display(a[5])],

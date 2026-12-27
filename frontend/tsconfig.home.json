@@ -10,7 +10,12 @@
     ],
     "noEmit": true,
     "skipLibCheck": true,
-    "strict": false
+    "strict": false,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false
   },
   "include": [
     "src/home/*.ts",

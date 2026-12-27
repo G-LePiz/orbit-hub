@@ -1,35 +1,219 @@
-#history{font-variant-numeric:tabular-nums;--series:var(--act)}
-#history [hidden],#history[hidden],main:has(#history:not([hidden])) #healthStrip{display:none}
-#history button:disabled{opacity:.42;cursor:default}
-.histHead,.histNav,.histLegend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.histHead{justify-content:space-between}
-.histNav .options{margin:0;padding:4px;min-width:204px}
-.histNav .options button{font-size:13px;padding:8px 10px;white-space:nowrap}
-.histNav .options button[aria-pressed=true]{color:var(--act);background:var(--card);box-shadow:0 3px 8px var(--shadow)}
-.histNav .link{padding:8px 12px}
-#histDate,#histStatus,#histHint,#histApps p{color:var(--dim);font-size:13px;line-height:1.6;margin:8px 0}
-#histCards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:22px 0 26px}
-#histCards button{padding:15px 12px;border:1px solid var(--line);border-radius:17px;min-width:0;text-align:left;font-size:13px;color:var(--dim);transition:background .2s}
-#histCards button[aria-pressed=true],#histCards button:hover{border-color:color-mix(in srgb,var(--series) 50%,var(--line));background:color-mix(in srgb,var(--series) 8%,transparent);color:var(--series)}
-#histCards strong{display:block;font-size:clamp(15px,1.6vw,22px);margin:8px 0 3px;color:var(--ink);letter-spacing:-.5px}
-#histCards small{font-size:11px;overflow-wrap:anywhere}
-#history h3{font-size:17px;margin:0}
-.histLegend{font-size:13px;color:var(--dim)}
-.histLegend i{width:17px;border-top:3px solid var(--series);border-radius:4px}
-.histLegend i:last-of-type{border-top:2px dashed var(--dim)}
-#histChart{margin:30px 12px 34px 60px;position:relative;height:210px;touch-action:pan-y;cursor:crosshair}
-#histChart svg{height:100%;width:100%;overflow:visible}
-#histChart span{position:absolute;font-size:11px;color:var(--dim);white-space:nowrap;transform:translate(-50%,8px);top:100%}
-#histChart .hy{right:100%;transform:translate(-10px,-50%)}
-#histChart .hx:last-child{transform:translate(-100%,8px)}
-#histChart .cursor{position:absolute;top:0;height:100%;border-left:1px dashed var(--series);pointer-events:none}
-#histChart .cursor:before{content:'';position:absolute;top:var(--y);height:8px;width:8px;transform:translate(-55%,-50%);background:var(--series);border-radius:50%;box-shadow:0 0 0 3px var(--card)}
-#histRead{padding:12px 16px;background:var(--track);border-radius:14px;font-size:13px;line-height:1.7}
-#histApps{margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
-#histApps table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}
-#histApps :is(td,th){padding:13px 8px;border-bottom:1px solid var(--line)}
-#histApps th{color:var(--dim);font-weight:550}
-#histApps tr>:first-child{text-align:left;font-weight:600}
-#histApps tr:hover{background:var(--track)}
-@media(max-width:990px){#histCards{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:620px){#histCards{grid-template-columns:repeat(2,1fr);margin:14px 0}#histCards button{padding:10px}#histCards strong{font-size:17px;margin:4px 0}.histNav{gap:5px;width:100%}.histNav .options{min-width:0;flex:1}.histNav .options button{padding:8px 3px;font-size:12px}.histNav .link{padding:8px 10px}#histChart{height:158px;margin-left:46px}#histChart span{font-size:10px}}
+#history {
+  font-variant-numeric: tabular-nums;
+  --series: var(--act);
+}
+#history [hidden],
+#history[hidden],
+main:has(#history:not([hidden])) #healthStrip {
+  display: none;
+}
+#history button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.histHead,
+.histNav,
+.histLegend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.histHead {
+  justify-content: space-between;
+}
+.histNav .options {
+  margin: 0;
+  padding: 4px;
+  min-width: 204px;
+}
+.histNav .options button {
+  font-size: 13px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.histNav .options button[aria-pressed='true'] {
+  color: var(--act);
+  background: var(--card);
+  box-shadow: 0 3px 8px var(--shadow);
+}
+.histNav .link {
+  padding: 8px 12px;
+}
+#histDate,
+#histStatus,
+#histHint,
+#histApps p {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 8px 0;
+}
+#histCards {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 22px 0 26px;
+}
+#histCards button {
+  padding: 15px 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  min-width: 0;
+  text-align: left;
+  font-size: 13px;
+  color: var(--dim);
+  transition: background 0.2s;
+}
+#histCards button[aria-pressed='true'],
+#histCards button:hover {
+  border-color: color-mix(in srgb, var(--series) 50%, var(--line));
+  background: color-mix(in srgb, var(--series) 8%, transparent);
+  color: var(--series);
+}
+#histCards strong {
+  display: block;
+  font-size: clamp(15px, 1.6vw, 22px);
+  margin: 8px 0 3px;
+  color: var(--ink);
+  letter-spacing: -0.5px;
+}
+#histCards small {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+#history h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.histLegend {
+  font-size: 13px;
+  color: var(--dim);
+}
+.histLegend i {
+  width: 17px;
+  border-top: 3px solid var(--series);
+  border-radius: 4px;
+}
+.histLegend i:last-of-type {
+  border-top: 2px dashed var(--dim);
+}
+#histChart {
+  margin: 30px 12px 34px 60px;
+  position: relative;
+  height: 210px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+#histChart svg {
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+}
+#histChart span {
+  position: absolute;
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  transform: translate(-50%, 8px);
+  top: 100%;
+}
+#histChart .hy {
+  right: 100%;
+  transform: translate(-10px, -50%);
+}
+#histChart .hx:last-child {
+  transform: translate(-100%, 8px);
+}
+#histChart .cursor {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px dashed var(--series);
+  pointer-events: none;
+}
+#histChart .cursor:before {
+  content: '';
+  position: absolute;
+  top: var(--y);
+  height: 8px;
+  width: 8px;
+  transform: translate(-55%, -50%);
+  background: var(--series);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--card);
+}
+#histRead {
+  padding: 12px 16px;
+  background: var(--track);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+#histApps {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+#histApps table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#histApps :is(td, th) {
+  padding: 13px 8px;
+  border-bottom: 1px solid var(--line);
+}
+#histApps th {
+  color: var(--dim);
+  font-weight: 550;
+}
+#histApps tr > :first-child {
+  text-align: left;
+  font-weight: 600;
+}
+#histApps tr:hover {
+  background: var(--track);
+}
+@media (max-width: 990px) {
+  #histCards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  #histCards {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 14px 0;
+  }
+  #histCards button {
+    padding: 10px;
+  }
+  #histCards strong {
+    font-size: 17px;
+    margin: 4px 0;
+  }
+  .histNav {
+    gap: 5px;
+    width: 100%;
+  }
+  .histNav .options {
+    min-width: 0;
+    flex: 1;
+  }
+  .histNav .options button {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .histNav .link {
+    padding: 8px 10px;
+  }
+  #histChart {
+    height: 158px;
+    margin-left: 46px;
+  }
+  #histChart span {
+    font-size: 10px;
+  }
+}

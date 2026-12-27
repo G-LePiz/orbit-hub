@@ -49,7 +49,9 @@ function orbitPicker(select: HTMLSelectElement) {
     list.style.maxHeight = Math.max(above, below) + 'px'
     list.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - list.offsetWidth) + 'px'
     list.style.top =
-      (below >= list.offsetHeight || below >= above ? r.bottom + 8 : r.top - list.offsetHeight - 8) + 'px'
+      (below >= list.offsetHeight || below >= above
+        ? r.bottom + 8
+        : r.top - list.offsetHeight - 8) + 'px'
   }
   function show() {
     trigger.focus({ preventScroll: true })
@@ -95,7 +97,8 @@ function orbitPicker(select: HTMLSelectElement) {
   trigger.setAttribute('popovertarget', String(list.id))
   trigger.onclick = (e) => {
     e.preventDefault()
-    open() ? close() : show()
+    if (open()) close()
+    else show()
   }
 
   trigger.onkeydown = (e) => {

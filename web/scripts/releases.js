@@ -32,7 +32,9 @@ function newChanges(info, box) {
 }
 function showChanges() {
   openBox("변경 내역", '<div id="changeLog"></div>');
-  const box = $("#changeLog"), entries = (appInfo?.history || []).filter((e) => verNumber(e.version) <= verNumber(appInfo.current));
+  const box = $("#changeLog"), entries = (appInfo?.history || []).filter(
+    (e) => verNumber(e.version) <= verNumber(appInfo.current)
+  );
   if (entries.length) changeList(box, entries);
   else box.textContent = "아직 받은 변경 내역이 없습니다. 설정의 업데이트 확인을 눌러 주세요.";
 }
@@ -209,7 +211,10 @@ $("#dsmUpdate").onclick = () => {
   for (const [k, v] of [
     ["현재 버전", dsmName()],
     ["새 버전", dsmInfo.latest || "DSM에서 확인"],
-    ["확인한 시각", dsmInfo.checked ? new Date(dsmInfo.checked * 1e3).toLocaleString("ko-KR") : "—"]
+    [
+      "확인한 시각",
+      dsmInfo.checked ? new Date(dsmInfo.checked * 1e3).toLocaleString("ko-KR") : "—"
+    ]
   ]) {
     const row = document.createElement("div"), key = document.createElement("span"), value = document.createElement("b");
     row.className = "row";

@@ -29,7 +29,7 @@ function draw() {
   glow(w * 0.9, L * 0.4, w * 0.68, ["#a0e8f9", "#b9ebff88", "#cdeeff00"]);
   glow(X, L, R * 3.6, ["#fff9e5", "#ffede9ab", "#ffecdf00"]);
   for (let i = 0; i < 275; i++) {
-    let x = rand() * w, y = rand() * L * 0.85;
+    const x = rand() * w, y = rand() * L * 0.85;
     dot(x, y, rand() ** 5 * 1.25 + 0.3, "rgba(255,255,255," + rand() * 0.8 + ")");
   }
   const stars = document.getElementById("stars");
@@ -48,7 +48,7 @@ function draw() {
     stars.append(s);
   }
   const saved = seed;
-  for (let [a, b, r] of [
+  for (const [a, b, r] of [
     [-1.55, -0.67, 0.056],
     [1.13, -1.43, 0.044],
     [1.47, 0.55, 0.065],
@@ -56,20 +56,22 @@ function draw() {
     [-2, 0.4, 0.038]
   ])
     star(X + a * R, Y + b * R, Math.max(3, R * r), true);
-  for (let j = 0; j < (mobile ? 12 : 29); j++) star(rand() * w, rand() * L * 0.78, 0.7 + rand() * 0.9, false);
+  for (let j = 0; j < (mobile ? 12 : 29); j++)
+    star(rand() * w, rand() * L * 0.78, 0.7 + rand() * 0.9, false);
   seed = saved;
   function terrain(n, base, amp, col, end) {
-    let a = Array.from({ length: 1500 }, rand);
+    const a = Array.from({ length: 1500 }, rand);
     function interp(u) {
-      let i = Math.floor(u), t = u - i;
+      const i = Math.floor(u), t = u - i;
       return a[i] + (a[i + 1] - a[i]) * t * t * (3 - 2 * t);
     }
     c.beginPath();
     c.moveTo(0, L);
     for (let x = 0; x <= w; x++) {
-      let u = x / w, j = 0;
+      const u = x / w;
+      let j = 0;
       for (let i = 1; i < 10; i++) j += (interp(u * 2 ** i + i * 50) - 0.5) / Math.pow(1.77, i - 1);
-      let y = L - R * (base + amp * (j + Math.min(1.1, Math.abs(x - X) / R * 0.45)));
+      const y = L - R * (base + amp * (j + Math.min(1.1, Math.abs(x - X) / R * 0.45)));
       c.lineTo(x, Math.min(L, y));
     }
     c.lineTo(w, L);
@@ -89,12 +91,18 @@ function draw() {
   glow(X, L, R * 1.7, ["#fff7eab0", "#ffe9dc00"]);
   c.restore();
   for (let i = 0; i < 8e3; i++) {
-    let t = rand(), x = rand() * w, y = L + t * t * (h - L), near = Math.exp(-Math.abs(x - X) / (R * (0.4 + t)));
-    rect("rgba(255,255,255," + rand() * (0.1 + near * 0.85) + ")", x, y, rand() * (1 + t * 35), 0.3 + t * 0.8);
+    const t = rand(), x = rand() * w, y = L + t * t * (h - L), near = Math.exp(-Math.abs(x - X) / (R * (0.4 + t)));
+    rect(
+      "rgba(255,255,255," + rand() * (0.1 + near * 0.85) + ")",
+      x,
+      y,
+      rand() * (1 + t * 35),
+      0.3 + t * 0.8
+    );
   }
-  let pixels = c.getImageData(0, 0, cv.width, cv.height);
+  const pixels = c.getImageData(0, 0, cv.width, cv.height);
   for (let i = 0; i < pixels.data.length; i += 4) {
-    let v = (rand() - 0.5) * 5;
+    const v = (rand() - 0.5) * 5;
     for (let j = 0; j < 3; j++) pixels.data[i + j] += v;
   }
   c.putImageData(pixels, 0, 0);
@@ -167,7 +175,9 @@ function draw() {
     return function(s) {
       const angle = t + s * tau / sec, x = a * Math.cos(angle), y = b * Math.sin(angle);
       el.style.transform = "translate(-50%,-50%) rotate(-.44rad) translate(" + x * R + "px," + y * R + "px) scale(" + (1 + 0.13 * Math.sin(angle)) + ")";
-      el.style.opacity = String(y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r))));
+      el.style.opacity = String(
+        y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r)))
+      );
     };
   });
   cancelAnimationFrame(frame);

@@ -1,46 +1,283 @@
-dialog:has(#dbManage){width:min(748px,94vw)}
-#dbManage{padding-top:18px;font-size:14px;font-variant-numeric:tabular-nums}
-.dbTabs,.dbEngine,.dbLine,.dbNumbers{display:flex;align-items:center;gap:12px}
-.dbTabs{position:relative;isolation:isolate;padding:4px;gap:4px;background:color-mix(in srgb,var(--track) 74%,transparent);border:1px solid var(--line);border-radius:16px}
-.dbTabs button{flex:1 1 0;min-width:0;border-radius:12px;min-height:40px;color:var(--dim);background:transparent;font-weight:650;transition:background .2s,color .2s}
-.dbTabs:before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc((100% - 16px)/3);z-index:-1;border-radius:12px;background:var(--card);box-shadow:0 3px 12px var(--shadow);transform:translateX(calc(var(--db-index,0)*(100% + 4px)));transition:transform .3s cubic-bezier(.2,.74,.24,1)}
-.dark .dbTabs:before{background:color-mix(in srgb,var(--act) 35%,var(--track))}
-.dbTabs button[aria-pressed=true]{color:var(--act)}
-.dark .dbTabs button[aria-pressed=true]{color:var(--ink)}
-.dbEngine b{transition:color .24s,background-color .24s}
-.dbEngine .icon svg{display:block;margin:auto;transform-origin:center}
-@media(prefers-reduced-motion:reduce){.dbTabs:before,.dbTabs button,.dbEngine b{transition:none}.dbEngine .icon svg{transform:none!important}}
-.dbEngine{padding:22px 0 18px;border-bottom:1px solid var(--line)}
-.dbMark,.dbEngine b{background:color-mix(in srgb,currentColor 11%,transparent);color:var(--act);border-radius:14px;display:inline-grid;place-items:center;width:46px;height:46px}
-.dbEngine strong{font-size:19px}
-.dbEngine b{width:auto;height:auto;padding:6px 10px;font-size:12px;color:var(--mint);display:flex;gap:6px}
-.dbEngine b:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
-.dbEngine b[data-level="1"]{color:#bd7813}.dbEngine b[data-level="2"]{color:#e9575b}
-.dbEngine small{margin-left:auto;color:var(--dim);font-size:13px}
-.dbEngine .icon{width:34px;height:34px;font-size:19px}
-.dbNumbers{padding:22px 0;gap:0}
-.dbNumbers>div{flex:1;min-width:0;padding-left:3%;font-size:14px;color:var(--dim)}
-.dbNumbers>div+div{border-left:1px solid var(--line)}
-.dbNumbers strong{display:block;font-size:clamp(18px,3vw,23px);margin-top:7px;color:var(--ink);letter-spacing:-.6px}
-.dbGraph{border:1px solid var(--line);background:color-mix(in srgb,var(--card) 39%,transparent);border-radius:19px;padding:14px 17px 16px;margin-bottom:18px}
-.dbLine{justify-content:space-between;padding:15px 0;border-top:1px solid var(--line)}
-.dbLine b{font-weight:600}
-.dbGraph .dbLine{padding:0 0 12px;border:0;font-size:16px}
-.dbGraph canvas{position:static;inset:auto;z-index:auto;display:block;width:100%;height:clamp(120px,20vh,188px)}
-#dbManage .dbMore{margin-top:12px;width:100%;min-height:43px;font-size:15px}
-.dbMessage:not(:empty){padding:12px 0;color:var(--act)}
-#dbOptions{margin-top:16px}
-#dbOptions small{display:block;color:var(--dim);margin-bottom:16px;line-height:1.6}
-#dbOptions input:not([type=checkbox]){border:1px solid var(--line);border-radius:11px;color:var(--ink);background:var(--track);padding:9px;font:inherit;width:100%;max-width:150px;text-align:center}
-#dbOptions input[type=checkbox]{accent-color:var(--act);width:20px;height:20px}
-.dbLimits{display:grid;grid-template-columns:1fr 22% 22%;align-items:center;gap:10px;margin-bottom:15px}
-.dbLimits span:nth-child(2),.dbLimits span:nth-child(3){text-align:center}
-@media(max-width:620px){
- #dbManage{font-size:13px}.dbTabs button{font-size:12px;white-space:nowrap;padding:4px}
- .dbEngine{gap:8px;flex-wrap:wrap;padding:14px 0}.dbEngine strong{font-size:16px}.dbMark{width:33px;height:33px}
- .dbEngine .icon{margin-left:auto}.dbEngine small{order:5;width:100%;font-size:12px}
- .dbNumbers{display:grid;grid-template-columns:1fr 1fr;row-gap:16px;padding:16px 0}.dbNumbers>div:nth-child(3){border:0}
- .dbNumbers>div{padding-left:10px;font-size:13px}.dbGraph{padding:10px;margin-bottom:12px}
- .dbGraph .dbLine{font-size:13px;gap:4px;flex-wrap:wrap}.dbLine{flex-wrap:wrap;gap:7px}
- #dbOptions input:not([type=checkbox]){padding:7px 3px;max-width:122px;min-width:0}
+dialog:has(#dbManage) {
+  width: min(748px, 94vw);
+}
+#dbManage {
+  padding-top: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dbTabs,
+.dbEngine,
+.dbLine,
+.dbNumbers {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dbTabs {
+  position: relative;
+  isolation: isolate;
+  padding: 4px;
+  gap: 4px;
+  background: color-mix(in srgb, var(--track) 74%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.dbTabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 12px;
+  min-height: 40px;
+  color: var(--dim);
+  background: transparent;
+  font-weight: 650;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.dbTabs:before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 16px) / 3);
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 3px 12px var(--shadow);
+  transform: translateX(calc(var(--db-index, 0) * (100% + 4px)));
+  transition: transform 0.3s cubic-bezier(0.2, 0.74, 0.24, 1);
+}
+.dark .dbTabs:before {
+  background: color-mix(in srgb, var(--act) 35%, var(--track));
+}
+.dbTabs button[aria-pressed='true'] {
+  color: var(--act);
+}
+.dark .dbTabs button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.dbEngine b {
+  transition:
+    color 0.24s,
+    background-color 0.24s;
+}
+.dbEngine .icon svg {
+  display: block;
+  margin: auto;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dbTabs:before,
+  .dbTabs button,
+  .dbEngine b {
+    transition: none;
+  }
+  .dbEngine .icon svg {
+    transform: none !important;
+  }
+}
+.dbEngine {
+  padding: 22px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.dbMark,
+.dbEngine b {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  color: var(--act);
+  border-radius: 14px;
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+}
+.dbEngine strong {
+  font-size: 19px;
+}
+.dbEngine b {
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--mint);
+  display: flex;
+  gap: 6px;
+}
+.dbEngine b:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dbEngine b[data-level='1'] {
+  color: #bd7813;
+}
+.dbEngine b[data-level='2'] {
+  color: #e9575b;
+}
+.dbEngine small {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 13px;
+}
+.dbEngine .icon {
+  width: 34px;
+  height: 34px;
+  font-size: 19px;
+}
+.dbNumbers {
+  padding: 22px 0;
+  gap: 0;
+}
+.dbNumbers > div {
+  flex: 1;
+  min-width: 0;
+  padding-left: 3%;
+  font-size: 14px;
+  color: var(--dim);
+}
+.dbNumbers > div + div {
+  border-left: 1px solid var(--line);
+}
+.dbNumbers strong {
+  display: block;
+  font-size: clamp(18px, 3vw, 23px);
+  margin-top: 7px;
+  color: var(--ink);
+  letter-spacing: -0.6px;
+}
+.dbGraph {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card) 39%, transparent);
+  border-radius: 19px;
+  padding: 14px 17px 16px;
+  margin-bottom: 18px;
+}
+.dbLine {
+  justify-content: space-between;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.dbLine b {
+  font-weight: 600;
+}
+.dbGraph .dbLine {
+  padding: 0 0 12px;
+  border: 0;
+  font-size: 16px;
+}
+.dbGraph canvas {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+  height: clamp(120px, 20vh, 188px);
+}
+#dbManage .dbMore {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 43px;
+  font-size: 15px;
+}
+.dbMessage:not(:empty) {
+  padding: 12px 0;
+  color: var(--act);
+}
+#dbOptions {
+  margin-top: 16px;
+}
+#dbOptions small {
+  display: block;
+  color: var(--dim);
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+#dbOptions input:not([type='checkbox']) {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--track);
+  padding: 9px;
+  font: inherit;
+  width: 100%;
+  max-width: 150px;
+  text-align: center;
+}
+#dbOptions input[type='checkbox'] {
+  accent-color: var(--act);
+  width: 20px;
+  height: 20px;
+}
+.dbLimits {
+  display: grid;
+  grid-template-columns: 1fr 22% 22%;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.dbLimits span:nth-child(2),
+.dbLimits span:nth-child(3) {
+  text-align: center;
+}
+@media (max-width: 620px) {
+  #dbManage {
+    font-size: 13px;
+  }
+  .dbTabs button {
+    font-size: 12px;
+    white-space: nowrap;
+    padding: 4px;
+  }
+  .dbEngine {
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+  }
+  .dbEngine strong {
+    font-size: 16px;
+  }
+  .dbMark {
+    width: 33px;
+    height: 33px;
+  }
+  .dbEngine .icon {
+    margin-left: auto;
+  }
+  .dbEngine small {
+    order: 5;
+    width: 100%;
+    font-size: 12px;
+  }
+  .dbNumbers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+    padding: 16px 0;
+  }
+  .dbNumbers > div:nth-child(3) {
+    border: 0;
+  }
+  .dbNumbers > div {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+  .dbGraph {
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+  .dbGraph .dbLine {
+    font-size: 13px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .dbLine {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #dbOptions input:not([type='checkbox']) {
+    padding: 7px 3px;
+    max-width: 122px;
+    min-width: 0;
+  }
 }

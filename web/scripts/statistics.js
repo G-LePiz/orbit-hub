@@ -119,7 +119,10 @@ function drawHistory() {
   chart.onpointermove = chart.onpointerdown = (e) => {
     const box = chart.getBoundingClientRect(), at = lo + (hi - lo) * (e.clientX - box.left) / box.width;
     inspect(
-      points.reduce((best, p, n) => Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best, 0)
+      points.reduce(
+        (best, p, n) => Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best,
+        0
+      )
     );
   };
   chart.onkeydown = (e) => {
@@ -132,7 +135,8 @@ function drawHistory() {
   inspect(idx);
 }
 async function fetchHistory(refresh = false) {
-  if (!monitoring || historyPanel.hidden || refresh && historyPanel.hasAttribute("aria-busy")) return;
+  if (!monitoring || historyPanel.hidden || refresh && historyPanel.hasAttribute("aria-busy"))
+    return;
   const id = ++historyRequest, body = $("#histBody"), status = $("#histStatus");
   const moving = !refresh && !body.hidden && !entryReduced.matches;
   if (!refresh) {

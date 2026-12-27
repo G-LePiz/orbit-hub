@@ -77,7 +77,14 @@ interface DatabaseReport {
 }
 
 type TrafficPoint = [time: number, download: number, upload: number]
-type Summary = [average: number, peak: number, min: number, first: number, last: number, count: number]
+type Summary = [
+  average: number,
+  peak: number,
+  min: number,
+  first: number,
+  last: number,
+  count: number,
+]
 interface UsageHistory {
   start: number
   end: number

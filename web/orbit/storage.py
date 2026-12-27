@@ -1,12 +1,13 @@
 """Short-lived PostgreSQL transactions over the private local socket."""
+
 import queue
-import time
 import threading
+import time
 from pathlib import Path
 
 from pg8000 import dbapi
 
-dbapi.paramstyle = "qmark"
+dbapi.paramstyle = 'qmark'
 DBError = dbapi.Error
 DATA = Path('/tmp')
 SOCKET = '/run/orbit-db/.s.PGSQL.5432'
@@ -15,12 +16,19 @@ _slots = threading.BoundedSemaphore(16)
 
 
 def connect():
-    return dbapi.connect(user='orbit', database='orbit', unix_sock=SOCKET,
-                         ssl_context=False, timeout=45, application_name='orbit-hub')
+    return dbapi.connect(
+        user='orbit',
+        database='orbit',
+        unix_sock=SOCKET,
+        ssl_context=False,
+        timeout=45,
+        application_name='orbit-hub',
+    )
 
 
 class Row(tuple):
     """Keep both positional and named access used by the web handlers."""
+
     def __new__(cls, values, names):
         row = super().__new__(cls, values)
         row.names = names
@@ -78,7 +86,7 @@ class Transaction:
             return
         try:
             raw.rollback()
-            _idle.put_nowait((time.monotonic(),raw))
+            _idle.put_nowait((time.monotonic(), raw))
         except (queue.Full, DBError, OSError):
             discard(raw)
         finally:
@@ -99,15 +107,15 @@ def db():
         while True:
             try:
                 idle_since, raw = _idle.get_nowait()
-                if time.monotonic()-idle_since>90:
+                if time.monotonic() - idle_since > 90:
                     discard(raw)
                     continue
             except queue.Empty:
                 # Only retry opening the connection. Never replay a write.
                 try:
                     return Transaction(connect())
-                except (OSError,DBError):
-                    time.sleep(.15)
+                except (OSError, DBError):
+                    time.sleep(0.15)
                     try:
                         return Transaction(connect())
                     except OSError as exc:
@@ -121,4 +129,3 @@ def db():
     except BaseException:
         _slots.release()
         raise
-

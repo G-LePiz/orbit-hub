@@ -25,7 +25,9 @@ function $(
     | '#appUpdate'
     | '#dsmUpdate',
 ): HTMLButtonElement
-function $(s: '#branding' | '#limits' | '#acct form' | '#dbOptions' | '#detail form'): HTMLFormElement
+function $(
+  s: '#branding' | '#limits' | '#acct form' | '#dbOptions' | '#detail form',
+): HTMLFormElement
 function $(s: '#histApps tbody'): HTMLTableSectionElement
 function $(s: '#detail a'): HTMLAnchorElement
 function $(s: string): HTMLElement
@@ -129,11 +131,15 @@ profile.onclick = () => {
       new Date(account.until * 1000).toLocaleString('ko-KR') +
       '</b></div><p>앱 배치와 테마는 이 브라우저에서 계정별로 저장됩니다. 로그아웃하면 Orbit Hub 세션만 종료됩니다.</p><div class="up-actions"><button class="main" form="logoutForm">로그아웃</button></div><form id="logoutForm" method="post" action="/logout"></form>',
   )
-  detail.querySelector('p').textContent = account.name + (account.local ? ' · Orbit Hub' : ' · Synology DSM')
+  detail.querySelector('p').textContent =
+    account.name + (account.local ? ' · Orbit Hub' : ' · Synology DSM')
   if (account.local)
     detail
       .querySelector('.up-actions')
-      .insertAdjacentHTML('afterbegin', '<button type="button" onclick="changePass()">비밀번호 변경</button>')
+      .insertAdjacentHTML(
+        'afterbegin',
+        '<button type="button" onclick="changePass()">비밀번호 변경</button>',
+      )
 }
 if (!monitoring) {
   document.querySelector<HTMLElement>('#docker').hidden = true

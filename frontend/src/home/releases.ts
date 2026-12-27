@@ -28,7 +28,9 @@ function changeList(box, entries) {
 // Everything between the installed version and the new one, including skipped releases.
 function newChanges(info, box) {
   const entries = (info.history || []).filter(
-    (e) => verNumber(e.version) > verNumber(info.current) && verNumber(e.version) <= verNumber(info.latest),
+    (e) =>
+      verNumber(e.version) > verNumber(info.current) &&
+      verNumber(e.version) <= verNumber(info.latest),
   )
   if (entries.length) changeList(box, entries)
   else {
@@ -39,7 +41,9 @@ function newChanges(info, box) {
 function showChanges() {
   openBox('변경 내역', '<div id="changeLog"></div>')
   const box = $('#changeLog'),
-    entries = (appInfo?.history || []).filter((e) => verNumber(e.version) <= verNumber(appInfo.current))
+    entries = (appInfo?.history || []).filter(
+      (e) => verNumber(e.version) <= verNumber(appInfo.current),
+    )
   if (entries.length) changeList(box, entries)
   else box.textContent = '아직 받은 변경 내역이 없습니다. 설정의 업데이트 확인을 눌러 주세요.'
 }
@@ -99,7 +103,8 @@ async function watchUpdate(id, message) {
     bar.style.width = value + '%'
     number.textContent = value + '%'
     track.setAttribute('aria-valuenow', String(value))
-    label.textContent = step === 'done' ? '업데이트 완료' : (UPDATE_STEPS[step] || UPDATE_STEPS.wait)[0]
+    label.textContent =
+      step === 'done' ? '업데이트 완료' : (UPDATE_STEPS[step] || UPDATE_STEPS.wait)[0]
   }
   message.textContent = '1~2분 걸립니다. 창을 닫지 말고 기다려 주세요.'
   for (const end = Date.now() + 600000; Date.now() < end;) {
@@ -239,7 +244,10 @@ $('#dsmUpdate').onclick = () => {
   for (const [k, v] of [
     ['현재 버전', dsmName()],
     ['새 버전', dsmInfo.latest || 'DSM에서 확인'],
-    ['확인한 시각', dsmInfo.checked ? new Date(dsmInfo.checked * 1000).toLocaleString('ko-KR') : '—'],
+    [
+      '확인한 시각',
+      dsmInfo.checked ? new Date(dsmInfo.checked * 1000).toLocaleString('ko-KR') : '—',
+    ],
   ]) {
     const row = document.createElement('div'),
       key = document.createElement('span'),

@@ -102,9 +102,10 @@ async function enterOrbit() {
     btn.style.opacity = '1'
     btn.style.background = '#087b69'
     btn.style.borderColor = 'transparent'
-    btn
-      .querySelector('path')
-      .animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], { duration: 205, easing: 'ease-out' })
+    btn.querySelector('path').animate([{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], {
+      duration: 205,
+      easing: 'ease-out',
+    })
     const ease = 'cubic-bezier(.25,.72,.24,1)'
     document.querySelector('article').animate(
       [
@@ -134,7 +135,8 @@ async function enterOrbit() {
       if (last) dark = last === '1'
     } catch {}
     // The dashboard's own theme, so the page it opens into has the same brightness.
-    if (dark) light.style.background = 'radial-gradient(circle at center,#335986,#10223e 62%,#091727)'
+    if (dark)
+      light.style.background = 'radial-gradient(circle at center,#335986,#10223e 62%,#091727)'
     document.body.append(light)
     light.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230, delay: 425, fill: 'forwards' })
     await new Promise((resolve) => setTimeout(resolve, 650))
@@ -174,7 +176,8 @@ form.addEventListener('submit', async (e) => {
       if (r.status === 428) {
         next.hidden = next.disabled = repeatPass.hidden = repeatPass.disabled = false
         next.focus()
-        hint.textContent = '임시 비밀번호를 변경해 주세요. 8~128자로 서로 다른 문자 5개 이상을 사용하세요.'
+        hint.textContent =
+          '임시 비밀번호를 변경해 주세요. 8~128자로 서로 다른 문자 5개 이상을 사용하세요.'
         return
       }
       rejectMotion()

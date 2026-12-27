@@ -92,7 +92,8 @@ async function controlPaint() {
         t.allowed,
         [["지금 실행", () => controlRun("task", "실행", t.name, { task: t.id })]]
       );
-    if (!s.tasks?.length) list.textContent = "작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.";
+    if (!s.tasks?.length)
+      list.textContent = "작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.";
     return;
   }
   if (tab === "projects") {
@@ -125,7 +126,8 @@ async function controlPaint() {
       check.onclick = () => controlWork("새 이미지 확인", "images", {}, 180);
       list.append(check);
     }
-    if (!s.projects?.length) list.textContent = "프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.";
+    if (!s.projects?.length)
+      list.textContent = "프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.";
     return;
   }
   const states = {
@@ -193,7 +195,12 @@ async function controlRun(action, label, name, target) {
 }
 async function projectUp(name) {
   if (await ask("프로젝트를 추가할까요?", name + " 프로젝트를 추가합니다.", "추가"))
-    return controlWork(name + " 추가 (몇 분 걸릴 수 있음)", "project", { project: name, op: "up" }, 900);
+    return controlWork(
+      name + " 추가 (몇 분 걸릴 수 있음)",
+      "project",
+      { project: name, op: "up" },
+      900
+    );
 }
 async function projectImages(p, op) {
   const name = p.name, list = $("#ctlList");
@@ -235,7 +242,12 @@ async function projectImages(p, op) {
   box.onchange = () => {
     go.disabled = !box.checked;
   };
-  go.onclick = () => controlWork(name + " 업데이트 (몇 분 걸릴 수 있음)", "project", { project: name, op, confirm: name }, 900);
+  go.onclick = () => controlWork(
+    name + " 업데이트 (몇 분 걸릴 수 있음)",
+    "project",
+    { project: name, op, confirm: name },
+    900
+  );
 }
 async function projectAsk(name) {
   const list = $("#ctlList"), msg = $("#ctlMsg");
@@ -313,7 +325,12 @@ async function projectAsk(name) {
   go.onclick = () => {
     const options = {};
     for (const key in boxes) options[key] = boxes[key].checked;
-    controlWork(name + " 삭제", "project", { project: name, op: "delete", confirm: name, options }, 600);
+    controlWork(
+      name + " 삭제",
+      "project",
+      { project: name, op: "delete", confirm: name, options },
+      600
+    );
   };
 }
 if (monitoring) {

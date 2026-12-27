@@ -66,7 +66,9 @@ async function pushPaint(note = "") {
     );
   if (!pushSupported) return say("이 브라우저는 웹 푸시를 지원하지 않습니다.");
   if (Notification.permission === "denied")
-    return say("이 기기에서 알림이 차단되어 있습니다. 브라우저 또는 기기의 알림 설정에서 허용해 주세요.");
+    return say(
+      "이 기기에서 알림이 차단되어 있습니다. 브라우저 또는 기기의 알림 설정에서 허용해 주세요."
+    );
   if (!box.firstChild) say("확인하는 중…");
   try {
     const { sub, level } = await pushCurrent();

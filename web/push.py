@@ -1,8 +1,18 @@
 """Orbit Hub web push (RFC 8030, RFC 8291 aes128gcm, RFC 8292 VAPID)."""
-import base64, hashlib, json, os, queue, re, secrets, threading, time, unicodedata
-from urllib.parse import urlsplit
-from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler
+
+import base64
+import hashlib
+import json
+import os
+import queue
+import re
+import secrets
+import threading
+import time
+import unicodedata
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 import jwt
 from cryptography.hazmat.primitives import hashes, serialization
@@ -22,15 +32,20 @@ def b64(data):
 
 
 def unb64(text):
-    if not isinstance(text, str) or len(text) > 200 or not re.fullmatch(r'[A-Za-z0-9_-]+={0,2}', text):
+    if (
+        not isinstance(text, str)
+        or len(text) > 200
+        or not re.fullmatch(r'[A-Za-z0-9_-]+={0,2}', text)
+    ):
         raise ValueError('base64')
     text = text.rstrip('=')
     return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
 
 
 def public_bytes(private):
-    return private.public_key().public_bytes(serialization.Encoding.X962,
-                                             serialization.PublicFormat.UncompressedPoint)
+    return private.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+    )
 
 
 def private_from(raw):
@@ -49,7 +64,13 @@ def encrypt(data, p256dh, auth, sender=None, salt=None):
     ikm = derive(auth, sender.exchange(ec.ECDH(), receiver), b'WebPush: info\0' + p256dh + own, 32)
     key = derive(salt, ikm, b'Content-Encoding: aes128gcm\0', 16)
     nonce = derive(salt, ikm, b'Content-Encoding: nonce\0', 12)
-    return salt + (4096).to_bytes(4, 'big') + bytes([len(own)]) + own + AESGCM(key).encrypt(nonce, data + b'\x02', None)
+    return (
+        salt
+        + (4096).to_bytes(4, 'big')
+        + bytes([len(own)])
+        + own
+        + AESGCM(key).encrypt(nonce, data + b'\x02', None)
+    )
 
 
 def check_endpoint(url):
@@ -57,8 +78,12 @@ def check_endpoint(url):
         raise ValueError('endpoint')
     u = urlsplit(url)
     host = u.hostname or ''
-    if (u.scheme != 'https' or u.netloc.lower() != host or u.fragment
-            or not (host in HOSTS or host.endswith(SUFFIXES))):
+    if (
+        u.scheme != 'https'
+        or u.netloc.lower() != host
+        or u.fragment
+        or not (host in HOSTS or host.endswith(SUFFIXES))
+    ):
         raise ValueError('endpoint')
     return url
 
@@ -106,7 +131,13 @@ class Push:
         endpoint = check_endpoint(data.get('endpoint'))
         p256dh, auth = unb64(data.get('p256dh')), unb64(data.get('auth'))
         level = data.get('level')
-        if len(p256dh) != 65 or p256dh[0] != 4 or len(auth) != 16 or type(level) != int or level not in (1, 2):
+        if (
+            len(p256dh) != 65
+            or p256dh[0] != 4
+            or len(auth) != 16
+            or type(level) is not int
+            or level not in (1, 2)
+        ):
             raise ValueError('keys')
         ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), p256dh)
         with self.lock:
@@ -118,13 +149,22 @@ class Push:
                 if self.role_of(v) is None:
                     subs.pop(k)
             mine = sorted((v['created'], k) for k, v in subs.items() if v['user'] == profile['key'])
-            for _, k in mine[:max(0, len(mine) - MAX_USER + 1)]:
+            for _, k in mine[: max(0, len(mine) - MAX_USER + 1)]:
                 subs.pop(k)
             if len(subs) >= MAX_TOTAL:
                 raise ValueError('full')
-            subs[sid] = dict(endpoint=endpoint, p256dh=b64(p256dh), auth=b64(auth), level=level,
-                             user=profile['key'], name=profile['name'], local=bool(profile.get('local')),
-                             version=profile.get('version'), created=int(time.time()), alerted={})
+            subs[sid] = dict(
+                endpoint=endpoint,
+                p256dh=b64(p256dh),
+                auth=b64(auth),
+                level=level,
+                user=profile['key'],
+                name=profile['name'],
+                local=bool(profile.get('local')),
+                version=profile.get('version'),
+                created=int(time.time()),
+                alerted={},
+            )
             self.save()
         return sid
 
@@ -150,8 +190,20 @@ class Push:
             if now - self.tested.get(sid, 0) < 10:
                 return 429
             self.tested[sid] = now
-        return 204 if self.send(sid, sub, dict(title='Orbit Hub 테스트 알림',
-                                               body='이 기기에서 NAS 알림을 받을 수 있습니다.', tag='test'), 'high') else 502
+        return (
+            204
+            if self.send(
+                sid,
+                sub,
+                dict(
+                    title='Orbit Hub 테스트 알림',
+                    body='이 기기에서 NAS 알림을 받을 수 있습니다.',
+                    tag='test',
+                ),
+                'high',
+            )
+            else 502
+        )
 
     # --- alerts --------------------------------------------------------
     def publish(self, events, seq, now=None):
@@ -164,7 +216,11 @@ class Push:
         with self.lock:
             cursor = self.state['cursor']
             # First run, or the health history was reset: never replay old alerts.
-            fresh = [] if cursor is None or seq < cursor else [e for e in reversed(events) if e['id'] > cursor]
+            fresh = (
+                []
+                if cursor is None or seq < cursor
+                else [e for e in reversed(events) if e['id'] > cursor]
+            )
             changed = cursor != seq
             self.state['cursor'] = seq
             # Keep only the latest change of each item.
@@ -187,7 +243,9 @@ class Push:
                         changed = True
                     elif a is not None:
                         a['event'] = e
-                        a['low'] = None if level >= a['told'] else (now if a['low'] is None else a['low'])
+                        a['low'] = (
+                            None if level >= a['told'] else (now if a['low'] is None else a['low'])
+                        )
                         changed = True
                 for key, a in list(alerted.items()):
                     if a['low'] is None or now - a['low'] < SETTLE:
@@ -214,7 +272,9 @@ class Push:
         """Notify administrators once for each new value of a topic."""
         with self.lock:
             told = self.state.setdefault('told', {})
-            if told.get(topic) == value or not any(self.role_of(v) == 'admin' for v in self.state['subs'].values()):
+            if told.get(topic) == value or not any(
+                self.role_of(v) == 'admin' for v in self.state['subs'].values()
+            ):
                 return
             told[topic] = value
             self.save()
@@ -243,14 +303,31 @@ class Push:
     def send(self, sid, sub, note, urgency):
         try:
             endpoint = check_endpoint(sub['endpoint'])
-            body = encrypt(json.dumps(note, ensure_ascii=False).encode(), unb64(sub['p256dh']), unb64(sub['auth']))
+            body = encrypt(
+                json.dumps(note, ensure_ascii=False).encode(),
+                unb64(sub['p256dh']),
+                unb64(sub['auth']),
+            )
             u = urlsplit(endpoint)
-            token = jwt.encode(dict(aud=u.scheme + '://' + u.netloc, exp=int(time.time()) + 43200,
-                                    sub=self.subject), self.vapid, algorithm='ES256')
-            req = Request(endpoint, data=body, method='POST', headers={
-                'Authorization': 'vapid t=' + token + ', k=' + self.key(),
-                'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream',
-                'TTL': '86400', 'Urgency': urgency})
+            token = jwt.encode(
+                dict(
+                    aud=u.scheme + '://' + u.netloc, exp=int(time.time()) + 43200, sub=self.subject
+                ),
+                self.vapid,
+                algorithm='ES256',
+            )
+            req = Request(
+                endpoint,
+                data=body,
+                method='POST',
+                headers={
+                    'Authorization': 'vapid t=' + token + ', k=' + self.key(),
+                    'Content-Encoding': 'aes128gcm',
+                    'Content-Type': 'application/octet-stream',
+                    'TTL': '86400',
+                    'Urgency': urgency,
+                },
+            )
             with self.client.open(req, timeout=10):
                 return True
         except HTTPError as err:
@@ -271,7 +348,7 @@ class Push:
 
 def clip(text, limit):
     text = ''.join(c for c in str(text) if unicodedata.category(c)[0] != 'C')
-    return text if len(text) <= limit else text[:limit - 1] + '…'
+    return text if len(text) <= limit else text[: limit - 1] + '…'
 
 
 def message(items):
@@ -280,8 +357,15 @@ def message(items):
     top = items[0]
     urgency = 'high' if top['level'] == 2 else 'normal'
     if len(items) == 1:
-        return dict(title=clip('[%s] %s' % (labels[top['level']], top['title']), 80),
-                    body=clip(top['reason'], 200), tag=clip(top['key'], 100), urgency=urgency)
-    return dict(title='NAS 알림 %d건' % len(items),
-                body=clip(' / '.join('[%s] %s' % (labels[e['level']], e['title']) for e in items), 300),
-                tag='summary-' + str(max(e['id'] for e in items)), urgency=urgency)
+        return dict(
+            title=clip('[%s] %s' % (labels[top['level']], top['title']), 80),
+            body=clip(top['reason'], 200),
+            tag=clip(top['key'], 100),
+            urgency=urgency,
+        )
+    return dict(
+        title='NAS 알림 %d건' % len(items),
+        body=clip(' / '.join('[%s] %s' % (labels[e['level']], e['title']) for e in items), 300),
+        tag='summary-' + str(max(e['id'] for e in items)),
+        urgency=urgency,
+    )

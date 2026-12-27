@@ -18,11 +18,18 @@ function update() {
     ["CPU", cpu, "{{model}}", "#65ead3", "가동 시간", online ? uptime(data.uptime) : "—"],
     ["메모리", percent(mem), fmt(mem), "#a99aff", "사용 가능", mem ? size(mem[1] - mem[0]) : "—"],
     ["볼륨 {{vol1}}", percent(v1), fmt(v1), "#68b6ff", "남은 공간", v1 ? size(v1[1] - v1[0]) : "—"],
-    ["볼륨 {{vol2}}", percent(vol), fmt(vol), "#ffbf81", "남은 공간", vol ? size(vol[1] - vol[0]) : "—"]
+    [
+      "볼륨 {{vol2}}",
+      percent(vol),
+      fmt(vol),
+      "#ffbf81",
+      "남은 공간",
+      vol ? size(vol[1] - vol[0]) : "—"
+    ]
   ];
   const meters = $(".metrics");
   meters.dataset.volumes = "{{volcount}}";
-  metrics.forEach(([n, p, t, c, k, v], i) => {
+  metrics.forEach(([n, p, t, c], i) => {
     let b = meters.children[i];
     if (!b) {
       b = document.createElement("button");

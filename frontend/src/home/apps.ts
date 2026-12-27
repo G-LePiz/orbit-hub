@@ -14,7 +14,13 @@ const apps: [name: string, start: string, end: string, icon: string, instance?: 
     'SYNO.Foto.AppInstance',
   ],
   ['Docker', '#68caff', '#2062eb', cube],
-  ['Drive', '#58e2c1', '#0c9788', 'M3 14l4-9h10l4 9v5H3zM3 14h18M16 16.5h2', 'SYNO.SDS.Drive.Application'],
+  [
+    'Drive',
+    '#58e2c1',
+    '#0c9788',
+    'M3 14l4-9h10l4 9v5H3zM3 14h18M16 16.5h2',
+    'SYNO.SDS.Drive.Application',
+  ],
   ['Video', '#bd99ff', '#7542d8', 'M3 5h18v14H3zM10 9l5 3-5 3z'],
   ['DSM', '#98accb', '#47628a', 'M3 4h18v13H3zM8 21h8m-4-4v4M3 8h18'],
   [
@@ -58,7 +64,8 @@ function validLink(raw) {
 }
 try {
   const old = JSON.parse(loadPref('orbitAirDS220'))
-  if (old?.urls) for (let i = 0; i < apps.length; i++) if (validLink(old.urls[i])) urls[i] = old.urls[i]
+  if (old?.urls)
+    for (let i = 0; i < apps.length; i++) if (validLink(old.urls[i])) urls[i] = old.urls[i]
   if (Array.isArray(old?.order))
     order = old.order.filter((i) => Number.isInteger(i) && apps[i] && (i !== 4 || urls[4]))
 } catch {}
@@ -74,7 +81,10 @@ function persist() {
     savePref('orbitAirDS220', JSON.stringify({ order, urls }))
     return true
   } catch {
-    openBox('저장 제한', '<p>현재 창에서만 적용됩니다. 브라우저의 로컬 저장소 설정을 확인하세요.</p>')
+    openBox(
+      '저장 제한',
+      '<p>현재 창에서만 적용됩니다. 브라우저의 로컬 저장소 설정을 확인하세요.</p>',
+    )
     return false
   }
 }
@@ -87,7 +97,8 @@ function render() {
       url = target(i),
       el = document.createElement(url ? 'a' : 'button')
     el.className = 'app'
-    el.innerHTML = '<span class="tile" style="--a:' + a + ';--b:' + b + '">' + icon(d) + '</span>' + n
+    el.innerHTML =
+      '<span class="tile" style="--a:' + a + ';--b:' + b + '">' + icon(d) + '</span>' + n
     if (el instanceof HTMLAnchorElement) {
       el.href = url
       el.target = '_blank'
@@ -106,7 +117,7 @@ function address(i: number) {
     apps[i][0],
     '<p>이 브라우저에서 사용할 HTTPS 주소를 입력하세요. 비워 두면 기본 연결로 돌아갑니다.</p><form><input type="url" aria-label="앱 주소" placeholder="https://…" maxlength="500"><div class="row"><button class="save">저장</button><button type="button" class="link" onclick="edit()">취소</button></div></form>',
   )
-  let f = $('#detail form'),
+  const f = $('#detail form'),
     u = $('#detail input')
   u.value = urls[i] || ''
   u.placeholder = target(i) || 'Orbit Hub · Docker'

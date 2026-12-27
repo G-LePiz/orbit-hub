@@ -5,7 +5,17 @@ Runs as root inside its own container (orbit-hub-agent), which Docker keeps aliv
 running this file once a minute also works and starts that container. The web container can only drop
 request files into control/in; this script decides what is allowed (config.json).
 """
-import json, os, re, shutil, sqlite3, stat, subprocess, sys, threading, time
+
+import json
+import os
+import re
+import shutil
+import sqlite3
+import stat
+import subprocess
+import sys
+import threading
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -24,17 +34,37 @@ SCHEDTASK = '/usr/syno/bin/synoschedtask'
 WEBAPI = '/usr/syno/bin/synowebapi'
 VERSION_FILE = Path('/etc.defaults/VERSION')
 CHECK_EVERY, RETRY_AFTER = 6 * 3600, 3600
-FIELDS = {'ID': 'id', 'Name': 'name', 'State': 'state', 'Type': 'type', 'Next Trigger': 'next',
-          'Last Run Time': 'last', 'Status': 'status'}
+FIELDS = {
+    'ID': 'id',
+    'Name': 'name',
+    'State': 'state',
+    'Type': 'type',
+    'Next Trigger': 'next',
+    'Last Run Time': 'last',
+    'Status': 'status',
+}
 SERVICE, IMAGE, SPEC = 'orbit-hub-agent', 'python:3.12-alpine', '1'
 # A backup must not die when the agent's container stops: move it out of the container's groups first.
-DETACH = ['/bin/sh', '-c', 'for f in /sys/fs/cgroup/cgroup.procs /sys/fs/cgroup/*/cgroup.procs; do '
-          '[ -f "$f" ] && echo $$ 2>/dev/null >"$f"; done; exec "$@"', 'detach'] if os.name == 'posix' else []
-DOCKER = next((p for p in ('/usr/local/bin/docker', '/usr/bin/docker') if os.path.exists(p)), 'docker')
+DETACH = (
+    [
+        '/bin/sh',
+        '-c',
+        'for f in /sys/fs/cgroup/cgroup.procs /sys/fs/cgroup/*/cgroup.procs; do '
+        '[ -f "$f" ] && echo $$ 2>/dev/null >"$f"; done; exec "$@"',
+        'detach',
+    ]
+    if os.name == 'posix'
+    else []
+)
+DOCKER = next(
+    (p for p in ('/usr/local/bin/docker', '/usr/bin/docker') if os.path.exists(p)), 'docker'
+)
 
 
 def docker(*args, timeout=45):
-    done = subprocess.run([DOCKER, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    done = subprocess.run(
+        [DOCKER, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout
+    )
     return done.returncode, done.stdout
 
 
@@ -57,10 +87,17 @@ def containers():
         project = (item['Config'].get('Labels') or {}).get('com.docker.compose.project')
         # The dashboard itself is never controllable: stopping it would cut off the way back.
         if (item['Config'].get('Labels') or {}).get('orbit.agent') or any(
-                str(m.get('Source', '')).startswith(str(CONTROL)) for m in item.get('Mounts') or []):
+            str(m.get('Source', '')).startswith(str(CONTROL)) for m in item.get('Mounts') or []
+        ):
             own.add(project or item['Name'])
-        rows.append(dict(name=item['Name'].lstrip('/'), state=item['State']['Status'],
-                         project=project, raw=item['Name']))
+        rows.append(
+            dict(
+                name=item['Name'].lstrip('/'),
+                state=item['State']['Status'],
+                project=project,
+                raw=item['Name'],
+            )
+        )
     allow = allowed_names()
     for row in rows:
         protected = (row['project'] or row.pop('raw')) in own
@@ -143,11 +180,17 @@ def projects(items=None):
         running.setdefault(name, []).append(item)
         folder = label(item, 'project.working_dir')
         if folder:
-            registry[name] = dict(dir=folder, files=(label(item, 'project.config_files') or '').split(','))
+            registry[name] = dict(
+                dir=folder, files=(label(item, 'project.config_files') or '').split(',')
+            )
     if json.dumps(registry, sort_keys=True) != before:
         save_registry(registry)
     control = os.path.realpath(str(CONTROL))
-    own = {n for n, group in running.items() if any(overlaps(s, control) for i in group for s in sources(i))}
+    own = {
+        n
+        for n, group in running.items()
+        if any(overlaps(s, control) for i in group for s in sources(i))
+    }
     found = {}
     for name in set(running) | set(allow) | set(registry):
         if not PROJECT_NAME.fullmatch(name):
@@ -159,24 +202,39 @@ def projects(items=None):
         real = os.path.realpath(folder)
         files = [f for f in saved.get('files') or [] if f and os.path.isfile(f)]
         if not files:
-            files = [os.path.join(real, f) for f in COMPOSE_FILES if os.path.isfile(os.path.join(real, f))][:1]
+            files = [
+                os.path.join(real, f)
+                for f in COMPOSE_FILES
+                if os.path.isfile(os.path.join(real, f))
+            ][:1]
             extra = os.path.join(real, 'docker-compose.override.yml')
             if files and os.path.isfile(extra):
                 files.append(extra)
         group = running.get(name, [])
         if not group and not files and name not in allow:
             continue
-        found[name] = dict(name=name, dir=real, files=files, items=group,
-                           moved=bool(wanted) and os.path.realpath(wanted) != real)
-    dashboard = [p['dir'] for n, p in found.items() if n in own or 'orbit-hub' in Path(p['dir']).parts]
+        found[name] = dict(
+            name=name,
+            dir=real,
+            files=files,
+            items=group,
+            moved=bool(wanted) and os.path.realpath(wanted) != real,
+        )
+    dashboard = [
+        p['dir'] for n, p in found.items() if n in own or 'orbit-hub' in Path(p['dir']).parts
+    ]
     dashboard.append(os.path.realpath(str(HOME)))
     for name, p in found.items():
         others = [q['dir'] for n, q in found.items() if n != name]
-        p['allowed'] = (name in allow and name not in own and not p['moved']
-                        and bool(PROJECT_DIR.fullmatch(Path(p['dir']).as_posix()))
-                        and not any(overlaps(p['dir'], d) for d in dashboard)
-                        # Never a folder that is, or holds, another project's folder.
-                        and not any(d == p['dir'] or inside(d, p['dir']) for d in others))
+        p['allowed'] = (
+            name in allow
+            and name not in own
+            and not p['moved']
+            and bool(PROJECT_DIR.fullmatch(Path(p['dir']).as_posix()))
+            and not any(overlaps(p['dir'], d) for d in dashboard)
+            # Never a folder that is, or holds, another project's folder.
+            and not any(d == p['dir'] or inside(d, p['dir']) for d in others)
+        )
     return found
 
 
@@ -184,12 +242,20 @@ def project_rows(items=None):
     data = load_images()
     rows = []
     for p in sorted(projects(items).values(), key=lambda p: p['name']):
-        row = dict(name=p['name'], allowed=p['allowed'], present=bool(p['files']), containers=len(p['items']),
-                   running=sum(i['State']['Status'] == 'running' for i in p['items']))
+        row = dict(
+            name=p['name'],
+            allowed=p['allowed'],
+            present=bool(p['files']),
+            containers=len(p['items']),
+            running=sum(i['State']['Status'] == 'running' for i in p['items']),
+        )
         found = data['projects'].get(p['name'])
         if found and p['items']:
-            row.update(images=found['state'], new=[n['ref'] for n in found['new']],
-                       signature=' '.join(n['digest'][-12:] for n in found['new']))
+            row.update(
+                images=found['state'],
+                new=[n['ref'] for n in found['new']],
+                signature=' '.join(n['digest'][-12:] for n in found['new']),
+            )
         if p['name'] in data['backups']:
             row['backup'] = data['backups'][p['name']]['at']
         rows.append(row)
@@ -212,17 +278,23 @@ def make_plan(name):
     mine = {i['Name'] for i in p['items']}
     elsewhere = [s for i in items if i['Name'] not in mine for s in sources(i)]
     elsewhere += [q['dir'] for n, q in found.items() if n != name]
-    binds = {m['Source'] for i in p['items'] for m in i.get('Mounts') or [] if m.get('Type') == 'bind'}
+    binds = {
+        m['Source'] for i in p['items'] for m in i.get('Mounts') or [] if m.get('Type') == 'bind'
+    }
     images = {i['Config'].get('Image') for i in p['items']}
     if p['files']:
         code, out = compose(p, 'config', '--format', 'json', timeout=60)
         if code:
             raise ValueError('compose config failed')
         text = out.decode('utf-8', 'replace')
-        model = json.loads(text[text.index('{'):])
+        model = json.loads(text[text.index('{') :])
         for service in (model.get('services') or {}).values():
             images.add(service.get('image'))
-            binds |= {v['source'] for v in service.get('volumes') or [] if v.get('type') == 'bind' and v.get('source')}
+            binds |= {
+                v['source']
+                for v in service.get('volumes') or []
+                if v.get('type') == 'bind' and v.get('source')
+            }
     compose_files = [os.path.realpath(f) for f in p['files']]
     data, settings, kept = [], [], []
     for source in sorted(binds):
@@ -230,9 +302,12 @@ def make_plan(name):
         if not os.path.exists(real):
             continue
         # A link could point anywhere, so only real entries strictly inside the project folder count.
-        if (os.path.islink(source) or not inside(real, p['dir'])
-                or any(overlaps(real, other) for other in elsewhere)
-                or (os.path.isdir(real) and any(inside(f, real) for f in compose_files))):
+        if (
+            os.path.islink(source)
+            or not inside(real, p['dir'])
+            or any(overlaps(real, other) for other in elsewhere)
+            or (os.path.isdir(real) and any(inside(f, real) for f in compose_files))
+        ):
             kept.append(source)
         elif os.path.isdir(real):
             if not any(inside(real, d) for d in data):
@@ -247,30 +322,48 @@ def make_plan(name):
     code, out = docker('volume', 'ls', '-q', '--filter', 'label=com.docker.compose.project=' + name)
     if code:
         raise OSError('docker volume ls failed')
-    return p, dict(dir=p['dir'], volumes=out.decode().split(), data=data, files=settings, kept=kept,
-                   images=sorted(i for i in images if i))
+    return p, dict(
+        dir=p['dir'],
+        volumes=out.decode().split(),
+        data=data,
+        files=settings,
+        kept=kept,
+        images=sorted(i for i in images if i),
+    )
 
 
 def delete_project(name, options):
     p, plan = make_plan(name)
     failed = []
     if p['files']:
-        flags = ['--remove-orphans'] + (['-v'] if options['volumes'] else []) + (['--rmi', 'all'] if options['images'] else [])
+        flags = (
+            ['--remove-orphans']
+            + (['-v'] if options['volumes'] else [])
+            + (['--rmi', 'all'] if options['images'] else [])
+        )
         code, _ = compose(p, 'down', *flags)
     else:
-        code = docker('rm', '-f', *[i['Name'].lstrip('/') for i in p['items']])[0] if p['items'] else 0
+        code = (
+            docker('rm', '-f', *[i['Name'].lstrip('/') for i in p['items']])[0] if p['items'] else 0
+        )
     # Nothing on disk is touched while any container of the project may still be using it.
     if code or any(label(i, 'project') == name for i in inspect_all()):
         return dict(ok=False, message=name + ' 컨테이너를 내리지 못해 파일은 지우지 않았습니다.')
     if options['volumes']:
-        code, out = docker('volume', 'ls', '-q', '--filter', 'label=com.docker.compose.project=' + name)
+        code, out = docker(
+            'volume', 'ls', '-q', '--filter', 'label=com.docker.compose.project=' + name
+        )
         for volume in out.decode().split():
             if docker('volume', 'rm', volume)[0]:
                 failed.append('볼륨 ' + volume)
     if options['data']:
         for folder in plan['data']:
             try:
-                if os.path.islink(folder) or os.path.realpath(folder) != folder or not inside(folder, p['dir']):
+                if (
+                    os.path.islink(folder)
+                    or os.path.realpath(folder) != folder
+                    or not inside(folder, p['dir'])
+                ):
                     raise OSError('moved')
                 shutil.rmtree(folder)
             except OSError:
@@ -292,8 +385,16 @@ def delete_project(name, options):
         registry = load_registry()
         registry.pop(name, None)
         save_registry(registry)
-    chosen = [text for key, text in (('volumes', '볼륨'), ('data', '데이터 폴더'), ('images', '이미지'), ('files', '설정 파일'))
-              if options[key]]
+    chosen = [
+        text
+        for key, text in (
+            ('volumes', '볼륨'),
+            ('data', '데이터 폴더'),
+            ('images', '이미지'),
+            ('files', '설정 파일'),
+        )
+        if options[key]
+    ]
     message = name + ' 삭제 완료' + (' (' + ', '.join(chosen) + ' 포함)' if chosen else '')
     if failed:
         message = name + ' 일부를 지우지 못했습니다: ' + ', '.join(failed)
@@ -304,8 +405,14 @@ def delete_project(name, options):
 # A check only asks the registry which image a tag points to; nothing is downloaded.
 IMAGES_EVERY, BACKUP_KEEP = 24 * 3600, 7 * 86400
 SETTLE, HEALTH_LIMIT = 30, 180
-ACCEPT = ', '.join(('application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json',
-                    'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'))
+ACCEPT = ', '.join(
+    (
+        'application/vnd.oci.image.index.v1+json',
+        'application/vnd.docker.distribution.manifest.list.v2+json',
+        'application/vnd.oci.image.manifest.v1+json',
+        'application/vnd.docker.distribution.manifest.v2+json',
+    )
+)
 FIXED_TAG = re.compile(r'v?\d+\.\d+\.\d+|RELEASE\..+')
 images_lock = threading.Lock()
 
@@ -324,21 +431,29 @@ def split_ref(ref):
         host, repo = 'docker.io', name
     if host in ('docker.io', 'index.docker.io', 'registry-1.docker.io'):
         host, repo = 'registry-1.docker.io', repo if '/' in repo else 'library/' + repo
-    if not re.fullmatch(r'[A-Za-z0-9.-]+(:\d+)?', host) or not re.fullmatch(r'[a-z0-9._/-]+', repo) \
-            or not re.fullmatch(r'[A-Za-z0-9._-]{1,128}', tag):
+    if (
+        not re.fullmatch(r'[A-Za-z0-9.-]+(:\d+)?', host)
+        or not re.fullmatch(r'[a-z0-9._/-]+', repo)
+        or not re.fullmatch(r'[A-Za-z0-9._-]{1,128}', tag)
+    ):
         return None
     return host, repo, tag
 
 
 def remote_digest(host, repo, tag):
-    import urllib.error, urllib.parse, urllib.request
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
     url = 'https://%s/v2/%s/manifests/%s' % (host, repo, tag)
 
     def head(token):
         headers = {'Accept': ACCEPT}
         if token:
             headers['Authorization'] = 'Bearer ' + token
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers, method='HEAD'), timeout=10) as reply:
+        with urllib.request.urlopen(
+            urllib.request.Request(url, headers=headers, method='HEAD'), timeout=10
+        ) as reply:
             return reply.headers.get('Docker-Content-Digest')
 
     try:
@@ -350,7 +465,9 @@ def remote_digest(host, repo, tag):
     fields = dict(re.findall(r'(\w+)="([^"]*)"', auth))
     if not fields.get('realm', '').startswith('https://'):
         raise ValueError('no token server')
-    query = urllib.parse.urlencode({'service': fields.get('service', ''), 'scope': 'repository:%s:pull' % repo})
+    query = urllib.parse.urlencode(
+        {'service': fields.get('service', ''), 'scope': 'repository:%s:pull' % repo}
+    )
     with urllib.request.urlopen(fields['realm'] + '?' + query, timeout=10) as reply:
         answer = json.loads(reply.read(65536))
     return head(answer.get('token') or answer.get('access_token'))
@@ -358,7 +475,9 @@ def remote_digest(host, repo, tag):
 
 def local_digests(image):
     code, out = docker('image', 'inspect', '-f', '{{json .RepoDigests}}', image)
-    return set() if code else {d.rsplit('@', 1)[-1] for d in json.loads(out.decode() or 'null') or []}
+    return (
+        set() if code else {d.rsplit('@', 1)[-1] for d in json.loads(out.decode() or 'null') or []}
+    )
 
 
 def load_images():
@@ -385,7 +504,9 @@ def project_images(p):
     for item in p['items']:
         service = label(item, 'service')
         if service and item['State']['Status'] == 'running':
-            entry = found.setdefault(item['Config'].get('Image') or '', dict(id=item['Image'], services=set()))
+            entry = found.setdefault(
+                item['Config'].get('Image') or '', dict(id=item['Image'], services=set())
+            )
             entry['services'].add(service)
     return found
 
@@ -395,9 +516,19 @@ def check_images():
         answers, rows = {}, {}
         for name, p in projects().items():
             # The dashboard updates itself, signed; it is never offered here.
-            if any(label(i, 'project') == name and (i['Config'].get('Labels') or {}).get('orbit.agent') for i in p['items']) \
-                    or 'orbit-hub' in Path(p['dir']).parts or any(overlaps(src, os.path.realpath(str(CONTROL)))
-                                                                for i in p['items'] for src in sources(i)):
+            if (
+                any(
+                    label(i, 'project') == name
+                    and (i['Config'].get('Labels') or {}).get('orbit.agent')
+                    for i in p['items']
+                )
+                or 'orbit-hub' in Path(p['dir']).parts
+                or any(
+                    overlaps(src, os.path.realpath(str(CONTROL)))
+                    for i in p['items']
+                    for src in sources(i)
+                )
+            ):
                 continue
             new, fixed, local, failed, total = [], 0, 0, 0, 0
             for ref, entry in sorted(project_images(p).items()):
@@ -424,8 +555,17 @@ def check_images():
                     fixed += 1
             if not total:
                 continue
-            state = ('available' if new else 'unknown' if failed else 'local' if local == total
-                     else 'fixed' if fixed + local == total else 'current')
+            state = (
+                'available'
+                if new
+                else 'unknown'
+                if failed
+                else 'local'
+                if local == total
+                else 'fixed'
+                if fixed + local == total
+                else 'current'
+            )
             rows[name] = dict(state=state, new=new)
         data = load_images()
         data.update(at=int(time.time()), projects=rows)
@@ -452,7 +592,14 @@ def run_images(wait=False):
     def work():
         try:
             check_images()
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as err:
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            subprocess.TimeoutExpired,
+        ) as err:
             print('image check:', type(err).__name__, err, flush=True)
             data = load_images()
             data['at'] = int(time.time()) - IMAGES_EVERY + 3600  # try again in an hour
@@ -469,10 +616,20 @@ def healthy(name, services):
     """True once every service stays up (and passes its health check) for SETTLE seconds."""
     end, since, restarts = time.time() + HEALTH_LIMIT, None, None
     while True:
-        items = [i for i in inspect_all() if label(i, 'project') == name and label(i, 'service') in services]
-        good = bool(items) and {label(i, 'service') for i in items} == set(services) and all(
-            i['State']['Status'] == 'running' and (i['State'].get('Health') or {}).get('Status', 'healthy') == 'healthy'
-            for i in items)
+        items = [
+            i
+            for i in inspect_all()
+            if label(i, 'project') == name and label(i, 'service') in services
+        ]
+        good = (
+            bool(items)
+            and {label(i, 'service') for i in items} == set(services)
+            and all(
+                i['State']['Status'] == 'running'
+                and (i['State'].get('Health') or {}).get('Status', 'healthy') == 'healthy'
+                for i in items
+            )
+        )
         counts = sorted((i['Name'], i.get('RestartCount', 0)) for i in items)
         if not good or (since is not None and counts != restarts):
             since = None
@@ -490,15 +647,23 @@ def sharing(name, services):
     items = [i for i in inspect_all() if label(i, 'project') == name]
     wanted = set(services)
     while True:
-        lent = {'container:' + i['Id'] for i in items if label(i, 'service') in wanted and i.get('Id')}
-        more = {label(i, 'service') for i in items if (i.get('HostConfig') or {}).get('NetworkMode') in lent} - wanted
+        lent = {
+            'container:' + i['Id'] for i in items if label(i, 'service') in wanted and i.get('Id')
+        }
+        more = {
+            label(i, 'service')
+            for i in items
+            if (i.get('HostConfig') or {}).get('NetworkMode') in lent
+        } - wanted
         if not more - {None}:
             return sorted(wanted)
         wanted |= more - {None}
 
 
 def recreate(p, services):
-    return compose(p, 'up', '-d', '--no-deps', '--force-recreate', '--pull', 'never', *services, timeout=600)
+    return compose(
+        p, 'up', '-d', '--no-deps', '--force-recreate', '--pull', 'never', *services, timeout=600
+    )
 
 
 def put_back(p, backup):
@@ -516,17 +681,26 @@ def update_project(p):
         wanted = {n['ref'] for n in (data['projects'].get(name) or {}).get('new', [])}
         used = {ref: e for ref, e in project_images(p).items() if ref in wanted}
         if not used:
-            return dict(ok=False, message=name + ' 업데이트할 이미지가 없습니다. 다시 확인해 주세요.')
+            return dict(
+                ok=False, message=name + ' 업데이트할 이미지가 없습니다. 다시 확인해 주세요.'
+            )
         services = sorted({s for e in used.values() for s in e['services']})
         forget_backup(data, name)
         tags = {}
         for number, ref in enumerate(sorted(used)):
             tags[ref] = 'orbit-backup/%s:%d' % (name, number)
             if docker('tag', used[ref]['id'], tags[ref])[0]:
-                return dict(ok=False, message=name + ' 지금 이미지를 보관하지 못해 업데이트하지 않았습니다.')
+                return dict(
+                    ok=False, message=name + ' 지금 이미지를 보관하지 못해 업데이트하지 않았습니다.'
+                )
         # Read now: once a container is replaced, nothing shows any more who borrowed its network.
         restart = sharing(name, services)
-        backup = dict(at=int(time.time()), refs={r: e['id'] for r, e in used.items()}, tags=tags, services=restart)
+        backup = dict(
+            at=int(time.time()),
+            refs={r: e['id'] for r, e in used.items()},
+            tags=tags,
+            services=restart,
+        )
         # Recorded before anything changes, so that the way back survives a restart.
         data['backups'][name] = backup
         save_images(data)
@@ -534,20 +708,32 @@ def update_project(p):
         if code:
             forget_backup(data, name)
             save_images(data)
-            return dict(ok=False, message=name + ' 새 이미지를 받지 못했습니다. 바뀐 것은 없습니다.',
-                        log=out[-4000:].decode('utf-8', 'replace'))
+            return dict(
+                ok=False,
+                message=name + ' 새 이미지를 받지 못했습니다. 바뀐 것은 없습니다.',
+                log=out[-4000:].decode('utf-8', 'replace'),
+            )
         code, out = recreate(p, restart)
         if not code and healthy(name, restart):
             data['projects'][name] = dict(state='current', new=[])
             save_images(data)
-            return dict(ok=True, message=name + ' 업데이트 완료. 7일 동안 이전 버전으로 되돌릴 수 있습니다.')
+            return dict(
+                ok=True, message=name + ' 업데이트 완료. 7일 동안 이전 버전으로 되돌릴 수 있습니다.'
+            )
         log = out if code else b''
         for service in services:
             log += compose(p, 'logs', '--tail', '30', service, timeout=45)[1]
         restored = put_back(p, backup)
-        return dict(ok=False, message=name + (' 새 버전이 정상 실행되지 않아 이전 버전으로 되돌렸습니다.' if restored
-                                             else ' 업데이트와 복구에 모두 실패했습니다. Container Manager에서 확인하세요.'),
-                    log=log[-4000:].decode('utf-8', 'replace'))
+        return dict(
+            ok=False,
+            message=name
+            + (
+                ' 새 버전이 정상 실행되지 않아 이전 버전으로 되돌렸습니다.'
+                if restored
+                else ' 업데이트와 복구에 모두 실패했습니다. Container Manager에서 확인하세요.'
+            ),
+            log=log[-4000:].decode('utf-8', 'replace'),
+        )
 
 
 def rollback_project(p):
@@ -558,7 +744,11 @@ def rollback_project(p):
         if not backup:
             return dict(ok=False, message=name + ' 되돌릴 이전 버전이 없습니다.')
         if not put_back(p, backup):
-            return dict(ok=False, message=name + ' 이전 버전으로 되돌리지 못했습니다. Container Manager에서 확인하세요.')
+            return dict(
+                ok=False,
+                message=name
+                + ' 이전 버전으로 되돌리지 못했습니다. Container Manager에서 확인하세요.',
+            )
         data['backups'].pop(name)
         data['at'] = 0  # look again: the newer image is once more an update
         for tag in backup['tags'].values():
@@ -569,6 +759,7 @@ def rollback_project(p):
 
 def update_status():
     import updater
+
     return updater.status(HOME)
 
 
@@ -578,12 +769,15 @@ def update_action(ident=None):
             write('progress-' + ident + '.json', dict(step=step, percent=percent, **extra))
 
     import updater
+
     try:
         print(time.strftime('%F %T'), 'update requested', flush=True)
         result = updater.apply(HOME, docker, report=report)
     except Exception as err:
         print('update:', type(err).__name__, err, flush=True)
-        result = dict(ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.')
+        result = dict(
+            ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.'
+        )
     try:
         report('done', 100, done=True, ok=result['ok'], message=result['message'])
     except OSError:
@@ -593,15 +787,19 @@ def update_action(ident=None):
 
 def check_action():
     import updater
+
     try:
         return updater.check(HOME)
     except Exception as err:
         print('update check:', type(err).__name__, err, flush=True)
-        return dict(ok=False, message='새 버전을 확인하지 못했습니다. NAS의 인터넷 연결을 확인하세요.')
+        return dict(
+            ok=False, message='새 버전을 확인하지 못했습니다. NAS의 인터넷 연결을 확인하세요.'
+        )
 
 
 def schedule_action(action):
     import updater
+
     if action in ('auto-on', 'auto-off'):
         return updater.set_auto(HOME, action == 'auto-on')
     return updater.schedule(HOME) if action == 'schedule' else updater.cancel(HOME)
@@ -610,6 +808,7 @@ def schedule_action(action):
 def run_scheduled():
     try:
         import updater
+
         result = updater.run_due(HOME, docker)
         if result:
             print(time.strftime('%F %T'), 'scheduled update:', result['message'], flush=True)
@@ -621,7 +820,11 @@ def run_scheduled():
 
 def project_action(request):
     name, op = request.get('project'), request.get('op')
-    if not isinstance(name, str) or not PROJECT_NAME.fullmatch(name) or op not in ('plan', 'up', 'delete', 'update', 'rollback'):
+    if (
+        not isinstance(name, str)
+        or not PROJECT_NAME.fullmatch(name)
+        or op not in ('plan', 'up', 'delete', 'update', 'rollback')
+    ):
         return dict(ok=False, message='알 수 없는 요청입니다.')
     try:
         if op == 'plan':
@@ -632,8 +835,11 @@ def project_action(request):
                 raise PermissionError(name)
             code, out = compose(p, 'up', '-d', timeout=900)
             print(time.strftime('%F %T'), 'up', name, 'ok' if not code else 'failed', flush=True)
-            return dict(ok=not code, message=name + (' 추가 완료' if not code else ' 추가 실패'),
-                        log=None if not code else out[-4000:].decode('utf-8', 'replace'))
+            return dict(
+                ok=not code,
+                message=name + (' 추가 완료' if not code else ' 추가 실패'),
+                log=None if not code else out[-4000:].decode('utf-8', 'replace'),
+            )
         if op in ('update', 'rollback'):
             p = projects().get(name)
             if not p or not p['allowed'] or not p['files']:
@@ -645,7 +851,11 @@ def project_action(request):
             return result
         options = request.get('options')
         keys = ('volumes', 'data', 'images', 'files')
-        if request.get('confirm') != name or not isinstance(options, dict) or any(type(options.get(k)) != bool for k in keys):
+        if (
+            request.get('confirm') != name
+            or not isinstance(options, dict)
+            or any(type(options.get(k)) is not bool for k in keys)
+        ):
             return dict(ok=False, message='확인 값이 맞지 않아 삭제하지 않았습니다.')
         print(time.strftime('%F %T'), 'delete', name, [k for k in keys if options[k]], flush=True)
         return delete_project(name, options)
@@ -654,7 +864,9 @@ def project_action(request):
 
 
 def schedtask(*args, timeout=30):
-    done = subprocess.run([SCHEDTASK, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout)
+    done = subprocess.run(
+        [SCHEDTASK, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout
+    )
     return done.returncode, done.stdout.decode('utf-8', 'replace')
 
 
@@ -699,20 +911,35 @@ def run_task(number):
     if row.get('status') == 'Running':
         return dict(ok=False, message='이미 실행 중인 작업입니다.')
     # A backup can take hours, so leave it running and report through the task list.
-    child = subprocess.Popen(DETACH + [SCHEDTASK, '--run', 'id=%d' % number], start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    child = subprocess.Popen(
+        DETACH + [SCHEDTASK, '--run', 'id=%d' % number],
+        start_new_session=True,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     try:
         code = child.wait(timeout=5)
     except subprocess.TimeoutExpired:
         code = 0
     print(time.strftime('%F %T'), 'task', number, 'started' if not code else 'failed', flush=True)
-    return dict(ok=not code, message=row['name'] + (' 실행을 시작했습니다. 결과는 잠시 후 목록에서 확인하세요.' if not code else ' 실행 실패. DSM 작업 스케줄러에서 확인하세요.'))
+    return dict(
+        ok=not code,
+        message=row['name']
+        + (
+            ' 실행을 시작했습니다. 결과는 잠시 후 목록에서 확인하세요.'
+            if not code
+            else ' 실행 실패. DSM 작업 스케줄러에서 확인하세요.'
+        ),
+    )
 
 
 def installed_version():
     fields = dict(re.findall(r'(?m)^(\w+)="([^"]*)"', VERSION_FILE.read_text(encoding='utf-8')))
     text = fields['productversion'] + '-' + fields['buildnumber']
-    return text + (' Update ' + fields['smallfixnumber'] if fields.get('smallfixnumber', '0') != '0' else '')
+    return text + (
+        ' Update ' + fields['smallfixnumber'] if fields.get('smallfixnumber', '0') != '0' else ''
+    )
 
 
 def find_version(data):
@@ -733,15 +960,21 @@ def find_version(data):
 
 def ask_dsm():
     """Ask DSM whether an update exists. This only checks; it never downloads or installs."""
-    done = subprocess.run([WEBAPI, '--exec', 'api=SYNO.Core.Upgrade.Server', 'method=check', 'version=1'],
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+    done = subprocess.run(
+        [WEBAPI, '--exec', 'api=SYNO.Core.Upgrade.Server', 'method=check', 'version=1'],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        timeout=60,
+    )
     text = done.stdout.decode('utf-8', 'replace')
-    reply = json.loads(text[text.index('\n{') + 1 if not text.startswith('{') else 0:])
-    if reply.get('success') is not True or type(reply['data'].get('available')) != bool:
+    reply = json.loads(text[text.index('\n{') + 1 if not text.startswith('{') else 0 :])
+    if reply.get('success') is not True or type(reply['data'].get('available')) is not bool:
         raise ValueError('unexpected reply')
     if reply['data']['available']:
         (HOME / 'update.json').write_text(json.dumps(reply['data']), encoding='utf-8')
-    return reply['data']['available'], find_version(reply['data']) if reply['data']['available'] else None
+    return reply['data']['available'], find_version(reply['data']) if reply['data'][
+        'available'
+    ] else None
 
 
 def dsm_info():
@@ -758,7 +991,14 @@ def dsm_info():
         try:
             cache['available'], cache['latest'] = ask_dsm()
             cache.update(checked=now, next=now + CHECK_EVERY)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as err:
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            subprocess.TimeoutExpired,
+        ) as err:
             print('agent: update check', type(err).__name__, flush=True)
             cache['next'] = now + RETRY_AFTER
         (HOME / 'dsm.json').write_text(json.dumps(cache), encoding='utf-8')
@@ -780,23 +1020,40 @@ def write(name, data):
 
 # --- monitoring ------------------------------------------------------------
 # Replaces the "Orbit Air Metrics" task. Files keep the format the dashboard already reads.
-TOOL_ENV = dict(os.environ, LC_ALL='C',
-                PATH='/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin:/usr/local/bin')
-SMART_LINE = re.compile(r'^SMART overall|^SMART Health|^ATA Error Count|^No Errors Logged|^No self-tests|^# *1 |'
-                        r'^ *([59]|12|18[478]|19[04789]|200|230|23[123]) +[A-Za-z_]|STANDBY|SLEEP|^smartctl [0-9]|'
-                        r'^Smartctl open device|^Read SMART|^SMART Status|^Device does not support')
+TOOL_ENV = dict(
+    os.environ,
+    LC_ALL='C',
+    PATH='/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin:/usr/local/bin',
+)
+SMART_LINE = re.compile(
+    r'^SMART overall|^SMART Health|^ATA Error Count|^No Errors Logged|^No self-tests|^# *1 |'
+    r'^ *([59]|12|18[478]|19[04789]|200|230|23[123]) +[A-Za-z_]|STANDBY|SLEEP|^smartctl [0-9]|'
+    r'^Smartctl open device|^Read SMART|^SMART Status|^Device does not support'
+)
 AUTOBLOCK_DB = '/etc/synoautoblock.db'
-BACKUP_API = ['/usr/syno/bin/synowebapi', '--exec', 'api=SYNO.Backup.Task', 'version=1', 'method=list',
-              'additional=["last_bkp_time","last_bkp_result"]']
+BACKUP_API = [
+    '/usr/syno/bin/synowebapi',
+    '--exec',
+    'api=SYNO.Backup.Task',
+    'version=1',
+    'method=list',
+    'additional=["last_bkp_time","last_bkp_result"]',
+]
 
 
 def tool(args, timeout):
-    done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, env=TOOL_ENV)
+    done = subprocess.run(
+        args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, env=TOOL_ENV
+    )
     return done.returncode, done.stdout.decode('utf-8', 'replace')
 
 
 def volumes():
-    return sorted(int(n[6:]) for n in os.listdir('/') if re.fullmatch(r'volume\d+', n) and os.path.ismount('/' + n))
+    return sorted(
+        int(n[6:])
+        for n in os.listdir('/')
+        if re.fullmatch(r'volume\d+', n) and os.path.ismount('/' + n)
+    )
 
 
 def volume_line():
@@ -818,8 +1075,18 @@ def metrics_text():
         code, out = docker('ps', '-a', '--format', 'row {{.Names}} {{.State}}', timeout=12)
         if not code:
             lines += out.decode().splitlines() + ['listed']
-        code, out = docker('stats', '--no-stream', '--format', 'stat {{.Name}} {{.CPUPerc}} {{.MemUsage}}', timeout=25)
-        lines += [' '.join(line.split()[:4]) for line in out.decode().splitlines() if line.startswith('stat ')]
+        code, out = docker(
+            'stats',
+            '--no-stream',
+            '--format',
+            'stat {{.Name}} {{.CPUPerc}} {{.MemUsage}}',
+            timeout=25,
+        )
+        lines += [
+            ' '.join(line.split()[:4])
+            for line in out.decode().splitlines()
+            if line.startswith('stat ')
+        ]
     except (OSError, subprocess.TimeoutExpired) as err:
         print('monitor: docker', type(err).__name__, flush=True)
     return '\n'.join(lines) + '\n'
@@ -830,8 +1097,11 @@ def disks():
     names = os.listdir('/dev')
     found = sorted((int(n[4:]), '/dev/' + n) for n in names if re.fullmatch(r'sata[1-9]\d?', n))
     if not found:
-        letters = sorted(n for n in names if re.fullmatch(r'sd[a-z]', n)
-                         and 'usb' not in os.path.realpath('/sys/block/' + n))
+        letters = sorted(
+            n
+            for n in names
+            if re.fullmatch(r'sd[a-z]', n) and 'usb' not in os.path.realpath('/sys/block/' + n)
+        )
         found = [(ord(n[2]) - ord('a') + 1, '/dev/' + n) for n in letters]
     return found
 
@@ -842,7 +1112,23 @@ def smart_text():
         lines.append('drive %d' % slot)
         try:
             # -n standby: never spin up a sleeping disk just to read it.
-            _, out = tool(['smartctl', '-d', 'sat', '-n', 'standby', '-H', '-A', '-l', 'selftest', '-l', 'error', device], 12)
+            _, out = tool(
+                [
+                    'smartctl',
+                    '-d',
+                    'sat',
+                    '-n',
+                    'standby',
+                    '-H',
+                    '-A',
+                    '-l',
+                    'selftest',
+                    '-l',
+                    'error',
+                    device,
+                ],
+                12,
+            )
         except (OSError, subprocess.TimeoutExpired):
             continue
         lines += [line[:160] for line in out.splitlines() if SMART_LINE.search(line)]
@@ -862,8 +1148,13 @@ def synoinfo(key):
 
 def device_text():
     bays = synoinfo('maxdisks')
-    return json.dumps(dict(model=synoinfo('upnpmodelname') or 'Synology NAS',
-                           bays=int(bays) if bays and bays.isdigit() else None, volumes=volumes()))
+    return json.dumps(
+        dict(
+            model=synoinfo('upnpmodelname') or 'Synology NAS',
+            bays=int(bays) if bays and bays.isdigit() else None,
+            volumes=volumes(),
+        )
+    )
 
 
 def stamp(value):
@@ -881,23 +1172,37 @@ def ops_text():
     try:
         with closing(sqlite3.connect('file:%s?mode=ro' % AUTOBLOCK_DB, uri=True, timeout=1)) as con:
             result['blocked'] = con.execute(
-                'SELECT count(*) FROM AutoBlockIP WHERE Deny=1 AND (ExpireTime=0 OR ExpireTime>?)', (now,)).fetchone()[0]
+                'SELECT count(*) FROM AutoBlockIP WHERE Deny=1 AND (ExpireTime=0 OR ExpireTime>?)',
+                (now,),
+            ).fetchone()[0]
     except sqlite3.Error:
         pass
     try:
         _, out = tool(BACKUP_API, 12)
-        reply = json.JSONDecoder().raw_decode(out[out.index('\n{') + 1 if not out.startswith('{') else 0:])[0]
-        result['tasks'] = [dict(name=str(t['name'])[:80], result=str(t.get('last_bkp_result', ''))[:24],
-                                start=stamp(t.get('last_bkp_time')), end=stamp(t.get('last_bkp_end_time')))
-                           for t in reply['data']['task_list']]
+        reply = json.JSONDecoder().raw_decode(
+            out[out.index('\n{') + 1 if not out.startswith('{') else 0 :]
+        )[0]
+        result['tasks'] = [
+            dict(
+                name=str(t['name'])[:80],
+                result=str(t.get('last_bkp_result', ''))[:24],
+                start=stamp(t.get('last_bkp_time')),
+                end=stamp(t.get('last_bkp_end_time')),
+            )
+            for t in reply['data']['task_list']
+        ]
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired):
         pass
     return json.dumps(result)
 
 
 # name, how often in seconds, how to build it
-FEEDS = (('metrics.txt', 45, metrics_text), ('smart.txt', 300, smart_text), ('ops.json', 300, ops_text),
-         ('device.json', 600, device_text))
+FEEDS = (
+    ('metrics.txt', 45, metrics_text),
+    ('smart.txt', 300, smart_text),
+    ('ops.json', 300, ops_text),
+    ('device.json', 600, device_text),
+)
 
 
 def collect():
@@ -920,10 +1225,23 @@ def monitor(stop):
 
 def publish_state():
     state = dict(at=int(time.time()))
-    for key, collect in (('containers', containers), ('tasks', tasks), ('projects', project_rows), ('update', update_status)):
+    for key, collect in (
+        ('containers', containers),
+        ('tasks', tasks),
+        ('projects', project_rows),
+        ('update', update_status),
+    ):
         try:  # one broken tool must not hide the other list
             state[key] = collect()
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError, subprocess.TimeoutExpired) as err:
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            ImportError,
+            subprocess.TimeoutExpired,
+        ) as err:
             print('agent:', key, type(err).__name__, flush=True)
             state[key] = []
     try:
@@ -949,7 +1267,7 @@ def perform(request):
     action, name = request.get('action'), request.get('name')
     if action == 'task':
         number = request.get('task')
-        if type(number) != int:
+        if type(number) is not int:
             return dict(ok=False, message='알 수 없는 요청입니다.')
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -961,7 +1279,10 @@ def perform(request):
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
         found = check_images()
         count = sum(r['state'] == 'available' for r in found.values())
-        return dict(ok=True, message='새 이미지가 있는 프로젝트 %d개' % count if count else '모두 최신입니다.')
+        return dict(
+            ok=True,
+            message='새 이미지가 있는 프로젝트 %d개' % count if count else '모두 최신입니다.',
+        )
     if action in ('schedule', 'unschedule', 'auto-on', 'auto-off'):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -985,11 +1306,21 @@ def perform(request):
         code, out = docker('logs', '--tail', '200', '--timestamps', name)
         text = out[-40000:].decode('utf-8', 'replace')
         text = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]|[\x00-\x08\x0b-\x1f\x7f]', '', text)
-        return dict(ok=not code, message='최근 로그 200줄' if not code else '로그를 읽지 못했습니다.', log=text)
+        return dict(
+            ok=not code,
+            message='최근 로그 200줄' if not code else '로그를 읽지 못했습니다.',
+            log=text,
+        )
     code, _ = docker(action, name)
     done = dict(start='시작', stop='중지', restart='재시작')[action]
     print(time.strftime('%F %T'), action, name, 'ok' if not code else 'failed', flush=True)
-    return dict(ok=not code, message=name + ' ' + done + (' 완료' if not code else ' 실패. Container Manager에서 확인하세요.'))
+    return dict(
+        ok=not code,
+        message=name
+        + ' '
+        + done
+        + (' 완료' if not code else ' 실패. Container Manager에서 확인하세요.'),
+    )
 
 
 def handle_requests():
@@ -1012,7 +1343,14 @@ def handle_requests():
         try:
             request['id'] = path.stem  # from the file name, never from the request itself
             result = perform(request)
-        except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.TimeoutExpired):
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+            subprocess.TimeoutExpired,
+        ):
             result = dict(ok=False, message='실행 중 오류가 발생했습니다.')
         write('result-' + path.name, result)
         handled = True
@@ -1020,7 +1358,12 @@ def handle_requests():
 
 
 def clean():
-    for folder, pattern in (('out', 'result-*.json'), ('out', 'progress-*.json'), ('out', '.*.tmp'), ('in', '.*.tmp')):
+    for folder, pattern in (
+        ('out', 'result-*.json'),
+        ('out', 'progress-*.json'),
+        ('out', '.*.tmp'),
+        ('in', '.*.tmp'),
+    ):
         for path in (CONTROL / folder).glob(pattern):
             try:
                 if time.time() - path.lstat().st_mtime > 600:
@@ -1032,13 +1375,45 @@ def clean():
 def service_command():
     """A container that does nothing but step onto the NAS and run this very file there.
     It is described here, in a folder only root can write, not by a compose file in a share."""
-    start = ('PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin; '
-             'export PATH HOME=/root PYTHONIOENCODING=utf-8; exec python3 "$0" --service')
-    return ['run', '-d', '--name', SERVICE, '--restart', 'unless-stopped', '--privileged', '--pid=host',
-            '--network', 'none', '--label', 'orbit.agent=' + SPEC,
-            '--log-driver', 'json-file', '--log-opt', 'max-size=1m', '--log-opt', 'max-file=2', IMAGE,
-            'nsenter', '-t', '1', '-m', '-u', '-i', '-n', '--', '/usr/bin/env', '-i', '/bin/sh', '-c', start,
-            str(HOME / 'agent.py')]
+    start = (
+        'PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin; '
+        'export PATH HOME=/root PYTHONIOENCODING=utf-8; exec python3 "$0" --service'
+    )
+    return [
+        'run',
+        '-d',
+        '--name',
+        SERVICE,
+        '--restart',
+        'unless-stopped',
+        '--privileged',
+        '--pid=host',
+        '--network',
+        'none',
+        '--label',
+        'orbit.agent=' + SPEC,
+        '--log-driver',
+        'json-file',
+        '--log-opt',
+        'max-size=1m',
+        '--log-opt',
+        'max-file=2',
+        IMAGE,
+        'nsenter',
+        '-t',
+        '1',
+        '-m',
+        '-u',
+        '-i',
+        '-n',
+        '--',
+        '/usr/bin/env',
+        '-i',
+        '/bin/sh',
+        '-c',
+        start,
+        str(HOME / 'agent.py'),
+    ]
 
 
 def ensure_service():
@@ -1048,7 +1423,9 @@ def ensure_service():
             return False
     except (OSError, ValueError, AttributeError):
         pass
-    code, out = docker('inspect', '-f', '{{index .Config.Labels "orbit.agent"}} {{.State.Status}}', SERVICE)
+    code, out = docker(
+        'inspect', '-f', '{{index .Config.Labels "orbit.agent"}} {{.State.Status}}', SERVICE
+    )
     if not code:
         spec, _, status = out.decode().strip().partition(' ')
         if spec == SPEC:
@@ -1067,8 +1444,12 @@ def selftest():
     global HOME, CONTROL, write
     HOME = Path(os.environ.get('ORBIT_HOME') or HOME)
     CONTROL = HOME / 'control'
-    write = lambda name, value: None
+
+    def write(name, value):
+        return None
+
     import updater
+
     updater.status = lambda *args, **kwargs: None
     publish_state()
     if os.path.exists(DOCKER):
@@ -1078,7 +1459,9 @@ def selftest():
 
 
 def program_stamp():
-    return [(HOME / n).stat().st_mtime_ns for n in ('agent.py', 'updater.py') if (HOME / n).is_file()]
+    return [
+        (HOME / n).stat().st_mtime_ns for n in ('agent.py', 'updater.py') if (HOME / n).is_file()
+    ]
 
 
 def main(duration=57, service=False):

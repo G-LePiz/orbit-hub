@@ -1,40 +1,349 @@
-#traffic{min-width:0;container-type:inline-size;--down:#2068e7;--up:#008775}
-.dark #traffic{--down:#83b6ff;--up:#49dfc6}
-#traffic .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 20px}
-.rates .netRate{min-width:0;display:flex;align-items:center;text-align:left;gap:10px;padding:6px 8px;border:1px solid transparent;border-radius:15px;color:var(--ink)}
-.netRate:first-child,.netDown{--series:var(--down)}
-.netRate:last-child,.netUp{--series:var(--up)}
-.netRate i{background:color-mix(in srgb,var(--series) 10%,transparent);border-radius:12px;display:grid;place-items:center;width:36px;height:36px;color:var(--series);flex:none}
-.netRate i svg{width:21px;height:21px}
-.netRate:last-child svg{transform:rotate(180deg)}
-.netRate span{margin:0;font-size:13px;font-weight:600;color:var(--series)}
-.netRate b{display:block;font-size:22px;white-space:nowrap;letter-spacing:-.5px;line-height:1.2;margin-top:3px}
-.netRate em{font-size:13px;color:var(--dim);font-weight:500;font-style:normal;letter-spacing:0}
-.netRate:hover,.netRate[aria-pressed=true]{background:color-mix(in srgb,var(--series) 7%,transparent);border-color:color-mix(in srgb,var(--series) 24%,transparent)}
-.netRate[aria-pressed=false]{opacity:.62}
-#graph{font-size:12px;color:var(--dim);position:relative}
-.netPlot{position:relative;margin:0 7px 0 47px;height:125px;touch-action:pan-y;cursor:crosshair;outline-offset:5px}
-.netPlot:focus-visible{outline:2px solid var(--act)}
-.netDrawing>svg{display:block;width:100%;height:100%;overflow:visible}
-.netTick{position:absolute;right:calc(100% + 10px);transform:translateY(-50%);white-space:nowrap;font-size:11px}
-.netTick:first-child{font-weight:600}
-.netTimes{margin:10px 6px 0 47px;display:flex;justify-content:space-between;font-size:11px}
-.netMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid var(--line);font-size:12px}
-.netMeta b{color:var(--ink);font-weight:600}
-.netProbe{position:absolute;inset:0 auto 0 0;width:0;border-left:1px dashed var(--dim);pointer-events:none}
-.netProbe i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--series);border:2px solid var(--card);transform:translate(-55%,-50%)}
-.netTip{position:absolute;z-index:2;pointer-events:none;top:-24px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px var(--shadow);padding:11px;width:195px;max-width:calc(100% + 36px);font-size:12px;color:var(--ink)}
-.netTip strong{display:block;margin-bottom:7px}
-.netTip div{display:flex;justify-content:space-between;gap:5px;padding-top:4px}
-.netTip span{color:var(--series);font-weight:600}
-.netTip small{color:var(--dim);font-size:11px}
-.netEmpty{display:grid;place-items:center;position:absolute;inset:0;background:var(--glass);border-radius:12px}
-@container(max-width:415px){
-#traffic .rates{gap:4px}.rates .netRate{gap:6px;padding:6px 3px}.netRate i{width:28px;height:30px;border-radius:10px}.netRate i svg{width:17px}.netRate b{font-size:18px}.netRate em{font-size:11px}.netRate span,.netMeta{font-size:11px}.netPlot{height:115px}
+#traffic {
+  min-width: 0;
+  container-type: inline-size;
+  --down: #2068e7;
+  --up: #008775;
 }
-@container(max-width:308px){.netRate i{display:none}.netRate span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--series);margin-right:5px}#traffic h2{font-size:16px}#traffic select{font-size:12px;padding:8px}}
-@container(min-width:720px){.netPlot{height:220px}#traffic .rates{max-width:510px}}
-.netDrawing{position:absolute;inset:0}.netEnd{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}.netPlot [hidden]{display:none!important}.netDrawing .netTick:first-child{font-size:10px;letter-spacing:-.3px}.netTimes{position:relative;height:14px}.netTimes span{position:absolute;transform:translateX(-50%)}.netTimes span:first-child{transform:none}.netTimes span:last-child{transform:translateX(-100%)}.netTip{box-shadow:0 4px 24px #11265520}.netTip b{font-weight:600}.netTimes span{white-space:nowrap}.netDrawing .netTick{white-space:nowrap}.netTip{line-height:1.45}.netTip small{display:block}.netTip strong{font-weight:650}.netTip div{font-size:11.5px}.netTip b{white-space:nowrap}@container(max-width:390px){.netTip{top:-86px;width:177px;padding:9px}.netTip div{font-size:11px}}#traffic .periodPicker{display:inline-flex;position:relative;align-items:center;flex:none;color:var(--act)}
-#traffic .periodPicker select{-webkit-appearance:none;appearance:none;padding-right:34px}
-#traffic .periodPicker svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;pointer-events:none}
-@container(max-width:308px){#traffic .periodPicker select{padding-right:29px}#traffic .periodPicker svg{right:9px}}
+.dark #traffic {
+  --down: #83b6ff;
+  --up: #49dfc6;
+}
+#traffic .rates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.rates .netRate {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  color: var(--ink);
+}
+.netRate:first-child,
+.netDown {
+  --series: var(--down);
+}
+.netRate:last-child,
+.netUp {
+  --series: var(--up);
+}
+.netRate i {
+  background: color-mix(in srgb, var(--series) 10%, transparent);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--series);
+  flex: none;
+}
+.netRate i svg {
+  width: 21px;
+  height: 21px;
+}
+.netRate:last-child svg {
+  transform: rotate(180deg);
+}
+.netRate span {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--series);
+}
+.netRate b {
+  display: block;
+  font-size: 22px;
+  white-space: nowrap;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  margin-top: 3px;
+}
+.netRate em {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 500;
+  font-style: normal;
+  letter-spacing: 0;
+}
+.netRate:hover,
+.netRate[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--series) 7%, transparent);
+  border-color: color-mix(in srgb, var(--series) 24%, transparent);
+}
+.netRate[aria-pressed='false'] {
+  opacity: 0.62;
+}
+#graph {
+  font-size: 12px;
+  color: var(--dim);
+  position: relative;
+}
+.netPlot {
+  position: relative;
+  margin: 0 7px 0 47px;
+  height: 125px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  outline-offset: 5px;
+}
+.netPlot:focus-visible {
+  outline: 2px solid var(--act);
+}
+.netDrawing > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.netTick {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.netTick:first-child {
+  font-weight: 600;
+}
+.netTimes {
+  margin: 10px 6px 0 47px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.netMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.netMeta b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.netProbe {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-left: 1px dashed var(--dim);
+  pointer-events: none;
+}
+.netProbe i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--series);
+  border: 2px solid var(--card);
+  transform: translate(-55%, -50%);
+}
+.netTip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: -24px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 24px var(--shadow);
+  padding: 11px;
+  width: 195px;
+  max-width: calc(100% + 36px);
+  font-size: 12px;
+  color: var(--ink);
+}
+.netTip strong {
+  display: block;
+  margin-bottom: 7px;
+}
+.netTip div {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  padding-top: 4px;
+}
+.netTip span {
+  color: var(--series);
+  font-weight: 600;
+}
+.netTip small {
+  color: var(--dim);
+  font-size: 11px;
+}
+.netEmpty {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  background: var(--glass);
+  border-radius: 12px;
+}
+@container (max-width:415px) {
+  #traffic .rates {
+    gap: 4px;
+  }
+  .rates .netRate {
+    gap: 6px;
+    padding: 6px 3px;
+  }
+  .netRate i {
+    width: 28px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .netRate i svg {
+    width: 17px;
+  }
+  .netRate b {
+    font-size: 18px;
+  }
+  .netRate em {
+    font-size: 11px;
+  }
+  .netRate span,
+  .netMeta {
+    font-size: 11px;
+  }
+  .netPlot {
+    height: 115px;
+  }
+}
+@container (max-width:308px) {
+  .netRate i {
+    display: none;
+  }
+  .netRate span:before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--series);
+    margin-right: 5px;
+  }
+  #traffic h2 {
+    font-size: 16px;
+  }
+  #traffic select {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+@container (min-width:720px) {
+  .netPlot {
+    height: 220px;
+  }
+  #traffic .rates {
+    max-width: 510px;
+  }
+}
+.netDrawing {
+  position: absolute;
+  inset: 0;
+}
+.netEnd {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.netPlot [hidden] {
+  display: none !important;
+}
+.netDrawing .netTick:first-child {
+  font-size: 10px;
+  letter-spacing: -0.3px;
+}
+.netTimes {
+  position: relative;
+  height: 14px;
+}
+.netTimes span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.netTimes span:first-child {
+  transform: none;
+}
+.netTimes span:last-child {
+  transform: translateX(-100%);
+}
+.netTip {
+  box-shadow: 0 4px 24px #11265520;
+}
+.netTip b {
+  font-weight: 600;
+}
+.netTimes span {
+  white-space: nowrap;
+}
+.netDrawing .netTick {
+  white-space: nowrap;
+}
+.netTip {
+  line-height: 1.45;
+}
+.netTip small {
+  display: block;
+}
+.netTip strong {
+  font-weight: 650;
+}
+.netTip div {
+  font-size: 11.5px;
+}
+.netTip b {
+  white-space: nowrap;
+}
+@container (max-width:390px) {
+  .netTip {
+    top: -86px;
+    width: 177px;
+    padding: 9px;
+  }
+  .netTip div {
+    font-size: 11px;
+  }
+}
+#traffic .periodPicker {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  flex: none;
+  color: var(--act);
+}
+#traffic .periodPicker select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+}
+#traffic .periodPicker svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+@container (max-width:308px) {
+  #traffic .periodPicker select {
+    padding-right: 29px;
+  }
+  #traffic .periodPicker svg {
+    right: 9px;
+  }
+}

@@ -92,7 +92,10 @@ profile.onclick = () => {
   );
   detail.querySelector("p").textContent = account.name + (account.local ? " · Orbit Hub" : " · Synology DSM");
   if (account.local)
-    detail.querySelector(".up-actions").insertAdjacentHTML("afterbegin", '<button type="button" onclick="changePass()">비밀번호 변경</button>');
+    detail.querySelector(".up-actions").insertAdjacentHTML(
+      "afterbegin",
+      '<button type="button" onclick="changePass()">비밀번호 변경</button>'
+    );
 };
 if (!monitoring) {
   document.querySelector("#docker").hidden = true;

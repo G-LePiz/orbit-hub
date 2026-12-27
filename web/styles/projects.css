@@ -1,13 +1,82 @@
-#rows .usage{padding-inline:16px;border-bottom:0}
-#rows>.usage:not(.labels):not(.project),#rows .grp{border:1px solid var(--line);border-radius:16px;margin-top:8px}
-#rows .grp{overflow:hidden}
-#rows .grp button.usage.project{border:0;border-radius:15px;outline-offset:-3px}
-#rows .grp.open button.usage.project{border-radius:15px 15px 0 0;background:var(--track)}
-#rows .kids{padding:4px 6px 6px}
-#rows .kids .usage{padding-inline:10px;border-radius:12px;font-size:13px}#rows .kids .usage+.usage{border-top:1px solid var(--line);border-radius:0}
-#rows .kids .usage span:first-child{padding-left:16px}
-#appUpdate:not([hidden]){animation:update-pulse 1.8s ease-out infinite;position:relative;overflow:hidden}
-#appUpdate:not([hidden])::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#ffffff80,transparent);animation:update-shine 2.6s ease-in-out infinite}
-@keyframes update-pulse{0%{box-shadow:0 0 0 0 #ff7a3da8}70%{box-shadow:0 0 0 10px #ff7a3d00}100%{box-shadow:0 0 0 0 #ff7a3d00}}
-@keyframes update-shine{0%,35%{left:-60%}75%,100%{left:130%}}
-@media(prefers-reduced-motion:reduce){#appUpdate:not([hidden]),#appUpdate::after{animation:none}#appUpdate::after{display:none}}
+#rows .usage {
+  padding-inline: 16px;
+  border-bottom: 0;
+}
+#rows > .usage:not(.labels):not(.project),
+#rows .grp {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-top: 8px;
+}
+#rows .grp {
+  overflow: hidden;
+}
+#rows .grp button.usage.project {
+  border: 0;
+  border-radius: 15px;
+  outline-offset: -3px;
+}
+#rows .grp.open button.usage.project {
+  border-radius: 15px 15px 0 0;
+  background: var(--track);
+}
+#rows .kids {
+  padding: 4px 6px 6px;
+}
+#rows .kids .usage {
+  padding-inline: 10px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+#rows .kids .usage + .usage {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+#rows .kids .usage span:first-child {
+  padding-left: 16px;
+}
+#appUpdate:not([hidden]) {
+  animation: update-pulse 1.8s ease-out infinite;
+  position: relative;
+  overflow: hidden;
+}
+#appUpdate:not([hidden])::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, #ffffff80, transparent);
+  animation: update-shine 2.6s ease-in-out infinite;
+}
+@keyframes update-pulse {
+  0% {
+    box-shadow: 0 0 0 0 #ff7a3da8;
+  }
+  70% {
+    box-shadow: 0 0 0 10px #ff7a3d00;
+  }
+  100% {
+    box-shadow: 0 0 0 0 #ff7a3d00;
+  }
+}
+@keyframes update-shine {
+  0%,
+  35% {
+    left: -60%;
+  }
+  75%,
+  100% {
+    left: 130%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #appUpdate:not([hidden]),
+  #appUpdate::after {
+    animation: none;
+  }
+  #appUpdate::after {
+    display: none;
+  }
+}

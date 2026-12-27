@@ -55,7 +55,10 @@ function table(all = $('#more').hidden) {
     return r
   }
   const unit = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824 }
-  const entries = [...[...groups].sort((a, b) => a[0].localeCompare(b[0])), ...single.map((x) => [null, x])]
+  const entries = [
+    ...[...groups].sort((a, b) => a[0].localeCompare(b[0])),
+    ...single.map((x) => [null, x]),
+  ]
   for (const [name, list] of entries.slice(0, all ? entries.length : 5)) {
     if (!name) {
       container(list)
@@ -77,11 +80,16 @@ function table(all = $('#more').hidden) {
     const head = document.createElement('button')
     head.type = 'button'
     head.id = 'project-' + name
-    head.className = 'usage project ' + (running === list.length ? 'running' : running ? 'partial' : 'exited')
+    head.className =
+      'usage project ' + (running === list.length ? 'running' : running ? 'partial' : 'exited')
     head.setAttribute('aria-expanded', String(open))
     for (const value of [
       name,
-      running === list.length ? '실행 중' : running ? running + '/' + list.length + ' 실행' : '중지',
+      running === list.length
+        ? '실행 중'
+        : running
+          ? running + '/' + list.length + ' 실행'
+          : '중지',
       cpu === null ? '—' : cpu.toFixed(2) + '%',
       memory === null
         ? '—'
@@ -97,7 +105,8 @@ function table(all = $('#more').hidden) {
     count.textContent = list.length
     head.firstElementChild.append(count)
     head.onclick = () => {
-      open ? openProjects.delete(name) : openProjects.add(name)
+      if (open) openProjects.delete(name)
+      else openProjects.add(name)
       table()
       const next = document.getElementById('project-' + name)
       next?.focus()

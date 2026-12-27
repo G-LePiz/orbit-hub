@@ -38,7 +38,10 @@ function netInspect(p) {
   netNames.forEach((name, i) => {
     if (!netVisible(i)) return;
     const cls = i ? "netUp" : "netDown";
-    probe.insertAdjacentHTML("beforeend", '<i class="' + cls + '" style="top:' + netY(p.avg[i]) + '%"></i>');
+    probe.insertAdjacentHTML(
+      "beforeend",
+      '<i class="' + cls + '" style="top:' + netY(p.avg[i]) + '%"></i>'
+    );
     tip.insertAdjacentHTML(
       "beforeend",
       '<div class="' + cls + '"><span>' + (i ? "↑" : "↓") + " " + netSpeed(p.avg[i]) + "</span><b>" + netSpeed(p.peak[i]) + "</b></div>"

@@ -68,10 +68,14 @@ function brandEditor() {
     file.value = ''
     msg.textContent = ''
     loading = true
-    submit.disabled = file.disabled = form.querySelector<HTMLButtonElement>('#restore').disabled = true
+    submit.disabled =
+      file.disabled =
+      form.querySelector<HTMLButtonElement>('#restore').disabled =
+        true
     preview()
     try {
-      if (f.size > 5242880 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) throw Error()
+      if (f.size > 5242880 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
+        throw Error()
       const bitmap = await createImageBitmap(f)
       const canvas = document.createElement('canvas')
       const scale = Math.min(1, 176 / Math.max(bitmap.width, bitmap.height))
@@ -84,7 +88,10 @@ function brandEditor() {
       msg.textContent = '5MB 이하의 PNG, JPG, WebP 이미지를 선택하세요.'
     } finally {
       loading = false
-      submit.disabled = file.disabled = form.querySelector<HTMLButtonElement>('#restore').disabled = false
+      submit.disabled =
+        file.disabled =
+        form.querySelector<HTMLButtonElement>('#restore').disabled =
+          false
       if (form.isConnected) preview()
     }
   }
@@ -117,42 +124,6 @@ function brandEditor() {
   preview()
 }
 
-function brandColors(hex: string) {
-  const rgb = hex
-    .slice(1)
-    .match(/../g)
-    .map((x) => parseInt(x, 16))
-  function tone(dark: boolean) {
-    for (let i = 0; i <= 100; i++) {
-      const a = rgb.map((c) => Math.round(c + ((dark ? 255 - c : -c) * i) / 100))
-      const y = a.reduce(
-        (s, c, j) =>
-          s +
-          [0.2126, 0.7152, 0.0722][j] *
-            (c / 255 <= 0.04045 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4),
-        0,
-      )
-      if (dark ? y > 0.49 : y < 0.15) return '#' + a.map((c) => c.toString(16).padStart(2, '0')).join('')
-    }
-  }
-  return [tone(false), tone(true)]
-}
-const brandHost = document.querySelector<HTMLElement>('.brand'),
-  originalMark = brandHost.innerHTML
-function paintBrand(el: Element, b: BrandSettings) {
-  el.innerHTML = originalMark
-  if (b.logo) {
-    const img = document.createElement('img')
-    img.alt = ''
-    img.src = b.logo
-    el.querySelector('svg').replaceWith(img)
-  }
-  if (b.name) {
-    const word = el.querySelector<HTMLElement>('.wordmark')
-    word.textContent = b.name
-    word.title = b.name
-  }
-}
 paintBrand(brandHost, brandConfig)
 if (brandConfig.name) document.title = brandConfig.name + ' · ' + document.title.split(' · ').pop()
 if (brandConfig.color !== '#175acc') {

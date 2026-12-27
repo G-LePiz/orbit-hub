@@ -80,7 +80,9 @@ async function pushPaint(note = '') {
     )
   if (!pushSupported) return say('이 브라우저는 웹 푸시를 지원하지 않습니다.')
   if (Notification.permission === 'denied')
-    return say('이 기기에서 알림이 차단되어 있습니다. 브라우저 또는 기기의 알림 설정에서 허용해 주세요.')
+    return say(
+      '이 기기에서 알림이 차단되어 있습니다. 브라우저 또는 기기의 알림 설정에서 허용해 주세요.',
+    )
   if (!box.firstChild) say('확인하는 중…')
   try {
     const { sub, level } = await pushCurrent()
@@ -99,7 +101,8 @@ async function pushPaint(note = '') {
       } catch (err) {
         if (box.isConnected) {
           box.inert = false
-          msg.textContent = err.name === 'NotAllowedError' ? '알림 권한이 허용되지 않았습니다.' : err.message
+          msg.textContent =
+            err.name === 'NotAllowedError' ? '알림 권한이 허용되지 않았습니다.' : err.message
         }
       }
     }
@@ -148,7 +151,12 @@ async function pushPaint(note = '') {
   }
 }
 // Restore this device's alerts after a logout or an account change on the server.
-if (monitoring && pushSupported && Notification.permission === 'granted' && Number(loadPref('orbitPush'))) {
+if (
+  monitoring &&
+  pushSupported &&
+  Notification.permission === 'granted' &&
+  Number(loadPref('orbitPush'))
+) {
   pushCurrent()
     .then(({ level }) => {
       if (!level) return pushEnable(Number(loadPref('orbitPush')))

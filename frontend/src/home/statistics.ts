@@ -58,7 +58,12 @@ function showHistory() {
     }
     const v = r.totals[k]
     b.innerHTML =
-      label + ' 평균<strong>' + hValue(k, v?.[0]) + '</strong><small>최고 ' + hValue(k, v?.[1]) + '</small>'
+      label +
+      ' 평균<strong>' +
+      hValue(k, v?.[0]) +
+      '</strong><small>최고 ' +
+      hValue(k, v?.[1]) +
+      '</small>'
   }
   drawHistory()
   $('#histApps').hidden = !admin || !Object.keys(r.apps || {}).length
@@ -101,7 +106,8 @@ function drawHistory() {
   const lo = firstTime,
     hi = Math.max(lo + 1, r.end),
     top = hSpeed(k) ? Math.max(4, tot[1] * 1.12) : 100
-  const tickTime = (t) => (hi - lo < 600 ? new Date(t * 1000).toTimeString().slice(0, 8) : netClock(t))
+  const tickTime = (t) =>
+    hi - lo < 600 ? new Date(t * 1000).toTimeString().slice(0, 8) : netClock(t)
   const x = (t) => (1000 * Math.max(0, t - lo)) / (hi - lo),
     y = (v) => 180 * (1 - v / top)
   let labels = '',
@@ -191,7 +197,10 @@ function drawHistory() {
     const box = chart.getBoundingClientRect(),
       at = lo + ((hi - lo) * (e.clientX - box.left)) / box.width
     inspect(
-      points.reduce((best, p, n) => (Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best), 0),
+      points.reduce(
+        (best, p, n) => (Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best),
+        0,
+      ),
     )
   }
   chart.onkeydown = (e) => {
@@ -204,7 +213,8 @@ function drawHistory() {
   inspect(idx)
 }
 async function fetchHistory(refresh = false) {
-  if (!monitoring || historyPanel.hidden || (refresh && historyPanel.hasAttribute('aria-busy'))) return
+  if (!monitoring || historyPanel.hidden || (refresh && historyPanel.hasAttribute('aria-busy')))
+    return
   const id = ++historyRequest,
     body = $('#histBody'),
     status = $('#histStatus')

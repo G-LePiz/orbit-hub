@@ -1,28 +1,199 @@
-#ctlList .ctlRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
-#ctlList .ctlRow>span:first-child{overflow-wrap:anywhere;text-align:left}
-#ctlList .ctlTools{display:grid;grid-auto-flow:column;grid-auto-columns:64px;gap:6px;justify-content:end;text-align:right}
-#ctlList .ctlTools button{margin:0;white-space:nowrap;text-align:center;padding-inline:0;width:100%}
-#ctlList .ctlTools.wide{grid-auto-columns:88px}
-@media(max-width:560px){#ctlList .ctlRow{grid-template-columns:minmax(0,1fr);gap:8px}}
-#appUpdate,#dsmUpdate{display:inline-flex;align-items:center;gap:6px;color:#fff;background:#d9480f;border:0;border-radius:13px;padding:5px 12px;font-size:13px;font-weight:700;min-height:30px;white-space:nowrap}
-#sky span:has(+ #land){display:block}#sky #land{display:inline-flex;vertical-align:middle}@media(max-width:700px){#sky #appUpdate .appName{display:none}#sky #appUpdate{margin-left:6px}}#sky #appUpdate{margin:14px 0 0 8px;vertical-align:middle}
-#appUpdate[hidden],#dsmUpdate[hidden]{display:none}
-body .metrics[data-volumes="1"] .metric:nth-child(4){display:none}@media(min-width:701px){body .metrics[data-volumes="1"]{grid-template-columns:repeat(3,1fr)}}
-dialog.ask[open]{width:min(360px,92%);padding:24px 22px 18px;text-align:center;border-radius:26px}
-.ask-mark svg{width:56px;height:46px}
-.ask h2{margin:12px 0 6px;font-size:18px}.ask p{margin:0;color:var(--dim);line-height:1.6;word-break:keep-all}
-.ask-actions{display:flex;gap:10px;margin-top:20px}
-.ask-actions button{flex:1;margin:0;padding:14px 8px;border:0;border-radius:30px;font-size:15px;font-weight:800;background:var(--track);color:var(--ink)}
-.ask-actions button:disabled{opacity:.45;cursor:default}
-.ask-actions button.main{background:var(--act);color:var(--card)}.ask.danger .ask-actions button.main{background:#d9480f;color:#fff}
-#detail small.field-error,.field-error{display:block;margin:5px 2px 2px;color:#d9480f;font-size:12px;font-weight:700;text-align:left}
-[aria-invalid="true"]{outline:2px solid #d9480f}
-.up-progress{margin-top:16px}.up-label{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700}
-.up-label span{color:var(--act);font-variant-numeric:tabular-nums}
-.up-track{height:10px;margin-top:9px;border-radius:10px;background:var(--track);overflow:hidden}
-.up-track i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#14b89a,#1f5fd8);transition:width .9s linear}
-#docker>.row #control{margin-left:auto}
-dialog:has(#acct .acctTabs){height:min(620px,92vh);height:min(620px,92dvh)}
-#acctBody.slide{animation:acct-in .28s cubic-bezier(.2,.74,.24,1)}#acctBody.slide.back{animation-name:acct-back}
-@keyframes acct-in{from{opacity:0;transform:translateX(22px)}}@keyframes acct-back{from{opacity:0;transform:translateX(-22px)}}
-@media(prefers-reduced-motion:reduce){#acctBody.slide{animation:none}}
+#ctlList .ctlRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+#ctlList .ctlRow > span:first-child {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#ctlList .ctlTools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 64px;
+  gap: 6px;
+  justify-content: end;
+  text-align: right;
+}
+#ctlList .ctlTools button {
+  margin: 0;
+  white-space: nowrap;
+  text-align: center;
+  padding-inline: 0;
+  width: 100%;
+}
+#ctlList .ctlTools.wide {
+  grid-auto-columns: 88px;
+}
+@media (max-width: 560px) {
+  #ctlList .ctlRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+#appUpdate,
+#dsmUpdate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  background: #d9480f;
+  border: 0;
+  border-radius: 13px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 30px;
+  white-space: nowrap;
+}
+#sky span:has(+ #land) {
+  display: block;
+}
+#sky #land {
+  display: inline-flex;
+  vertical-align: middle;
+}
+@media (max-width: 700px) {
+  #sky #appUpdate .appName {
+    display: none;
+  }
+  #sky #appUpdate {
+    margin-left: 6px;
+  }
+}
+#sky #appUpdate {
+  margin: 14px 0 0 8px;
+  vertical-align: middle;
+}
+#appUpdate[hidden],
+#dsmUpdate[hidden] {
+  display: none;
+}
+body .metrics[data-volumes='1'] .metric:nth-child(4) {
+  display: none;
+}
+@media (min-width: 701px) {
+  body .metrics[data-volumes='1'] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+dialog.ask[open] {
+  width: min(360px, 92%);
+  padding: 24px 22px 18px;
+  text-align: center;
+  border-radius: 26px;
+}
+.ask-mark svg {
+  width: 56px;
+  height: 46px;
+}
+.ask h2 {
+  margin: 12px 0 6px;
+  font-size: 18px;
+}
+.ask p {
+  margin: 0;
+  color: var(--dim);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.ask-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.ask-actions button {
+  flex: 1;
+  margin: 0;
+  padding: 14px 8px;
+  border: 0;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 800;
+  background: var(--track);
+  color: var(--ink);
+}
+.ask-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ask-actions button.main {
+  background: var(--act);
+  color: var(--card);
+}
+.ask.danger .ask-actions button.main {
+  background: #d9480f;
+  color: #fff;
+}
+#detail small.field-error,
+.field-error {
+  display: block;
+  margin: 5px 2px 2px;
+  color: #d9480f;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+[aria-invalid='true'] {
+  outline: 2px solid #d9480f;
+}
+.up-progress {
+  margin-top: 16px;
+}
+.up-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.up-label span {
+  color: var(--act);
+  font-variant-numeric: tabular-nums;
+}
+.up-track {
+  height: 10px;
+  margin-top: 9px;
+  border-radius: 10px;
+  background: var(--track);
+  overflow: hidden;
+}
+.up-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #14b89a, #1f5fd8);
+  transition: width 0.9s linear;
+}
+#docker > .row #control {
+  margin-left: auto;
+}
+dialog:has(#acct .acctTabs) {
+  height: min(620px, 92vh);
+  height: min(620px, 92dvh);
+}
+#acctBody.slide {
+  animation: acct-in 0.28s cubic-bezier(0.2, 0.74, 0.24, 1);
+}
+#acctBody.slide.back {
+  animation-name: acct-back;
+}
+@keyframes acct-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes acct-back {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #acctBody.slide {
+    animation: none;
+  }
+}

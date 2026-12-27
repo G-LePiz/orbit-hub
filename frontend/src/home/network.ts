@@ -55,7 +55,10 @@ function netInspect(p) {
   netNames.forEach((name, i) => {
     if (!netVisible(i)) return
     const cls = i ? 'netUp' : 'netDown'
-    probe.insertAdjacentHTML('beforeend', '<i class="' + cls + '" style="top:' + netY(p.avg[i]) + '%"></i>')
+    probe.insertAdjacentHTML(
+      'beforeend',
+      '<i class="' + cls + '" style="top:' + netY(p.avg[i]) + '%"></i>',
+    )
     tip.insertAdjacentHTML(
       'beforeend',
       '<div class="' +
@@ -71,7 +74,9 @@ function netInspect(p) {
   })
   netArea.setAttribute(
     'aria-valuetext',
-    netLabel(Math.max(p.t, netStart)) + ' ' + netNames.map((n, i) => n + ' ' + netSpeed(p.avg[i])).join(', '),
+    netLabel(Math.max(p.t, netStart)) +
+      ' ' +
+      netNames.map((n, i) => n + ' ' + netSpeed(p.avg[i])).join(', '),
   )
   netArea.setAttribute('aria-valuenow', String(netPoints.indexOf(p)))
 }
@@ -81,7 +86,8 @@ const netArea = $('.netPlot')
 const netButtons = netNames.map((name, i) => {
   const b = document.createElement('button')
   b.className = 'netRate'
-  b.innerHTML = '<i>' + icon('M12 3v17M5 13l7 7 7-7') + '</i><div><span>' + name + '</span><b>—</b></div>'
+  b.innerHTML =
+    '<i>' + icon('M12 3v17M5 13l7 7 7-7') + '</i><div><span>' + name + '</span><b>—</b></div>'
   b.onclick = () => {
     netFocus = netFocus === i ? -1 : i
     netInspect(null)
@@ -161,7 +167,8 @@ function plot() {
   const unit = Math.min(4, Math.floor(Math.log(high * 1.25) / Math.log(1024))),
     factor = 1024 ** unit
   const step = 10 ** Math.floor(Math.log10(high / factor / 4))
-  const stride = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((n) => n * step * 4 >= high / factor) || 10
+  const stride =
+    [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((n) => n * step * 4 >= high / factor) || 10
   netScale = factor * stride * step * 4
   let labels = '',
     svg = '<svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">'
@@ -233,7 +240,14 @@ function plot() {
           '" stroke="' +
           color +
           '" stroke-width="2" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
-        labels += '<i class="netEnd" style="left:' + x / 6 + '%;top:' + y + '%;background:' + color + '"></i>'
+        labels +=
+          '<i class="netEnd" style="left:' +
+          x / 6 +
+          '%;top:' +
+          y +
+          '%;background:' +
+          color +
+          '"></i>'
         path = ''
       }
       lastX = x
@@ -241,7 +255,10 @@ function plot() {
     })
   }
   $('.netDrawing').innerHTML =
-    labels + svg + '</svg>' + (!netPoints.length ? '<div class="netEmpty">네트워크 측정 대기 중</div>' : '')
+    labels +
+    svg +
+    '</svg>' +
+    (!netPoints.length ? '<div class="netEmpty">네트워크 측정 대기 중</div>' : '')
   chartMotion(k)
   $('.netTimes').innerHTML = Array.from(
     { length: 5 },

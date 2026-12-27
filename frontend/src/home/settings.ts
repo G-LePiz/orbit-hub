@@ -17,12 +17,14 @@ function view(i) {
   scrollTo(0, 0)
   if (dashboardReady) showDashboard(false)
 }
-;(admin ? ['홈', '앱', 'Docker', '통계'] : viewer ? ['홈', '앱', '통계'] : ['홈', '앱']).forEach((n, i) => {
-  let b = document.createElement('button')
-  b.textContent = n
-  b.onclick = () => view(i)
-  $('nav').append(b)
-})
+;(admin ? ['홈', '앱', 'Docker', '통계'] : viewer ? ['홈', '앱', '통계'] : ['홈', '앱']).forEach(
+  (n, i) => {
+    const b = document.createElement('button')
+    b.textContent = n
+    b.onclick = () => view(i)
+    $('nav').append(b)
+  },
+)
 $('nav').style.setProperty('--tabs', String($('nav').children.length))
 view(0)
 $('#more').onclick = () => view(2)
@@ -94,7 +96,9 @@ function openSettings() {
           ['launchAccounts', '계정 및 로그인', '', () => accounts()],
         ]
       : []),
-    ...(account.dbOwner ? [['launchDatabase', '데이터베이스 관리', 'PostgreSQL', databasePanel]] : []),
+    ...(account.dbOwner
+      ? [['launchDatabase', '데이터베이스 관리', 'PostgreSQL', databasePanel]]
+      : []),
     ...(account.local ? [['changePassword', '비밀번호 변경', '', () => changePass()]] : []),
   ])
   clockSetting()
@@ -169,7 +173,9 @@ function clockSetting() {
       try {
         localStorage.setItem('orbitHub.clock', value)
       } catch {}
-      choice.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      choice
+        .querySelectorAll('button')
+        .forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
       tick()
       if (data) {
         update()

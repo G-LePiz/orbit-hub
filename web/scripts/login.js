@@ -92,7 +92,10 @@ async function enterOrbit() {
     btn.style.opacity = "1";
     btn.style.background = "#087b69";
     btn.style.borderColor = "transparent";
-    btn.querySelector("path").animate([{ strokeDashoffset: "1" }, { strokeDashoffset: "0" }], { duration: 205, easing: "ease-out" });
+    btn.querySelector("path").animate([{ strokeDashoffset: "1" }, { strokeDashoffset: "0" }], {
+      duration: 205,
+      easing: "ease-out"
+    });
     const ease = "cubic-bezier(.25,.72,.24,1)";
     document.querySelector("article").animate(
       [
@@ -119,7 +122,8 @@ async function enterOrbit() {
       if (last) dark = last === "1";
     } catch {
     }
-    if (dark) light.style.background = "radial-gradient(circle at center,#335986,#10223e 62%,#091727)";
+    if (dark)
+      light.style.background = "radial-gradient(circle at center,#335986,#10223e 62%,#091727)";
     document.body.append(light);
     light.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230, delay: 425, fill: "forwards" });
     await new Promise((resolve) => setTimeout(resolve, 650));

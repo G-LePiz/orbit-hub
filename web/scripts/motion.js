@@ -37,7 +37,8 @@ function glide(el, ms, paint) {
     paint(1);
   }
   function tick(now) {
-    if (now - start >= ms || !el.isConnected || document.hidden || entryReduced.matches) return finish();
+    if (now - start >= ms || !el.isConnected || document.hidden || entryReduced.matches)
+      return finish();
     paint(1 - (1 - Math.max(0, (now - start) / ms)) ** 3);
     frame = requestAnimationFrame(tick);
   }
@@ -60,7 +61,12 @@ function liveMeter(b, i, p) {
   const prev = b.lastPercent;
   b.lastPercent = p;
   const ring = b.querySelector("circle:last-child"), text = b.querySelector("strong");
-  const limits = report?.config || { cpu: [80, 95], memory: [85, 95], volume1: [80, 90], storage: [80, 90] };
+  const limits = report?.config || {
+    cpu: [80, 95],
+    memory: [85, 95],
+    volume1: [80, 90],
+    storage: [80, 90]
+  };
   const [warn, crit] = limits[["cpu", "memory", "volume1", "storage"][i]];
   ring.style.stroke = p >= crit ? "#ed5268" : p >= warn ? "#eaa037" : "";
   if (prev === p) return;
@@ -100,7 +106,13 @@ function dockerCount(el, a, b) {
     return (unit.includes("i") ? 1024 : 1e3) ** exp;
   }
   const start = +prev[1] * factor(prev[2]) / factor(next[2]);
-  countValue(el, start, +next[1], 500, (v) => el.textContent = v === +next[1] ? b : +v.toFixed(2) + next[2]);
+  countValue(
+    el,
+    start,
+    +next[1],
+    500,
+    (v) => el.textContent = v === +next[1] ? b : +v.toFixed(2) + next[2]
+  );
 }
 let dockerRows = /* @__PURE__ */ new Map();
 function dockerMotion(row, x, old) {
@@ -129,7 +141,12 @@ function dockerMotion(row, x, old) {
 let chartState;
 function chartMotion(k) {
   const drawing = $(".netDrawing"), old = chartState;
-  const points = netPoints.map((p) => ({ t: p.t, x: netX(p.x) * 6, y: p.avg.map(netY), gap: p.gap }));
+  const points = netPoints.map((p) => ({
+    t: p.t,
+    x: netX(p.x) * 6,
+    y: p.avg.map(netY),
+    gap: p.gap
+  }));
   chartState = { points, k, focus: netFocus };
   if (!old || !points.length || !old.points.length || !canMove(drawing) || netPick != null) return;
   if (k !== old.k || old.focus !== netFocus) {
@@ -155,12 +172,15 @@ function chartMotion(k) {
     points.forEach((p, i) => {
       if (points[i + 1] && !points[i + 1].gap) return;
       const line = paths[n], dot = dots[n++];
-      if (i === points.length - 1 && (p.t !== tail.t || p.y[j] !== tail.y[j])) dot.classList.add("netPulse");
+      if (i === points.length - 1 && (p.t !== tail.t || p.y[j] !== tail.y[j]))
+        dot.classList.add("netPulse");
       segments.push({ first, last: i, j, line, dot, fill: line.previousElementSibling });
       first = i + 1;
     });
   }
-  if (!points.some((p, i) => p.x !== start[i].x || p.y.some((v, j) => netVisible(j) && v !== start[i].y[j])))
+  if (!points.some(
+    (p, i) => p.x !== start[i].x || p.y.some((v, j) => netVisible(j) && v !== start[i].y[j])
+  ))
     return;
   glide(drawing, 900, (t) => {
     for (const { first, last, j, line, dot, fill } of segments) {

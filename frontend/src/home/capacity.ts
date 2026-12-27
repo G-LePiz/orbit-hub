@@ -31,13 +31,16 @@ function estimateSpace(r: UsageHistory, key: string, pair: UsagePair) {
   for (let i = 0; i < 30; i++) {
     const until = r.end - i * day
     const group = samples.filter(([t]) => t > until - day && t <= until && t + step > begin)
-    if (group.length >= 3) medians.push([median(group.map((x) => x[0])), median(group.map((x) => x[1]))])
+    if (group.length >= 3)
+      medians.push([median(group.map((x) => x[0])), median(group.map((x) => x[1]))])
   }
   out.days = medians.length
   if (r.end - samples.at(-1)[0] > step * 2) return hold('최근 기록 부족')
   if (out.span < 7 || out.days < 7) return hold('기록 수집 중')
   if (out.days < Math.floor(out.span) * 0.7) return hold('연속 기록 부족')
-  if (Math.abs((r.totals[key][0] * total) / 100 - stats[0]) > Math.max(1024 * 1024, total * 0.00001))
+  if (
+    Math.abs((r.totals[key][0] * total) / 100 - stats[0]) > Math.max(1024 * 1024, total * 0.00001)
+  )
     return hold('볼륨 용량 변경 감지')
   const slopes = []
   medians.forEach(([t, v], i) => {
