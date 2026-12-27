@@ -16,8 +16,10 @@ const stamp = (e) =>
     hour: '2-digit',
     minute: '2-digit',
   })
+let fleetAlarms: FleetAlarm[] = []
 function alarmList() {
   const live = [...(report?.active || [])]
+  live.push(...fleetAlarms)
   if (downEvent) live.push(downEvent)
   return live.sort((a, b) => b.level - a.level || b.time - a.time)
 }

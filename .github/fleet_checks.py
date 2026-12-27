@@ -43,8 +43,8 @@ class Owner:
 def check():
     handler = Owner()
     now = int(time.time())
-    profile = {'at': now, 'until': now + 600}
-    fleet.sessions['session'] = profile
+    profile = {'at': now, 'until': now + 600, 'key': 'account'}
+    fleet_store.BASE = Path(folder) / 'private'
     assert fleet.credentials(handler, 'issue', {'at': now - 2000}) == 428
     token = fleet.credentials(handler, 'issue', profile)['code'].split('|')[1]
     origin = 'https://peer.example.org'
@@ -57,16 +57,35 @@ def check():
 
     def request(action):
         return fleet.remote(
-            handler, dict(action=action, origin=origin, code=origin + '|' + token), 'session'
+            handler,
+            dict(action=action, origin=origin, code=origin + '|' + token, knownModel='DS220+'),
+            'account',
         )
 
-    row = dict(at=now, cpu=8, memory=30, volume1=15, volume2=None, warning=2, critical=1)
+    row = dict(
+        model='DS220+',
+        bays=2,
+        score=80,
+        coverage=50,
+        at=now,
+        cpu=8,
+        memory=30,
+        volume1=15,
+        volume2=None,
+        warning=2,
+        critical=1,
+    )
     with patch.object(fleet, 'HTTPSConnection', Peer), patch.object(
         fleet, 'snapshot', return_value=dict(row, secret='private')
     ) as snapshot:
         assert request('read') == {'error': 'unpaired'}
         assert request('pair') == row
         assert request('read') == row
+        assert token.encode() not in (fleet_store.BASE / 'connections.bin').read_bytes()
+        assert fleet.remote(handler, dict(action='read', origin=origin), 'other') == {
+            'error': 'unpaired'
+        }
+        assert fleet.credentials(handler, 'info', profile)['origins'] == [origin]
         assert request('remove') == {}
         assert request('read') == {'error': 'unpaired'}
         assert request('pair') == row
@@ -75,7 +94,9 @@ def check():
             assert request('read') == {'error': 'unavailable'}
         fleet.credentials(handler, 'revoke', profile)
         assert request('read') == {'error': 'key'}
-        assert not fleet.links
+        assert not fleet.credentials(handler, 'info', profile)['issued']
+        assert request('remove') == {}
+        assert not fleet.credentials(handler, 'info', profile)['origins']
 
 
 if sys.platform == 'win32':
@@ -97,7 +118,7 @@ with tempfile.TemporaryDirectory() as folder, patch.object(runtime, 'ROOT', Path
             )
         )
     )
-    from orbit import fleet
+    from orbit import fleet, fleet_store
 
     check()
     print('PASS fleet key lifecycle, scoped metrics, validation and trusted origins')

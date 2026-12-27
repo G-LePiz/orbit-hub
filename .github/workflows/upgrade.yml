@@ -1,7 +1,7 @@
 name: Orbit Hub quality and upgrade
 on:
   push:
-    branches: [verify/quality-1101, verify/widgets-1110, verify/notifications-1120, verify/services-1130, verify/reports-1140, verify/docker-1150, verify/timeline-1160, verify/diagnosis-1170, verify/storage-1180, verify/mobile-1190, verify/access-1200, verify/performance-1210, verify/quick-launch-1220, verify/device-foundation-1230, main]
+    branches: [verify/quality-1101, verify/widgets-1110, verify/notifications-1120, verify/services-1130, verify/reports-1140, verify/docker-1150, verify/timeline-1160, verify/diagnosis-1170, verify/storage-1180, verify/mobile-1190, verify/access-1200, verify/performance-1210, verify/quick-launch-1220, verify/device-foundation-1230, verify/fleet-210, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
       - run: python .github/rollback_checks.py
       - run: python .github/performance_checks.py
       - run: python .github/device_checks.py
-      - run: python .github/fleet_checks.py
+      - run: docker run --rm -i -v "$PWD/web:/work/web:ro" -w /work python:3.12-alpine python -IB - < .github/fleet_checks.py
       - run: python agent/agent.py --selftest
       - run: python .github/docker_agent_checks.py
       - run: python .github/storage_checks.py
@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1','1.10.2','1.11.0','1.12.0','1.13.0','1.14.0','1.15.0','1.16.0','1.17.0','1.18.0','1.19.0','1.20.0','1.21.0','1.22.0']
+        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1','1.10.2','1.11.0','1.12.0','1.13.0','1.14.0','1.15.0','1.16.0','1.17.0','1.18.0','1.19.0','1.20.0','1.21.0','1.22.0','1.23.0','2.0.0']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

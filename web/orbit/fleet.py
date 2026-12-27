@@ -1,4 +1,4 @@
-"""Owner-only, short-lived read-only links between independent installations."""
+"""Owner-only, persistent read-only links between independent installations."""
 
 import hashlib
 import hmac
@@ -17,19 +17,18 @@ import certifi
 
 from .accounts import active_profile, owner
 from .agent_link import read_status
-from .auth import SID, SITE, lock, sessions
+from .auth import SID, SITE
+from .device import device_info, product_style
+from .fleet_score import score
+from .fleet_store import directory
 from .health import health_snapshot
 from .metrics import host_metrics
 from .runtime import FRESH_LOGIN
 from .service_checks import endpoint
 from .storage import DBError, db
 
-TTL = 86400
 PATH = '/api/fleet/summary'
-guard = threading.Lock()
 slots = threading.BoundedSemaphore(4)
-issued = None
-links = {}
 
 
 def percent(pair):
@@ -48,8 +47,13 @@ def percent(pair):
 def snapshot():
     payload = read_status(time.time())
     metrics = host_metrics()
-    alerts = health_snapshot(True)['active']
+    health = health_snapshot(True)
+    alerts = health['active']
+    device = device_info()
     return dict(
+        model=device['model'],
+        bays=device['bays'],
+        **score(health, payload, metrics, len(device['volumes'])),
         at=int(payload['time']),
         cpu=payload.get('cpu'),
         memory=percent(payload.get('memory')),
@@ -68,6 +72,18 @@ def checked(row):
     ):
         raise ValueError
     result = {'at': row['at']}
+    if not isinstance(row.get('model'), str) or not re.fullmatch(
+        r'[A-Za-z0-9+ ._-]{2,32}', row['model']
+    ):
+        raise ValueError
+    if type(row['bays']) is not int or not 1 <= row['bays'] <= 24:
+        raise ValueError
+    for field in ['coverage', 'score']:
+        if field == 'score' and row[field] is None and row['coverage'] == 0:
+            continue
+        if type(row[field]) is not int or not 0 <= row[field] <= 100:
+            raise ValueError
+    result.update({k: row[k] for k in ('model', 'bays', 'coverage', 'score')})
     for key in ('cpu', 'memory', 'volume1', 'volume2'):
         value = row[key]
         if value is not None and (type(value) not in (int, float) or not 0 <= value <= 100):
@@ -89,9 +105,12 @@ def summary(handler):
     header = handler.headers.get('Authorization', '')
     if not re.fullmatch(r'Bearer [A-Za-z0-9_-]{43}', header):
         return handler.reply(401)
-    digest = hashlib.sha256(header[7:].encode()).digest()
-    with guard:
-        valid = issued and issued[1] > time.time() and hmac.compare_digest(issued[0], digest)
+    digest = hashlib.sha256(header[7:].encode()).hexdigest()
+    try:
+        with directory() as state:
+            valid = hmac.compare_digest(state['issued'], digest)
+    except (OSError, ValueError):
+        return handler.reply(503)
     if not valid:
         return handler.reply(401)
     try:
@@ -128,40 +147,31 @@ def fetch(origin, token):
 
 
 def credentials(handler, op, profile):
-    global issued
     if op != 'info' and time.time() - profile.get('at', 0) >= FRESH_LOGIN:
         return handler.reply(428)
-    sid = handler.getcookie(SID)
     result = {}
-    with guard:
-        result['origins'] = [
-            origin
-            for (session, origin), (_, until) in links.items()
-            if session == sid and until > time.time()
-        ]
+    with directory() as state:
+        result['origins'] = list(state['links'].get(profile['key'], {}))
         if op == 'issue':
             token = secrets.token_urlsafe(32)
-            issued = (hashlib.sha256(token.encode()).digest(), int(time.time()) + TTL)
+            state['issued'] = hashlib.sha256(token.encode()).hexdigest()
             result['code'] = SITE + '|' + token
         if op == 'revoke':
-            issued = None
-        result['expires'] = issued[1] if issued and issued[1] > time.time() else 0
+            state['issued'] = ''
+        result['issued'] = bool(state['issued'])
     return answer(handler, result)
 
 
-def remote(handler, body, sid):
+def remote(handler, body, account):
     origin = body['origin']
     if not isinstance(origin, str) or len(origin) > 300:
         return handler.reply(400)
     op = body['action']
-    key = (sid, origin)
-    with lock, guard:
-        for k in list(links):
-            if k[0] not in sessions or links[k][1] <= time.time():
-                del links[k]
+    with directory() as state:
+        entries = state['links'].get(account, {})
+        saved = entries.get(origin)
         if op == 'remove':
-            links.pop(key, None)
-        saved = links.get(key)
+            entries.pop(origin, None)
     if op == 'remove':
         return answer(handler, {})
     if op == 'pair':
@@ -173,7 +183,7 @@ def remote(handler, body, sid):
     elif op == 'read':
         if not saved:
             return answer(handler, {'error': 'unpaired'})
-        token = saved[0]
+        token = saved
     else:
         return handler.reply(400)
     if not slots.acquire(blocking=False):
@@ -182,14 +192,17 @@ def remote(handler, body, sid):
         result = fetch(origin, token)
     finally:
         slots.release()
-    with lock, guard:
-        full = key not in links and len(links) >= 64
-        if op == 'pair' and 'error' not in result and not full and sid in sessions:
-            links[key] = (token, min(sessions[sid]['until'], time.time() + TTL))
-        if op == 'read' and result.get('error') == 'key' and links.get(key) == saved:
-            links.pop(key, None)
-    if op == 'pair' and full:
-        return handler.reply(429)
+    if op == 'pair' and 'error' not in result:
+        with directory() as state:
+            entries = state['links'].setdefault(account, {})
+            if entries.get(origin) != saved:
+                return handler.reply(409)
+            if origin not in entries and len(entries) >= 32:
+                return handler.reply(429)
+            entries[origin] = token
+    if 'model' in result and body.get('knownModel') != result['model']:
+        style = product_style(result['model'], result['bays'])
+        result['image'] = style.split('url(', 1)[1].split(')', 1)[0]
     return answer(handler, result)
 
 
@@ -214,7 +227,7 @@ def action(handler):
             return handler.reply(409)
         if body['action'] in ('issue', 'revoke', 'info'):
             return credentials(handler, body['action'], profile)
-        return remote(handler, body, sid)
+        return remote(handler, body, profile['key'])
     except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
         return handler.reply(400)
     except (HTTPException, OSError, DBError):

@@ -69,6 +69,10 @@ function noteDetail(x, fromScore = false) {
   box.querySelector('b').textContent = x.level
     ? x.advice
     : '현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
+  if (x.key?.startsWith('fleet:')) {
+    fleetAction(box, '통합 모니터링', showFleet)
+    return
+  }
   if (x.level && x.key !== 'offline') {
     box.dataset.alert = String(x.id)
     make('section', 'diagnosis', null, box).hidden = true

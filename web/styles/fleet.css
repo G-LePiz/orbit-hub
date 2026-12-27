@@ -91,3 +91,61 @@
 #detail .hubAdd + .hubAdd {
   margin-top: 10px;
 }
+.fleetPicture {
+  flex: 0 0 39px;
+  height: 43px;
+  background: no-repeat center/contain;
+}
+.fleetName {
+  display: grid;
+  flex: 1;
+  min-width: 80px;
+  gap: 4px;
+}
+.fleetName b {
+  font-weight: 680;
+}
+.fleetModel {
+  font-size: 12px;
+  color: var(--dim);
+  font-weight: 500;
+}
+.fleetFacts {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  margin-left: auto;
+}
+.fleetScore {
+  color: var(--act);
+  font-size: 13px;
+}
+.fleetCard[data-risk='critical'] .fleetState {
+  color: #ce3647;
+}
+.dark .fleetCard[data-risk='critical'] .fleetState {
+  color: #ff938b;
+}
+#detail .fleetCard .row:first-child {
+  gap: 8px;
+}
+@media (max-width: 360px) {
+  .fleetPicture {
+    flex-basis: 29px;
+  }
+  .fleetName {
+    min-width: 65px;
+  }
+  .fleetName b,
+  .fleetScore {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fleetPicture {
+    animation: hubAppear 0.32s ease-out;
+  }
+  .fleetCard {
+    transition: border-color 0.2s;
+  }
+}

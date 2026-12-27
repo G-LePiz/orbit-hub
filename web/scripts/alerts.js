@@ -13,8 +13,10 @@ const stamp = (e) => new Date(e.time * 1e3).toLocaleString("ko-KR", {
   hour: "2-digit",
   minute: "2-digit"
 });
+let fleetAlarms = [];
 function alarmList() {
   const live = [...report?.active || []];
+  live.push(...fleetAlarms);
   if (downEvent) live.push(downEvent);
   return live.sort((a, b) => b.level - a.level || b.time - a.time);
 }

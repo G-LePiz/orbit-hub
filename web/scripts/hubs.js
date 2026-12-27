@@ -141,12 +141,16 @@ function visitHub(event, anchor) {
     dot.remove();
     list.classList.remove("moving");
   };
+  face.animate([{ opacity: 1 }, { opacity: 0.16, offset: 0.65 }, { opacity: 1 }], { duration: 380 });
   dot.animate(
     [
       { transform: "translateY(" + (from.top - to.top) + "px) scale(.8)" },
+      {
+        transform: "translate(16px," + (from.top - to.top) * 0.42 + "px) scale(1.12) rotate(12deg)"
+      },
       { transform: "translateY(0) scale(1)" }
     ],
-    { duration: 310, easing: "cubic-bezier(.2,.75,.25,1)" }
+    { duration: 380, easing: "cubic-bezier(.2,.75,.25,1)" }
   ).finished.then(() => {
     end();
     if (dlg.open && anchor.isConnected && !window.hubUpdating) anchor.click();

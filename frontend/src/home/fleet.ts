@@ -1,4 +1,8 @@
 interface FleetSample {
+  score: number | null
+  coverage: number
+  model: string
+  image?: string
   at: number
   cpu: number | null
   memory: number | null
@@ -9,7 +13,7 @@ interface FleetSample {
 }
 type FleetResponse = Partial<FleetSample> & {
   error?: string
-  expires?: number
+  issued?: boolean
   code?: string
   origins?: string[]
 }
@@ -21,7 +25,13 @@ async function fleetApi(action: string, origin = '', code = ''): Promise<FleetRe
     const response = await fetch('/api/fleet', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ account: account.key, action, origin, code }),
+      body: JSON.stringify({
+        account: account.key,
+        action,
+        origin,
+        code,
+        knownModel: fleetPhotos.get(origin)?.model,
+      }),
       signal: AbortSignal.timeout(9000),
     })
     if (response.status === 401) expired()
@@ -41,7 +51,7 @@ function fleetMessage(code: string) {
   return (
     (
       {
-        key: '키 만료 또는 해제',
+        key: '키 폐기 · 재연결 필요',
         address: '주소와 키가 일치하는지, 허용된 HTTPS 주소인지 확인하세요.',
         invalid: '측정 시간 또는 형식 확인 필요',
         unavailable: '수집 지연 또는 미지원 버전',
@@ -57,8 +67,11 @@ function fleetLocal(): FleetResponse {
   if (!data || !Array.isArray(report?.active)) return { error: 'unavailable' }
   const ratio = (v?: UsagePair) => (v?.[1] ? (100 * v[0]) / v[1] : null)
   const alarms = report.active
+  const health = healthScore(data, report, admin)
   return {
     at: data.time,
+    score: health.score,
+    coverage: health.total,
     cpu: data.cpu,
     memory: ratio(data.memory),
     volume1: ratio(data.volume1),
@@ -83,6 +96,7 @@ function paintFleet() {
   const issues = rows.filter((r) => fleetState(r) !== '알림 없음').length
   button.textContent = '통합 ' + rows.length + '대' + (issues ? ' · 확인 ' + issues : '')
   button.classList.toggle('attention', issues > 0)
+  fleetAlarmUpdate()
   const list = document.querySelector<HTMLElement>('#fleetList')
   if (!list) return
   const cards = [{ name: currentHub(), origin: '' }, ...hubs.links]
@@ -90,6 +104,7 @@ function paintFleet() {
     const row = i ? fleetSamples.get(item.origin) || { error: 'unpaired' } : rows[0]
     const card = list.children[i]
     if (!card) continue
+    fleetIdentity(card, row, item.origin)
     const level = card.querySelector('.fleetState')
     level.textContent = fleetState(row)
     level.classList.toggle('attention', level.textContent !== '알림 없음')
@@ -190,7 +205,7 @@ async function manageFleet() {
   make(
     'p',
     'hubHint',
-    '신뢰하는 Orbit Hub 소유자에게만 공유하세요. CPU·메모리·볼륨 사용률과 주의·위험 건수만 24시간 공개됩니다. 재발급하거나 이 NAS를 재시작하면 기존 키가 만료됩니다.',
+    '신뢰하는 Orbit Hub 소유자에게만 공유하세요. 모델·건강 점수·사용률과 주의·위험 건수를 조회할 수 있습니다. 폐기 또는 재발급할 때까지 유효합니다.',
     box,
   )
   const state = make('p', 'hubHint', '확인 중', box)
@@ -207,8 +222,8 @@ async function manageFleet() {
     field.value = ''
     const result = await fleetApi(op)
     note.textContent = result.error ? fleetMessage(result.error) : ''
-    state.textContent = result.expires
-      ? '만료 ' + new Date(result.expires * 1000).toLocaleString('ko-KR')
+    state.textContent = result.issued
+      ? '발급됨 · 폐기 전까지 유효'
       : result.error
         ? ''
         : '발급된 키 없음'
@@ -226,12 +241,11 @@ async function manageFleet() {
       make('p', 'hubHint', '지금만 표시됩니다. 복사 후 안전하게 전달하세요.', box)
     }
     if (!result.error) {
-      fleetAction(controls, result.expires ? '재발급' : '발급', () => {
-        if (!result.expires || confirm('기존 연결을 해제하고 재발급할까요?'))
-          void updateKey('issue')
+      fleetAction(controls, result.issued ? '재발급' : '발급', () => {
+        if (!result.issued || confirm('기존 연결을 해제하고 재발급할까요?')) void updateKey('issue')
       })
 
-      if (result.expires)
+      if (result.issued)
         fleetAction(controls, '폐기', () => {
           if (confirm('이 키를 쓰는 모든 연결을 해제할까요?')) void updateKey('revoke')
         })
@@ -249,6 +263,7 @@ async function unpairFleet(origin: string) {
     return
   }
   fleetSamples.delete(origin)
+  fleetPhotos.delete(origin)
   if (dlg.open && document.querySelector('#fleetList')) showFleet()
   void refreshFleet()
 }
@@ -260,8 +275,14 @@ function showFleet() {
   for (const item of [{ name: currentHub() + ' · 현재', origin: '' }, ...hubs.links]) {
     const card = make('div', 'fleetCard', null, list)
     const head = make('div', 'row', null, card)
-    make('b', '', item.name, head)
-    make('small', 'fleetState', null, head)
+    const pic = make('span', 'fleetPicture', null, head)
+    pic.setAttribute('aria-hidden', 'true')
+    const identity = make('div', 'fleetName', null, head)
+    make('b', '', item.name, identity)
+    make('small', 'fleetModel', null, identity)
+    const facts = make('div', 'fleetFacts', null, head)
+    make('b', 'fleetScore', null, facts)
+    make('small', 'fleetState', null, facts)
     make('small', 'fleetUsage', null, card)
     const foot = make('div', 'row', null, card)
     make('small', 'fleetTime', null, foot)
@@ -277,7 +298,7 @@ function showFleet() {
   make(
     'p',
     'hubHint',
-    '30초마다 갱신합니다. 이 로그인 세션에서만 조회하며 재시작 또는 키 만료 시 다시 연결하세요.',
+    '30초마다 갱신합니다. 통신이 끊기면 자동으로 다시 시도합니다. 연결 해제 전까지 이 계정에 연결을 보관합니다.',
     detail,
   )
   void refreshFleet()
@@ -287,6 +308,7 @@ function syncFleet(next: HubDirectory) {
   for (const origin of fleetSamples.keys()) {
     if (!next.links.some((item) => item.origin === origin)) {
       fleetSamples.delete(origin)
+      fleetPhotos.delete(origin)
       void fleetApi('remove', origin)
     }
   }
@@ -295,12 +317,15 @@ function syncFleet(next: HubDirectory) {
 if (account.dbOwner) {
   $('#fleetOpen').onclick = showFleet
   document.addEventListener('visibilitychange', () => void refreshFleet())
-  if (hubs.links.length)
-    void fleetApi('info').then((result) => {
-      for (const item of hubs.links) {
-        if (result.origins?.includes(item.origin))
-          fleetSamples.set(item.origin, { error: 'pending' })
-      }
-      void refreshFleet()
-    })
+  void fleetApi('info').then((result) => {
+    for (const origin of result.origins || []) {
+      if (hubOrigin(origin) === origin && !hubs.links.some((item) => item.origin === origin))
+        hubs.links.push({ name: new URL(origin).host, origin })
+    }
+    paintHubSwitch()
+    for (const item of hubs.links) {
+      if (result.origins?.includes(item.origin)) fleetSamples.set(item.origin, { error: 'pending' })
+    }
+    void refreshFleet()
+  })
 }
