@@ -93,6 +93,9 @@ function openSettings() {
     }
   }
   group('설정', [
+    ...(touchLayout.matches || installRequest || standaloneMode
+      ? [['installHub', '홈 화면 앱', standaloneMode ? '사용 중' : '설치 안내', showInstall]]
+      : []),
     ...(viewer ? [] : [['editApps', '앱 편집', '', () => edit()]]),
     ...(admin
       ? [

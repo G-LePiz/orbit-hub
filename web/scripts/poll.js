@@ -2,7 +2,11 @@
 const STATUS_TIMEOUT_MS = 9e3;
 const MONITOR_INTERVAL_MS = 5e3;
 const GUEST_INTERVAL_MS = 3e4;
-async function poll() {
+let statusTimer = 0;
+let activePoll = null;
+let lastPollAt = 0;
+async function readDashboard() {
+  let connected = false;
   try {
     const r = await fetch("/api/status", {
       cache: "no-store",
@@ -14,6 +18,7 @@ async function poll() {
     paintDsm(payload.dsm);
     paintApp(payload.app);
     acceptHealth(payload.health);
+    connected = r.ok;
   } catch {
     data = null;
     acceptHealth(null);
@@ -22,7 +27,18 @@ async function poll() {
   update();
   plot();
   table();
-  setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS);
+  lastPollAt = Date.now();
+  connectionResult(connected);
+  return connected;
+}
+function poll() {
+  if (activePoll) return activePoll;
+  window.clearTimeout(statusTimer);
+  activePoll = readDashboard().finally(() => {
+    activePoll = null;
+    statusTimer = window.setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS);
+  });
+  return activePoll;
 }
 update();
-poll();
+void poll();

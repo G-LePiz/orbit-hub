@@ -1,9 +1,13 @@
-// 이전 응답을 그린 뒤에 다음 조회를 예약해 느린 NAS에서 요청이 겹치지 않게 합니다.
+// 정기 조회와 직접 새로고침이 겹치면 같은 요청을 기다립니다.
 const STATUS_TIMEOUT_MS = 9000
 const MONITOR_INTERVAL_MS = 5000
 const GUEST_INTERVAL_MS = 30000
+let statusTimer = 0
+let activePoll: Promise<boolean> | null = null
+let lastPollAt = 0
 
-async function poll() {
+async function readDashboard() {
+  let connected = false
   try {
     const r = await fetch('/api/status', {
       cache: 'no-store',
@@ -15,6 +19,7 @@ async function poll() {
     paintDsm(payload.dsm)
     paintApp(payload.app)
     acceptHealth(payload.health)
+    connected = r.ok
   } catch {
     data = null
     acceptHealth(null)
@@ -23,7 +28,18 @@ async function poll() {
   update()
   plot()
   table()
-  setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS)
+  lastPollAt = Date.now()
+  connectionResult(connected)
+  return connected
+}
+function poll(): Promise<boolean> {
+  if (activePoll) return activePoll
+  window.clearTimeout(statusTimer)
+  activePoll = readDashboard().finally(() => {
+    activePoll = null
+    statusTimer = window.setTimeout(poll, monitoring ? MONITOR_INTERVAL_MS : GUEST_INTERVAL_MS)
+  })
+  return activePoll
 }
 update()
-poll()
+void poll()

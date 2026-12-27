@@ -1,7 +1,7 @@
 name: Orbit Hub quality and upgrade
 on:
   push:
-    branches: [verify/quality-1101, verify/widgets-1110, verify/notifications-1120, verify/services-1130, verify/reports-1140, verify/docker-1150, verify/timeline-1160, verify/diagnosis-1170, verify/storage-1180, main]
+    branches: [verify/quality-1101, verify/widgets-1110, verify/notifications-1120, verify/services-1130, verify/reports-1140, verify/docker-1150, verify/timeline-1160, verify/diagnosis-1170, verify/storage-1180, verify/mobile-1190, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,11 +37,12 @@ jobs:
       - run: npm ci --no-audit --no-fund && npm run check
         working-directory: frontend
       - run: node .github/diagnosis_checks.cjs
+      - run: node .github/mobile_checks.cjs
   upgrade:
     strategy:
       fail-fast: false
       matrix:
-        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1','1.10.2','1.11.0','1.12.0','1.13.0','1.14.0','1.15.0','1.16.0','1.17.0']
+        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1','1.10.2','1.11.0','1.12.0','1.13.0','1.14.0','1.15.0','1.16.0','1.17.0','1.18.0']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -99,12 +100,12 @@ jobs:
               c.execute("DELETE FROM meta WHERE key='fixture'")
           bad=p.with_name('manual-1111111111-aaaaaaaa.jsonl.gz')
           bad.write_bytes(p.read_bytes()[:-12])
-          try: archive.initialize('1.18.0',bad.name)
+          try: archive.initialize('1.19.0',bad.name)
           except (ValueError,EOFError,OSError): pass
           else: raise AssertionError('corrupt backup')
           with closing(storage.db()) as c:
               assert not c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()
-          archive.initialize('1.18.0',p.name)
+          archive.initialize('1.19.0',p.name)
           with closing(storage.db()) as c:
               assert c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()[0]=='한글'
           PY

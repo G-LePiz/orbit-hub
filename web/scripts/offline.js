@@ -16,6 +16,7 @@ async function retry() {
   statusText.textContent = seconds + "초 후 자동으로 다시 연결합니다.";
 }
 retryButton.onclick = retry;
+window.addEventListener("online", retry);
 setInterval(() => {
   if (!retryButton.disabled) {
     if (--seconds <= 0) retry();
