@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, docker_monitor, notice_rules, reports, runtime, services, widgets
+from . import auth, docker_monitor, notice_rules, reports, runtime, services, timeline_api, widgets
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -321,6 +321,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/api/history',
             '/api/report',
             '/api/container',
+            '/api/timeline',
         ):
             return self.reply(404)
         with closing(db()) as c:
@@ -328,7 +329,13 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             if profile and url.path in ('/', '/login'):
                 profile = dict(profile, layouts=widgets.layouts(c, profile))
         if not profile:
-            if url.path in ('/api/status', '/api/history', '/api/report', '/api/container'):
+            if url.path in (
+                '/api/status',
+                '/api/history',
+                '/api/report',
+                '/api/container',
+                '/api/timeline',
+            ):
                 return self.reply(401)
             msg = (
                 '로그인 시간이 만료됐습니다. 다시 로그인하세요.'
@@ -340,6 +347,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 else ''
             )
             return self.login(msg)
+        if url.path == '/api/timeline':
+            return timeline_api.respond(self, profile, query)
         if url.path == '/api/container':
             return docker_monitor.respond(self, profile, query)
         if url.path == '/api/report':

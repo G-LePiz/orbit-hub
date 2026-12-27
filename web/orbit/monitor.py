@@ -2,9 +2,9 @@ import json
 import time
 from pathlib import Path
 
-from . import dbwatch, notice_rules, reports, runtime
+from . import dbwatch, notice_rules, reports, runtime, timeline
 from .control import dsm_status
-from .health import assess, hardware, health, health_lock, protection, save_health
+from .health import assess, hardware, health, health_lock, pending_events, protection, save_health
 from .history import collect_usage
 from .metrics import host_metrics
 from .notifications import announce_app, announce_images
@@ -82,6 +82,15 @@ def watch_health():
                     save_health()
                     saved = version
                 events, seq = list(health['events']), health['seq']
+                pending = list(pending_events)
+            try:
+                notes = {x['id']: x for x in pending + events}
+                timeline.collect(d, [notes[i] for i in sorted(notes, reverse=True)], seq, now)
+                with health_lock:
+                    while pending_events and pending_events[0]['id'] <= seq:
+                        pending_events.popleft()
+            except Exception as exc:
+                print('timeline:', type(exc).__name__, flush=True)
             publish_updates(now, events, seq)
             tick += 1
         except Exception as exc:

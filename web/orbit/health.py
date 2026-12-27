@@ -1,6 +1,7 @@
 import json
 import re
 import threading
+from collections import deque
 from contextlib import closing
 from pathlib import Path
 
@@ -22,6 +23,7 @@ defaults = dict(
     ignore=[],
 )
 health = dict(config=defaults, active={}, events=[], seq=0)
+pending_events = deque(maxlen=4096)
 timers = {}
 sensors = {}
 
@@ -343,6 +345,7 @@ def record_change(now, k, level, title, reason, advice):
         active[k] = item
     else:
         active.pop(k)
+    pending_events.append(item)
     health['events'].insert(0, item)
     del health['events'][100:]
 

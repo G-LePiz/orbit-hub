@@ -160,6 +160,7 @@ function smartDetails() {
 }
 function healthCenter() {
   openBox('알림 센터', '')
+  timelineTabs(false)
   const head = make('div', 'st-head', null, detail),
     mark = brandMark()
   if (mark) head.append(mark)
