@@ -341,41 +341,14 @@ body.viewer nav:before {
   background: radial-gradient(ellipse at center, #395a81, #0d203b);
 }
 .welcomePlanet {
-  width: clamp(110px, 16vw, 204px);
+  width: clamp(158px, 21vw, 264px);
   aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  position: relative;
-  border: 1px solid #ffffffdc;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 18%, white, #c5eaff 32%, #8eaef9 67%, #eee8ff);
-  box-shadow:
-    0 0 80px 25px #fff9,
-    inset 12px -15px 28px #ffd9f055;
-}
-.welcomePlanet:before,
-.welcomePlanet:after {
-  content: '';
-  position: absolute;
-  width: 185%;
-  height: 52%;
-  border: 2px solid #fffe;
-  border-radius: 50%;
-  transform: rotate(-25deg);
-  clip-path: polygon(0 0, 22% 0, 22% 50%, 78% 50%, 78% 0, 100% 0, 100% 100%, 0 100%);
-}
-.welcomePlanet:after {
-  width: 225%;
-  height: 84%;
-  border-width: 1px;
-  opacity: 0.58;
+  filter: drop-shadow(0 16px 24px #226cdb30);
 }
 .welcomePlanet svg {
-  width: 33%;
-  height: 33%;
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 3px 6px #386ab89e);
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(root) {

@@ -20,8 +20,7 @@ function draw() {
   const brush = loginBrush(c, w, h)
   paintLoginSky(scene, brush, random, rand)
   paintLoginLandscape(scene, brush, rand)
-  const planet = paintLoginPlanet(scene)
-  animateSatellites(planet, R, tau)
+  positionPlanet(scene)
 }
 
 const tau = Math.PI * 2
@@ -65,9 +64,27 @@ function paintLoginSky(
   random: { seed: number },
   rand: () => number,
 ) {
-  rect(grad(c.createLinearGradient(0, 0, 0, L), ['#658ee5', '#98bcfa', '#c8ddff', '#ffe4d9']))
-  glow(w * 0.9, L * 0.4, w * 0.68, ['#a0e8f9', '#b9ebff88', '#cdeeff00'])
-  glow(X, L, R * 3.6, ['#fff9e5', '#ffede9ab', '#ffecdf00'])
+  const night = nightSky.matches
+  rect(
+    grad(
+      c.createLinearGradient(0, 0, 0, L),
+      night
+        ? ['#071634', '#103466', '#215389', '#50a3bc']
+        : ['#5389e3', '#8fbffa', '#c2e6ff', '#ffeddf'],
+    ),
+  )
+  glow(
+    w * 0.9,
+    L * 0.4,
+    w * 0.68,
+    night ? ['#108b9277', '#166e8444', '#07304a00'] : ['#a0e8f9', '#b9ebff88', '#cdeeff00'],
+  )
+  glow(
+    X,
+    L,
+    R * 3.6,
+    night ? ['#61eee8aa', '#39abb333', '#25669b00'] : ['#fff9e5', '#ffede9ab', '#ffecdf00'],
+  )
   for (let i = 0; i < 275; i++) {
     const x = rand() * w,
       y = rand() * L * 0.85
@@ -127,16 +144,32 @@ function paintLoginLandscape(
     c.fillStyle = grad(c.createLinearGradient(0, L - R * (base + amp * 1.3), 0, L), [col, end])
     c.fill()
   }
-  terrain(1, 0.32, 0.86, '#afbfee', '#fff0ed')
-  terrain(2, 0.15, 0.7, '#87aae5', '#dee6fc')
-  terrain(3, -0.12, 0.67, '#5a8dd5', '#bdd6f6')
-  terrain(4, -0.45, 0.72, '#456eb6', '#92b5e6')
-  rect(grad(c.createLinearGradient(0, L, 0, h), ['#ffeadd', '#c7dafa', '#8eb6ef', '#618dd6']), 0, L)
+  if (nightSky.matches) {
+    terrain(1, 0.32, 0.86, '#275a91', '#629fbe')
+    terrain(2, 0.15, 0.7, '#163d78', '#356494')
+    terrain(3, -0.12, 0.67, '#122d59', '#214877')
+    terrain(4, -0.45, 0.72, '#0a1836', '#102f55')
+    rect(
+      grad(c.createLinearGradient(0, L, 0, h), ['#347498', '#163c68', '#0e2548', '#07182e']),
+      0,
+      L,
+    )
+  } else {
+    terrain(1, 0.32, 0.86, '#afbfee', '#fff0ed')
+    terrain(2, 0.15, 0.7, '#87aae5', '#dee6fc')
+    terrain(3, -0.12, 0.67, '#5a8dd5', '#bdd6f6')
+    terrain(4, -0.45, 0.72, '#456eb6', '#92b5e6')
+    rect(
+      grad(c.createLinearGradient(0, L, 0, h), ['#ffeadd', '#c7dafa', '#8eb6ef', '#618dd6']),
+      0,
+      L,
+    )
+  }
   c.save()
   c.beginPath()
   c.rect(0, L, w, h - L)
   c.clip()
-  glow(X, L, R * 1.7, ['#fff7eab0', '#ffe9dc00'])
+  glow(X, L, R * 1.7, nightSky.matches ? ['#5afaf488', '#5afaf400'] : ['#fff7eab0', '#ffe9dc00'])
   c.restore()
   for (let i = 0; i < 8000; i++) {
     const t = rand(),
@@ -144,7 +177,7 @@ function paintLoginLandscape(
       y = L + t * t * (h - L),
       near = Math.exp(-Math.abs(x - X) / (R * (0.4 + t)))
     rect(
-      'rgba(255,255,255,' + rand() * (0.1 + near * 0.85) + ')',
+      'rgba(255,255,255,' + rand() * (0.1 + near * 0.85) * (nightSky.matches ? 0.44 : 1) + ')',
       x,
       y,
       rand() * (1 + t * 35),
@@ -158,113 +191,70 @@ function paintLoginLandscape(
   }
   c.putImageData(pixels, 0, 0)
 }
-function paintLoginPlanet({ X, Y, R, d }: LoginScene) {
-  const orb = document.getElementById('planet') as HTMLCanvasElement,
-    ow = R * 5.4,
-    oh = R * 3.6
-  Object.assign(orb.style, {
-    width: ow + 'px',
-    height: oh + 'px',
-    left: X - ow / 2 + 'px',
-    top: Y - oh / 2 + 'px',
-  })
-  orb.width = Math.ceil(ow * d)
-  orb.height = Math.ceil(oh * d)
-  const c = orb.getContext('2d')
-  const { dot, grad, glow } = loginBrush(c, ow, oh)
-  c.scale(d, d)
-  c.save()
-  c.translate(ow / 2, oh / 2)
-  c.scale(R, R)
-  c.rotate(-0.44)
-  function ring(
-    a: number,
-    b: number,
-    start: number,
-    end: number,
-    col: string | CanvasGradient,
-    width: number,
-  ) {
-    c.beginPath()
-    c.ellipse(0, 0, a, b, 0, start, end)
-    c.strokeStyle = col
-    c.lineWidth = width
-    c.stroke()
-  }
-  ring(2.45, 0.96, 0, tau, '#ffffff66', 0.006)
-  ring(1.95, 0.56, Math.PI, tau, '#ffffffcb', 0.017)
-  c.save()
-  c.shadowColor = '#ffffffab'
-  c.shadowBlur = R * 0.5
-  dot(0, 0, 1, '#e2efff')
-  c.restore()
-  dot(
-    0,
-    0,
-    1,
-    grad(c.createRadialGradient(-0.33, -0.59, 0.03, -0.09, -0.18, 1.24), [
-      '#ffffff',
-      '#e3f9ff',
-      '#b7d8ff',
-      '#8caef8',
-      '#eefaff',
-    ]),
-  )
-  c.save()
-  c.beginPath()
-  c.arc(0, 0, 1, 0, tau)
-  c.clip()
-  glow(-0.7, 0.62, 1.1, ['#ffebeb', '#f1ddfeaa', '#eedafd00'])
-  glow(0.8, -0.2, 0.82, ['#75ecff8f', '#68dfff00'])
-  c.restore()
-  ring(1, 1, 0, tau, '#ffffffaa', 0.009)
-  c.shadowColor = '#495cec88'
-  c.shadowBlur = R * 0.06
-  c.shadowOffsetY = R * 0.045
-  ring(1.95, 0.56, 0, Math.PI, '#ffffff', 0.023)
-  c.shadowBlur = c.shadowOffsetY = 0
-  c.restore()
-  return orb
+const heroPlanet = document.getElementById('planet')
+const loginOrbit = orbitEmblem('scene')
+heroPlanet.append(loginOrbit)
+const globe = loginOrbit.querySelector(':scope > circle')
+const moons = Array.from(loginOrbit.querySelectorAll<SVGCircleElement>(':scope > circle')).slice(1)
+for (const path of loginOrbit.querySelectorAll('path')) {
+  const back = path.getAttribute('opacity') === '0.84'
+  path.setAttribute('stroke-width', back ? '0.95' : '1.65')
 }
-function animateSatellites(orb: HTMLCanvasElement, R: number, tau: number) {
-  const layer = document.getElementById('satellites')
-  layer.style.cssText = orb.style.cssText
-  layer.replaceChildren()
-  const moons = [
-    [1.95, 0.56, 5.9, 0.11, 42],
-    [2.45, 0.96, 2.47, 0.052, 68],
-    [1.95, 0.56, 1.2, 0.041, 42],
-  ].map(([a, b, t, r, sec]) => {
-    const el = document.createElement('i')
-    layer.append(el)
-    el.style.width = el.style.height = 2 * r * R + 'px'
-    return function (s: number) {
-      const angle = t + (s * tau) / sec,
-        x = a * Math.cos(angle),
-        y = b * Math.sin(angle)
-      el.style.transform =
-        'translate(-50%,-50%) rotate(-.44rad) translate(' +
-        x * R +
-        'px,' +
-        y * R +
-        'px) scale(' +
-        (1 + 0.13 * Math.sin(angle)) +
-        ')'
-      el.style.opacity = String(
-        y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r))),
-      )
-    }
+const nightSky = matchMedia('(prefers-color-scheme: dark)')
+nightSky.addEventListener('change', draw)
+function positionPlanet({ X, Y, R }: LoginScene) {
+  const size = (R * 120) / 34
+  Object.assign(heroPlanet.style, {
+    width: size + 'px',
+    height: size + 'px',
+    left: X - size / 2 + 'px',
+    top: Y - size / 2 + 'px',
   })
+}
+
+// 위성이 궤도 뒤쪽을 지날 때 행성 아래 레이어로 옮깁니다.
+function placeMoons(seconds: number, alignment: number) {
+  moons.forEach((moon, i) => {
+    const side = i === 0 ? 1 : -1
+    const phase = (seconds * tau) / (i === 0 ? 36 : 49)
+    const distance = phase - Math.round(phase / tau) * tau
+    const angle =
+      (i === 0 ? Math.PI : 0) + distance * (1 - alignment * alignment * (3 - 2 * alignment))
+    const x = 53 * Math.cos(angle),
+      y = 19.5 * Math.sin(angle)
+    const tilt = (side * 23 * Math.PI) / 180
+    moon.setAttribute('cx', String(60 + x * Math.cos(tilt) - y * Math.sin(tilt)))
+    moon.setAttribute('cy', String(60 + x * Math.sin(tilt) + y * Math.cos(tilt)))
+    moon.setAttribute('r', String((i === 0 ? 3.6 : 3.2) + 0.45 * Math.sin(angle)))
+    const behind = Boolean(moon.compareDocumentPosition(globe) & Node.DOCUMENT_POSITION_FOLLOWING)
+    if (y < 0 && !behind) globe.before(moon)
+    if (y >= 0 && behind) loginOrbit.append(moon)
+  })
+}
+let elapsed = 0,
+  previous = 0,
+  frame = 0,
+  alignAt = 0
+function moveMoons(now: number) {
+  if (previous && !alignAt) elapsed += Math.min(80, now - previous) / 1000
+  previous = now
+  const t = alignAt ? Math.min(1, (now - alignAt) / 460) : 0
+  placeMoons(quiet.matches ? 0 : elapsed, t)
+  if (!quiet.matches && !document.hidden && t < 1) frame = requestAnimationFrame(moveMoons)
+}
+function restartMoons() {
   cancelAnimationFrame(frame)
-  function move(now: number) {
-    moons.forEach((f) => f(quiet.matches ? 0 : now * 0.001))
-    if (!quiet.matches) frame = requestAnimationFrame(move)
-  }
-  move(performance.now())
+  previous = 0
+  moveMoons(performance.now())
 }
+function alignMoons() {
+  alignAt = performance.now()
+}
+
 const quiet = matchMedia('(prefers-reduced-motion:reduce)')
-let frame: number
-quiet.addEventListener('change', draw)
+quiet.addEventListener('change', restartMoons)
+document.addEventListener('visibilitychange', restartMoons)
+restartMoons()
 let redraw: number
 window.addEventListener('resize', () => {
   clearTimeout(redraw)
@@ -298,14 +288,12 @@ function returnFromHub() {
     (exit.dark
       ? 'radial-gradient(ellipse at center,#395a81,#0d203b)'
       : 'radial-gradient(ellipse at 40% 60%,#fff4ed,transparent 54%),linear-gradient(140deg,#84aff8,#dceaff 60%,#aff0fa)')
-  document
-    .getElementById('scene')
-    .insertBefore(sky, document.getElementById('planet') as HTMLCanvasElement)
+  document.getElementById('scene').insertBefore(sky, heroPlanet)
   sky.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: ease }).finished.then(
     () => sky.remove(),
     () => sky.remove(),
   )
-  for (const el of document.querySelectorAll('#planet,#satellites')) {
+  for (const el of document.querySelectorAll('#planet')) {
     const rect = el.getBoundingClientRect(),
       dx = innerWidth / 2 - rect.left - rect.width / 2,
       dy = innerHeight / 2 - rect.top - rect.height / 2

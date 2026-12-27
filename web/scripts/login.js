@@ -104,12 +104,16 @@ async function enterOrbit() {
       ],
       { duration: 285, delay: 185, easing: ease, fill: "forwards" }
     );
-    for (const el of document.querySelectorAll("#planet,#satellites")) {
+    alignMoons();
+    for (const el of document.querySelectorAll("#planet")) {
       const rect = el.getBoundingClientRect(), dx = innerWidth / 2 - rect.left - rect.width / 2, dy = innerHeight / 2 - rect.top - rect.height / 2;
       el.animate(
         [
           { translate: "0px 0px", scale: "1" },
-          { translate: dx + "px " + dy + "px", scale: "1.16" }
+          {
+            translate: dx + "px " + dy + "px",
+            scale: String(Math.min(264, Math.max(158, innerWidth * 0.21)) / rect.width)
+          }
         ],
         { duration: 480, delay: 160, fill: "forwards", easing: ease }
       );
@@ -124,6 +128,8 @@ async function enterOrbit() {
     }
     if (dark)
       light.style.background = "radial-gradient(circle at center,#335986,#10223e 62%,#091727)";
+    light.className = "orbitBridge";
+    light.append(orbitEmblem("bridge"));
     document.body.append(light);
     light.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 230, delay: 425, fill: "forwards" });
     await new Promise((resolve) => setTimeout(resolve, 650));

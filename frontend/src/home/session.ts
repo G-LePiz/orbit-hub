@@ -80,7 +80,9 @@ function beginSignOut() {
   const veil = document.createElement('div')
   veil.id = 'orbitDeparture'
   veil.setAttribute('role', 'status')
-  veil.innerHTML = '<div class="welcomePlanet" aria-hidden="true"></div><span>로그아웃 중…</span>'
+  const label = document.createElement('span')
+  label.textContent = '로그아웃 중…'
+  veil.append(transitionEmblem('out'), label)
   document.body.append(veil)
   if (dlg.open) dlg.close()
   veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 235, easing: entryEase })

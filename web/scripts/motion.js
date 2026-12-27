@@ -14,7 +14,7 @@ function takeEntry() {
   return "";
 }
 const entryKind = takeEntry();
-const entryDelay = entryKind === "dsm" ? 590 : 0;
+const entryDelay = entryKind === "dsm" ? 450 : entryKind ? 185 : 0;
 const meterStart = performance.now() + entryDelay + 145;
 const firstMeters = /* @__PURE__ */ new Set();
 const activeTweens = /* @__PURE__ */ new Map();
@@ -225,22 +225,26 @@ function fillMeter(node, index, value) {
 function showDashboard(first) {
   if (entryReduced.matches || !document.body.animate) return;
   const full = first && entryKind;
-  if (full && entryKind === "dsm") {
+  if (full) {
     const cover = document.createElement("div");
     cover.id = "orbitArrival";
     cover.setAttribute("aria-hidden", "true");
-    cover.innerHTML = '<div class="welcomePlanet"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" stroke-dasharray="1" d="M4 12l5 5L20 6"/></svg></div>';
+    const emblem = transitionEmblem("in");
+    cover.append(emblem);
     document.body.append(cover);
-    cover.querySelector("path").animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 200 });
-    const mobile = innerWidth <= 830;
-    cover.firstElementChild.animate(
+    const duration = entryKind === "dsm" ? 590 : 370;
+    emblem.animate(
       [
-        { transform: mobile ? "translateY(-23vh) scale(.75)" : "translate(-18vw,-6vh) scale(.83)" },
-        { transform: "none" }
+        { opacity: 1, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(1.14)" }
       ],
-      { duration: 480, easing: entryEase }
+      { duration, easing: entryEase, fill: "forwards" }
     );
-    cover.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 410, duration: 255, fill: "forwards" }).finished.then(
+    cover.animate([{ opacity: 1 }, { opacity: 0 }], {
+      delay: duration * 0.4,
+      duration: duration * 0.6,
+      fill: "forwards"
+    }).finished.then(
       () => cover.remove(),
       () => cover.remove()
     );
