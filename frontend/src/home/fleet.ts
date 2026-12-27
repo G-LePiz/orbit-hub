@@ -96,6 +96,7 @@ function paintFleet() {
   const issues = rows.filter((r) => fleetState(r) !== '알림 없음').length
   button.textContent = '통합 ' + rows.length + '대' + (issues ? ' · 확인 ' + issues : '')
   button.classList.toggle('attention', issues > 0)
+  fleetBoard(rows)
   fleetAlarmUpdate()
   const list = document.querySelector<HTMLElement>('#fleetList')
   if (!list) return
@@ -264,6 +265,7 @@ async function unpairFleet(origin: string) {
   }
   fleetSamples.delete(origin)
   fleetPhotos.delete(origin)
+  forgetFleet(origin)
   if (dlg.open && document.querySelector('#fleetList')) showFleet()
   void refreshFleet()
 }
@@ -286,6 +288,8 @@ function showFleet() {
     make('small', 'fleetUsage', null, card)
     const foot = make('div', 'row', null, card)
     make('small', 'fleetTime', null, foot)
+    if (!item.origin || fleetSamples.has(item.origin))
+      fleetAction(foot, '통계', () => fleetStats(item.name, item.origin))
     if (item.origin) {
       const paired = fleetSamples.has(item.origin)
       if (!paired) fleetAction(foot, '조회 연결', () => pairFleet(item))
@@ -309,6 +313,7 @@ function syncFleet(next: HubDirectory) {
     if (!next.links.some((item) => item.origin === origin)) {
       fleetSamples.delete(origin)
       fleetPhotos.delete(origin)
+      forgetFleet(origin)
       void fleetApi('remove', origin)
     }
   }

@@ -149,3 +149,89 @@
     transition: border-color 0.2s;
   }
 }
+#fleetBoard:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  padding: 0 20px 18px;
+  max-height: 265px;
+  overflow: auto;
+}
+.fleetTile {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  text-align: left;
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  min-width: 0;
+}
+.fleetTile:hover,
+.fleetTile:focus-visible {
+  border-color: var(--act);
+}
+.fleetTile b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fleetTile strong {
+  font-size: 17px;
+  color: var(--act);
+}
+.fleetTile small {
+  color: var(--dim);
+}
+.fleetTile[data-risk='critical'] small {
+  color: #cf4553;
+}
+.dark .fleetTile[data-risk='critical'] small {
+  color: #ff9595;
+}
+.fleetTile[data-risk='warn'] small {
+  color: #ad591a;
+}
+.dark .fleetTile[data-risk='warn'] small {
+  color: #ffbf82;
+}
+.fleetPlot {
+  display: block;
+  width: 100%;
+}
+#detail .fleetStats {
+  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fleetStats .fleetUsage span:nth-child(1) {
+  border-bottom: 3px solid #428df5;
+}
+.fleetStats .fleetUsage span:nth-child(2) {
+  border-bottom: 3px solid #0cb5a1;
+}
+.fleetLegend {
+  color: var(--dim);
+  text-align: center;
+  font-size: 12px;
+}
+.hubActions button[aria-pressed='true'] {
+  background: var(--act);
+  color: var(--card);
+}
+@media (max-width: 680px) {
+  #fleetBoard:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 12px 12px;
+    gap: 8px;
+  }
+  .fleetTile {
+    padding: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fleetStats,
+  .fleetTile {
+    animation: hubAppear 0.25s ease-out;
+  }
+}
