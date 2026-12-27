@@ -21,6 +21,9 @@ jobs:
           git archive v1.8.1 | tar -C ../old -xf -
           echo '{"site":"https://hub.example.org","dsm":"https://nas.example.org"}' > ../old/web/site.json
           cp ../old/web/site.json web/
+          # Hosted runners restrict direct procfs bind mounts.
+          cp /proc/net/dev /tmp/orbit-net
+          sed -i 's|/proc/1/net/dev:|/tmp/orbit-net:|' ../old/docker-compose.yml docker-compose.yml
           dc(){ docker compose -p orbitci "$@"; }
           trap 'dc logs --tail 25; dc down -v' EXIT
           dc -f ../old/docker-compose.yml up -d web collector
