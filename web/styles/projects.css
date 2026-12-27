@@ -35,6 +35,62 @@
 #rows .kids .usage span:first-child {
   padding-left: 16px;
 }
+#rows .project b {
+  font-weight: inherit;
+}
+
+@media (max-width: 780px) {
+  #rows .usage.labels {
+    display: none;
+  }
+  #rows .usage:not(.labels) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 8px;
+    padding: 13px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #rows .project span:first-child {
+    display: flex;
+    align-items: center;
+  }
+  #rows .project span:first-child::before,
+  #rows .project em {
+    flex-shrink: 0;
+  }
+  #rows .project b,
+  #rows .usage:not(.project) span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #rows .kids .usage span:first-child {
+    padding-left: 0;
+  }
+  #rows .usage span:nth-child(2) {
+    text-align: right;
+    font-size: 13px;
+  }
+  #rows .usage span:nth-child(n + 3) {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #rows .usage span:nth-child(3) {
+    text-align: left;
+  }
+  #rows .usage span:nth-child(n + 3)::before {
+    margin-right: 6px;
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  #rows .usage span:nth-child(3)::before {
+    content: 'CPU';
+  }
+  #rows .usage span:nth-child(4)::before {
+    content: '메모리';
+  }
+}
+
 #appUpdate:not([hidden]) {
   animation: update-pulse 1.8s ease-out infinite;
   position: relative;

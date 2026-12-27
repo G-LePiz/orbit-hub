@@ -167,7 +167,9 @@ input:-webkit-autofill:focus {
 }
 #detail .up-hero {
   position: relative;
-  height: 176px;
+  width: 100%;
+  aspect-ratio: 400 / 176;
+  max-height: 176px;
   border-radius: 22px;
   overflow: hidden;
   background: linear-gradient(120deg, #cfe0ff, #e9f0ff 55%, #d9f7ee);
@@ -184,6 +186,34 @@ input:-webkit-autofill:focus {
 .up-ring {
   animation: up-ring 4.5s ease-in-out infinite;
 }
+.up-moon {
+  transform: translate(365.64px, 57.76px);
+}
+@supports (offset-path: path('M0 0L1 1')) {
+  .up-moon {
+    transform: none;
+    offset-path: path('M34.36 134.24A170 38 -13 0 0 365.64 57.76');
+    offset-rotate: 0deg;
+    animation: up-orbit 3.2s linear infinite;
+  }
+}
+@keyframes up-orbit {
+  0% {
+    offset-distance: 0%;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  100% {
+    offset-distance: 100%;
+  }
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  86% {
+    opacity: 1;
+  }
+}
 @keyframes up-float {
   50% {
     transform: translateY(-6px);
@@ -197,7 +227,9 @@ input:-webkit-autofill:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .up-planet,
-  .up-ring {
+  .up-ring,
+  .up-moon {
+    offset-distance: 100%;
     animation: none;
   }
 }

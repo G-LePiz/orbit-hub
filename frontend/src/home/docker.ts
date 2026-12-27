@@ -51,6 +51,7 @@ function table(all = $('#more').hidden) {
   }
   const container = (x) => {
     const r = row([x.name, labels[x.state] || '미확인', x.cpu ?? '—', x.memory ?? '—'], x.state)
+    r.firstElementChild.setAttribute('title', x.name)
     dockerMotion(r, x, dockerRows.get(x.name))
     return r
   }
@@ -103,7 +104,10 @@ function table(all = $('#more').hidden) {
     }
     const count = document.createElement('em')
     count.textContent = list.length
-    head.firstElementChild.append(count)
+    const label = document.createElement('b')
+    label.textContent = name
+    label.title = name
+    head.firstElementChild.replaceChildren(label, count)
     head.onclick = () => {
       if (open) openProjects.delete(name)
       else openProjects.add(name)
