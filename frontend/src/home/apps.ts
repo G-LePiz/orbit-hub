@@ -105,7 +105,7 @@ function render() {
       el.rel = 'noopener noreferrer'
       el.title = n + ' 새 창에서 열기'
     } else {
-      el.onclick = () => view(3)
+      el.onclick = () => view(2)
       el.title = 'Orbit Hub 컨테이너 모니터링'
     }
     $('.apps').append(el)

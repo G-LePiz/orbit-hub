@@ -70,7 +70,7 @@ def run_checks():
             )
             self.assertEqual(len(result['events']), 2)
             self.assertEqual(history.report('hub', row, now + 86400, 1)['total'], 0)
-            history.record(row, [now + history.WEEK, 10, 200, None, None])
+            history.record(row, [now + history.RETENTION, 10, 200, None, None])
             self.assertEqual(len(row['points']), 1)
             self.assertFalse(row['events'])
 

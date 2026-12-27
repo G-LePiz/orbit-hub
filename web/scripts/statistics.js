@@ -138,7 +138,7 @@ function drawHistory() {
   bindHistoryCursor(chart, { points, x, y, lo, tickTime, r, k, hi });
 }
 async function fetchHistory(refresh = false) {
-  if (!monitoring || historyPanel.hidden || refresh && historyPanel.hasAttribute("aria-busy"))
+  if (!monitoring || historyPanel.hidden || $("#usageView").hidden || refresh && historyPanel.hasAttribute("aria-busy"))
     return;
   const id = ++historyRequest, body = $("#histBody"), status = $("#histStatus");
   const moving = !refresh && !body.hidden && !entryReduced.matches;

@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, notice_rules, runtime, services, widgets
+from . import auth, notice_rules, reports, runtime, services, widgets
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -314,14 +314,14 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return self.reply(200, data, 'application/json')
         if url.path == '/auth/callback':
             return self.callback(query)
-        if url.path not in ('/', '/api/status', '/login', '/api/history'):
+        if url.path not in ('/', '/api/status', '/login', '/api/history', '/api/report'):
             return self.reply(404)
         with closing(db()) as c:
             profile = active_profile(self.getcookie(SID), c)
             if profile and url.path in ('/', '/login'):
                 profile = dict(profile, layouts=widgets.layouts(c, profile))
         if not profile:
-            if url.path in ('/api/status', '/api/history'):
+            if url.path in ('/api/status', '/api/history', '/api/report'):
                 return self.reply(401)
             msg = (
                 '로그인 시간이 만료됐습니다. 다시 로그인하세요.'
@@ -333,6 +333,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 else ''
             )
             return self.login(msg)
+        if url.path == '/api/report':
+            return reports.respond(self, profile, query)
         if url.path == '/api/history':
             if profile['role'] not in ('admin', 'viewer'):
                 return self.reply(403)

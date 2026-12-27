@@ -123,7 +123,8 @@ async function showVolume(i) {
       historyDays = 30;
       for (const b of historyPanel.querySelectorAll("[data-days]"))
         b.setAttribute("aria-pressed", String(+b.dataset.days === 30));
-      view(admin ? 4 : 3);
+      selectStatistics(false);
+      view(admin ? 3 : 2);
     };
   } catch {
     box.textContent = "이력을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.";

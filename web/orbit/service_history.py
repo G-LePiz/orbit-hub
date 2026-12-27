@@ -5,7 +5,7 @@ import json
 from .service_checks import endpoint, presets
 
 INTERVAL = 300
-WEEK = 7 * 86400
+RETENTION = 30 * 86400
 PREFIX = 'service:v1:'
 LIMIT = 10
 
@@ -44,8 +44,8 @@ def record(row, point):
     now, _, _, _, error = point
     points = row['points']
     previous = points[-1] if points else None
-    row['points'] = [p for p in points if now - WEEK < p[0] < now] + [point]
-    row['points'] = row['points'][-(WEEK // INTERVAL) :]
+    row['points'] = [p for p in points if now - RETENTION < p[0] < now] + [point]
+    row['points'] = row['points'][-(RETENTION // INTERVAL) :]
     if previous and now - previous[0] > INTERVAL * 2:
         row['failures'] = 0
     was_down = row.get('down', False)
@@ -54,7 +54,7 @@ def record(row, point):
         row['down'] = bool(error)
     if was_down != row.get('down', False):
         row['events'].insert(0, [now, error, point[2]])
-    row['events'] = [e for e in row['events'][:100] if e[0] > now - WEEK]
+    row['events'] = [e for e in row['events'][: RETENTION // INTERVAL] if e[0] > now - RETENTION]
 
 
 def report(key, row, now, days):
@@ -86,5 +86,5 @@ def report(key, row, now, days):
         ok=len(ok),
         average=round(sum(p[1] for p in ok) / len(ok)) if ok else None,
         points=[[p[0], p[1] if not p[4] else None] for p in points],
-        events=[e for e in row['events'] if e[0] > start],
+        events=[e for e in row['events'][:100] if e[0] > start],
     )

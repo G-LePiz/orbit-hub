@@ -2,7 +2,7 @@ import json
 import time
 from pathlib import Path
 
-from . import dbwatch, notice_rules, runtime
+from . import dbwatch, notice_rules, reports, runtime
 from .control import dsm_status
 from .health import assess, hardware, health, health_lock, protection, save_health
 from .history import collect_usage
@@ -67,6 +67,11 @@ def watch_health():
                 hw = dict(hardware(), ops=protection(now)) if tick % 6 == 0 else None
             except OSError:
                 hw = None
+            if hw:
+                try:
+                    reports.track_backups(hw['ops'], now)
+                except Exception as exc:
+                    print('backup history:', type(exc).__name__, flush=True)
             with health_lock:
                 assess(d, now, hw, dbwatch.notices(now))
                 version = (

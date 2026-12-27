@@ -4,7 +4,7 @@ function view(i) {
   servicePage.show(admin && i === 4);
   $("#ops").hidden = !admin || i !== 0;
   historyPanel.hidden = !monitoring || i !== (admin ? 3 : 2);
-  if (!historyPanel.hidden) fetchHistory();
+  if (!historyPanel.hidden) refreshStatistics();
   allApps = i === 1;
   render();
   $("nav").style.setProperty("--pos", i);

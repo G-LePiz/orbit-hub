@@ -127,12 +127,14 @@ def collect_usage(d, now):
         history_last_write = now
 
 
-def usage_report(days, offset, admin, now):
+def usage_report(days, offset, admin, now, *, rolling=False):
     step = {1: 300, 7: 3600, 30: 21600}[days]
     # Align the boundaries to full hours for consistent Docker comparisons.
     hour = now // 3600 * 3600
     end = hour + 3600 - offset * days * 86400
-    start = end - days * 86400
+    if rolling:
+        end = now + 1
+    start = now - days * 86400 if rolling else end - days * 86400
     with history_lock:
         if not history_ok or (history_pending and now - history_last_write > 180):
             raise DBError('history unavailable')
@@ -150,6 +152,7 @@ def usage_report(days, offset, admin, now):
         saved = history_last_write
         latest = history_clock.get('system')
         first = max(first or 0, history_clock.get('first', 0)) or None
+    coverage = {}
     groups = {}
     totals = {}
     docker = {}
@@ -158,6 +161,11 @@ def usage_report(days, offset, admin, now):
         if kind:
             merge_usage(docker, values)
         else:
+            if rolling:
+                for key in values:
+                    coverage.setdefault(key, [t, t, 0])
+                    coverage[key][1] = t
+                    coverage[key][2] += 1
             merge_usage(totals, values)
             merge_usage(groups.setdefault((t - start) // step, {}), values)
 
@@ -192,6 +200,8 @@ def usage_report(days, offset, admin, now):
             for i, group in sorted(groups.items())
         ],
     )
+    if rolling:
+        report['coverage'] = coverage
     if admin:
         apps = {}
         for key, v in docker.items():

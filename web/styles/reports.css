@@ -1,0 +1,217 @@
+#reportSwitch,
+#rpPeriod {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--track);
+  border-radius: 15px;
+}
+#reportSwitch {
+  margin-bottom: 22px;
+}
+#rpPeriod button,
+#reportSwitch button {
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+  color: var(--dim);
+  padding: 9px 16px;
+  white-space: nowrap;
+  background: none;
+}
+#reportSwitch button[aria-pressed='true'],
+#rpPeriod button[aria-pressed='true'] {
+  color: var(--act);
+  background: var(--card);
+  box-shadow: 0 3px 9px #13264a12;
+}
+.rpHead,
+.rpTools,
+.rpPair,
+.rpValue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rpTools {
+  flex-wrap: wrap;
+}
+#reportView h2,
+#reportView h3 {
+  margin: 0;
+}
+#reportView h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+#reportView small,
+#rpNote {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+#rpNote:empty {
+  display: none;
+}
+.rpGrid,
+#rpBody {
+  display: grid;
+  gap: 16px;
+}
+#rpBody {
+  margin-top: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rpGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rpGrid > .rpCard:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.rpCard {
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--track) 34%, transparent);
+}
+.rpPair,
+.rpValue {
+  font-size: 14px;
+  color: var(--dim);
+  padding: 6px 0;
+}
+.rpPair b {
+  color: var(--ink);
+  text-align: right;
+}
+.rpValue strong {
+  font-size: 27px;
+  color: var(--act);
+}
+.rpPlot {
+  color: var(--act);
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(transparent 49%, var(--line) 50%, transparent 51%);
+}
+.rpCard:nth-child(2) .rpPlot,
+.rpCard:nth-child(2) .rpValue strong {
+  color: var(--mint);
+}
+.rpPlot svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.rpService {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2fr 1fr 1fr 0.75fr 1.25fr;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.rpService .rpPair {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.rpService .rpPair b {
+  text-align: left;
+}
+@media screen and (max-width: 860px) {
+  .rpHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rpService {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rpService > div:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media screen and (max-width: 650px) {
+  .rpGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rpCard {
+    padding: 15px;
+  }
+  .rpTools {
+    gap: 6px;
+  }
+  #rpPeriod button {
+    padding: 8px 12px;
+  }
+  #rpPrint {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .rpValue {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  body:has(#history:not([hidden]) #reportView:not([hidden])) {
+    --ink: #162743;
+    --act: #154ab0;
+    --mint: #00766a;
+    --dim: #435574;
+    --line: #ced7e4;
+    color: var(--ink);
+    background: white !important;
+    display: block;
+    overflow: visible;
+    height: auto;
+    padding: 0;
+    margin: 0;
+  }
+  body:has(#history:not([hidden]) #reportView:not([hidden])) > :not(main),
+  main:has(#history:not([hidden]) #reportView:not([hidden])) > :not(#history),
+  #history:has(#reportView:not([hidden])) :is(#reportSwitch, .rpTools) {
+    display: none !important;
+  }
+  main:has(#history:not([hidden]) #reportView:not([hidden])),
+  #history:has(#reportView:not([hidden])) {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    width: 100%;
+    background: white;
+    box-shadow: none;
+    overflow: visible;
+    border: 0;
+    display: block;
+  }
+  #reportView .rpCard {
+    padding: 12px;
+    background: white;
+    break-inside: avoid;
+  }
+  #reportView .rpCard:has(.rpService) {
+    break-inside: auto;
+  }
+  #reportView .rpService {
+    break-inside: avoid;
+  }
+  #reportView h3 {
+    break-after: avoid;
+  }
+  #reportView small,
+  #reportView .rpPair {
+    font-size: 10pt;
+  }
+  #reportView .rpGrid,
+  #rpBody {
+    gap: 10px;
+  }
+  #reportView .rpPlot {
+    height: 45px;
+  }
+}
