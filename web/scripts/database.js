@@ -1,5 +1,5 @@
 async function databasePanel(){
- openBox('데이터베이스 백업','<div id="dbPanel"><p>PostgreSQL · 계정, 로그인 설정, 접속 이력, 사용 통계</p><p>매일 자동 백업하며 30일간 보관합니다. 최초 이관본은 별도 보관합니다.</p><button class="save" id="dbSave">지금 백업</button><p id="dbState" role="status"></p><div id="dbFiles"></div></div>');
+ openBox('데이터베이스 백업','<div id="dbPanel"><p>PostgreSQL · 계정, 로그인 설정, 접속 이력, 사용 통계</p><p>매일 자동 백업하며 이관본 외에는 30일간 보관합니다. 최초 이관본은 별도 보관합니다.</p><button class="save" id="dbSave">지금 백업</button><p id="dbState" role="status"></p><div id="dbFiles"></div></div>');
  const panel=$('#dbPanel'),state=$('#dbState'),save=$('#dbSave'),files=$('#dbFiles');
  const labels={legacy:'SQLite 이관',manual:'수동',daily:'자동',before:'복구 직전',upgrade:'업데이트 직전'};
  let restoring=false;

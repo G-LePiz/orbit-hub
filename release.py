@@ -57,6 +57,7 @@ def build(version, out=None):
     notes = '\n'.join('[%s]\n%s' % (title, '\n'.join('- ' + i for i in items))
                       for title, items in history[0]['sections'].items())
     (ROOT / 'VERSION').write_text(version + '\n', encoding='utf-8', newline='\n')
+    (ROOT / 'web' / 'VERSION').write_text(version + '\n', encoding='utf-8', newline='\n')
     out = out or ROOT.parent / 'orbit-hub-release'
     out.mkdir(exist_ok=True)
     name = 'orbit-hub-%s.zip' % version

@@ -82,3 +82,27 @@ sh /volume1/docker/orbit-hub/agent/setup.sh https://orbithub.이름.synology.me
 | 작은 번호 | 기존 기능의 개선, 버그 수정 | 1.2.1 |
 
 한 번 공개한 버전 번호는 다시 쓰지 않습니다. 모든 릴리스는 `CHANGELOG.md`에 먼저 적습니다.
+
+## 1.9.0 데이터베이스 전환과 복구
+
+홈페이지 업데이트가 설정된 1.8.1에서는 기존 업데이트 버튼을 사용합니다. NAS에서 postgres:17-alpine 이미지를 받을 수 있어야 합니다. 원본 SQLite, PostgreSQL 데이터와 백업을 함께 보관할 여유 공간을 확인하세요. 전환 중에는 잠시 접속할 수 없습니다. 프로젝트 이름과 기존 볼륨을 유지하세요.
+
+PostgreSQL은 외부 포트를 열지 않고 web 전용 소켓과 OS 사용자 인증을 사용합니다. 처음 시작할 때 SQLite 무결성을 검사하고 이관본을 저장한 뒤 계정, 로그인 방식, 접속 기록, DB 설정, 통계와 수집 진행 정보를 복사합니다. 테이블별 건수와 전체 내용의 SHA-256이 일치해야 커밋합니다. 기존 SQLite는 남아 있지만 전환 이후에는 갱신되지 않습니다. 구버전으로 임의로 내리면 새 기록을 볼 수 없습니다.
+
+소유자로 로그인해 설정 → 데이터베이스 백업 · 복구에서 수동 백업 또는 복구를 실행하세요. 실행 시 로그인 후 30분 이내여야 합니다. 복구 전에 현재 DB를 자동 백업합니다. 성공하면 웹 서비스가 다시 시작되어 모든 사용자가 다시 로그인합니다. 복구 시 계정 권한과 비밀번호도 백업 시점으로 돌아갑니다.
+
+매일 자동 백업하며 이관본을 제외한 백업은 30일간 보관합니다. 백업 위치는 branding 볼륨의 db-backups 디렉터리입니다. 계정 해시와 SSO 설정 등 민감한 정보가 포함되므로 접근을 제한하고 별도의 암호화된 저장소에 복사하세요. 동일 NAS의 내부 백업만으로는 장치 장애에 대비할 수 없습니다. 사이트 파일, 브랜딩, 알림 설정 등 DB 외부 자료는 설치 디렉터리와 branding 볼륨을 별도로 백업하세요.
+
+웹 접속이 불가능한 경우 같은 프로젝트 디렉터리에서 기존 프로젝트 이름으로 실행하세요. 아래 PROJECT와 BACKUP_NAME을 실제 값으로 바꿉니다. 볼륨을 삭제하지 마세요.
+
+```sh
+docker compose -p PROJECT stop web
+docker compose -p PROJECT up -d --wait postgres
+docker compose -p PROJECT run --rm --no-deps web python -IB /app/web.py backups
+docker compose -p PROJECT run --rm --no-deps web python -IB /app/web.py restore BACKUP_NAME
+# Restore verified 확인 후
+docker compose -p PROJECT up -d web collector
+```
+
+
+업데이트 실패 후 1.8.1이 다시 실행되어 SQLite가 바뀌면 오래된 계정 정보로 접속하는 것을 막기 위해 시작을 중단합니다. 두 저장소를 백업하고 어느 쪽이 최신인지 확인하세요. **SQLite가 기준일 때만** 구버전 웹을 중지하고 1.9.0 파일과 PostgreSQL이 준비된 상태에서 위 복구 명령의 BACKUP_NAME 대신 sqlite를 지정합니다. 기존 PostgreSQL 내용은 복구 직전 백업으로 보관됩니다.

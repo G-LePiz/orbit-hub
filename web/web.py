@@ -26,6 +26,9 @@ from orbit.server import Web
 from orbit import archive, maintenance
 
 
+APP_VERSION = (ROOT / 'VERSION').read_text().strip()
+
+
 def main():
     os.umask(0o077)
     # Catch missing release fragments before reporting a healthy startup.
@@ -37,11 +40,11 @@ def main():
                 print(p.name)
             return
         if len(sys.argv)==3 and sys.argv[1]=='restore':
-            archive.initialize('1.9.0',sys.argv[2])
+            archive.initialize(APP_VERSION,sys.argv[2])
             print('Restore verified')
             return
         raise SystemExit('web.py [backups | restore BACKUP_NAME]')
-    archive.initialize('1.9.0')
+    archive.initialize(APP_VERSION)
     init_accounts()
     threading.Thread(target=maintenance.automatic,daemon=True).start()
     if health_file.exists():

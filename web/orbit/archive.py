@@ -173,13 +173,23 @@ def restore(c, name):
 def initialize(version, recovery=None):
     with closing(db()) as c, c:
         c.execute('SELECT pg_advisory_xact_lock(19000)')
+        # An older updater can fall back to SQLite after the import committed.
+        # Never silently serve stale accounts if that installation wrote again.
+        if MARK.exists() and not recovery:
+            marker = json.loads(MARK.read_bytes())
+            for name, stamp in marker.get('legacy', {}).items():
+                path = DATA/name
+                if path.exists() and path.stat().st_mtime_ns != stamp:
+                    raise RuntimeError('SQLite changed after migration. Review both databases before restoring.')
         installed = c.execute("SELECT to_regclass('orbit.orbit_schema')").fetchone()[0]
         if not installed:
             if not recovery and (MARK.exists() or any(not p.name.startswith('legacy-') for p in listing())):
                 raise RuntimeError('Database missing. Restore an existing backup before starting.')
             for stmt in DDL:
                 c.execute(stmt)
-            if recovery:
+            if recovery=='sqlite':
+                load(c, save(legacy_rows(), 'legacy'))
+            elif recovery:
                 restore(c, recovery)
             elif (DATA/LEGACY[0]).exists():
                 load(c, save(legacy_rows(), 'legacy'))
@@ -198,10 +208,14 @@ def initialize(version, recovery=None):
             if recovery or previous != version:
                 c.execute('LOCK TABLE '+','.join(TABLES)+' IN ACCESS EXCLUSIVE MODE')
                 save(pgrows(c), 'before' if recovery else 'upgrade')
-                if recovery:
+                if recovery=='sqlite':
+                    restore(c, save(legacy_rows(), 'legacy').name)
+                elif recovery:
                     restore(c, recovery)
                 c.execute('UPDATE orbit_schema SET app=? WHERE id=1',(version,))
     tmp = MARK.with_suffix('.new')
-    tmp.write_text(json.dumps({'id':identity}))
+    legacy = {name: (DATA/name).stat().st_mtime_ns for f in LEGACY
+              for name in (f, f+'-wal') if (DATA/name).is_file()}
+    tmp.write_text(json.dumps({'id':identity, 'legacy':legacy}))
     tmp.replace(MARK)
 

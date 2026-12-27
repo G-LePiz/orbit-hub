@@ -64,7 +64,7 @@ class BackupRoutes:
             profile=active_profile(self.getcookie(SID),c)
         if not profile:
             return self.reply(401)
-        if not owner(profile):
+        if profile.get('reset') or not owner(profile):
             return self.reply(403)
         if self.headers.get_content_type()!='application/json':
             return self.reply(415)

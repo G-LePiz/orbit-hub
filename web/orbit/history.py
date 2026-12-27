@@ -5,7 +5,7 @@ import threading
 from contextlib import closing
 
 
-# Persistent resource history. The named /tmp volume survives web restarts.
+# Persistent resource history in PostgreSQL.
 from .storage import DBError, db
 HISTORY_KEEP=365*86400
 history_lock=threading.Lock()
