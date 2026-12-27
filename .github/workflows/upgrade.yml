@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0']
+        prior: ['1.8.1','1.9.0','1.9.1','1.9.2','1.10.0','1.10.1']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
