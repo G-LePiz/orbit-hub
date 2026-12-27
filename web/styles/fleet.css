@@ -197,6 +197,11 @@
   color: #ffbf82;
 }
 .fleetPlot {
+  position: static;
+  inset: auto;
+  height: auto;
+  aspect-ratio: 760/218;
+  z-index: auto;
   display: block;
   width: 100%;
 }
@@ -214,20 +219,6 @@
   color: var(--dim);
   text-align: center;
   font-size: 12px;
-}
-.hubActions button[aria-pressed='true'] {
-  background: var(--act);
-  color: var(--card);
-}
-@media (max-width: 680px) {
-  #fleetBoard:not([hidden]) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 0 12px 12px;
-    gap: 8px;
-  }
-  .fleetTile {
-    padding: 11px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .fleetStats,
@@ -252,4 +243,144 @@
 }
 #detail .fleetReportOpen {
   margin-top: 14px;
+}
+#detail .fleetPeriod {
+  margin: 14px 0;
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--track);
+  border-radius: 16px;
+}
+#detail .fleetPeriod button {
+  flex: 1;
+  height: 38px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  margin: 0;
+  background: transparent;
+  color: var(--dim);
+  border-radius: 13px;
+}
+#detail .fleetPeriod button[aria-pressed='true'] {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--act);
+  box-shadow: 0 2px 7px #091f4512;
+}
+#detail .fleetLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+#detail .fleetLinks button {
+  padding: 6px 11px;
+}
+#detail .fleetLinks button:last-child:not(:only-child) {
+  background: none;
+  border-color: var(--line);
+  color: var(--dim);
+  box-shadow: none;
+}
+#detail .fleetCard .fleetTime {
+  white-space: nowrap;
+}
+.fleetStats .fleetUsage span {
+  padding-bottom: 4px;
+}
+#fleetOpen:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+#fleetOpen:after {
+  content: '›';
+  font-size: 18px;
+}
+.fleetTile {
+  position: relative;
+}
+.fleetTile b:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin: 0 7px 2px 0;
+  background: #16bca2;
+}
+.fleetTile[data-risk='warn'] b:before {
+  background: #e79a3b;
+}
+.fleetTile[data-risk='critical'] b:before {
+  background: #ed5567;
+}
+@media (max-width: 360px) {
+  #sky #hubSwitch {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 680px) {
+  #fleetBoard:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0 12px 12px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--glass);
+    max-height: 216px;
+  }
+  #fleetBoard .fleetTile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(65px, auto);
+    align-items: center;
+    text-align: left;
+    gap: 7px;
+    padding: 9px 0;
+    min-height: 47px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #fleetBoard .fleetTile + .fleetTile {
+    border-top: 1px solid var(--line);
+  }
+  #fleetBoard .fleetTile:focus-visible {
+    outline: 2px solid var(--act);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+  .fleetTile b,
+  .fleetTile strong {
+    font-size: 13px;
+  }
+  .fleetTile small {
+    text-align: right;
+    font-weight: 550;
+    font-size: 12px;
+    max-width: 88px;
+    word-break: keep-all;
+  }
+  #detail .fleetCard .row {
+    gap: 6px;
+  }
+  #detail .fleetLinks button {
+    min-height: 39px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fleetPeriod button {
+    transition:
+      color 0.18s,
+      background 0.18s;
+  }
+  .fleetReview {
+    animation: hubAppear 0.2s ease-out;
+  }
 }

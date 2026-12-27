@@ -74,7 +74,7 @@ function fleetPlot(host, points, start, now) {
     for (const p of points) {
       if (p[index] == null) continue;
       const x = 6 + 748 * Math.min(1, (p[0] - start) / (now - start)), y = 209 - p[index] * 2;
-      if (p[0] - prev < 2 * fleetStep) ctx.lineTo(x, y);
+      if (Math.floor(p[0] / fleetStep) - Math.floor(prev / fleetStep) === 1) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
       ctx.fillRect(x - 3, y - 3, 6, 6);
       prev = p[0];
@@ -87,15 +87,7 @@ function fleetStats(name, origin, days = 1) {
   openBox(name + " · 사용 통계", "");
   const now = Math.floor(Date.now() / 1e3), start = now - days * 86400;
   const points = fleetPoints(origin, now).filter((row) => row[0] > start);
-  const controls = make("div", "hubActions", null, detail);
-  for (const span of [1, 7]) {
-    const button = fleetAction(
-      controls,
-      span === 1 ? "24시간" : "7일",
-      () => fleetStats(name, origin, span)
-    );
-    button.setAttribute("aria-pressed", String(days === span));
-  }
+  fleetPeriod(days, (n) => fleetStats(name, origin, n));
   const panel = make("div", "fleetCard fleetStats", null, detail);
   if (points.length) {
     make("b", "", "평균 사용률 · " + points.length + "회 관측", panel);

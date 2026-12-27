@@ -56,3 +56,48 @@ function fleetIdentity(card: Element, row: FleetResponse, origin: string) {
     row.critical ? 'critical' : row.warning || row.error ? 'warn' : 'ok',
   )
 }
+function fleetPeriod(days: number, select: (n: number) => void) {
+  const controls = make('div', 'fleetPeriod', null, detail)
+  controls.setAttribute('role', 'group')
+  controls.setAttribute('aria-label', '조회 기간')
+  for (const span of [1, 7]) {
+    const button = fleetAction(controls, span === 1 ? '24시간' : '7일', () => {
+      if (days === span) return
+      select(span)
+      detail
+        .querySelector<HTMLButtonElement>('.fleetPeriod [aria-pressed="true"]')
+        ?.focus({ preventScroll: true })
+    })
+    button.setAttribute('aria-pressed', String(days === span))
+  }
+}
+
+function fleetCardFooter(card: Element, item: HubDestination, row: FleetResponse) {
+  const actions = card.querySelector<HTMLElement>('.fleetLinks')
+  const linked = !item.origin || fleetSamples.has(item.origin)
+  const renew = linked && row.error === 'key'
+  const signature = [linked, renew].join(':')
+  if (actions.dataset.state === signature) return
+  actions.dataset.state = signature
+  actions.replaceChildren()
+  if (linked) fleetAction(actions, '통계', () => fleetStats(item.name, item.origin))
+  if (!item.origin) return
+  if (!linked || renew) fleetAction(actions, renew ? '키 변경' : '조회 연결', () => pairFleet(item))
+  if (linked) fleetAction(actions, '연결 해제', () => void unpairFleet(item.origin))
+}
+
+function drawFleetUsage(card: Element, row: FleetResponse) {
+  const usage = card.querySelector<HTMLElement>('.fleetUsage')
+  const values = [row.cpu, row.memory, row.volume1, row.volume2]
+  const signature = row.at ? values.map((v) => (v == null ? '-' : Math.round(v))).join(':') : ''
+  if (usage.dataset.signature === signature) return
+  usage.dataset.signature = signature
+  usage.replaceChildren()
+  if (!row.at) return
+  for (const [i, label] of ['CPU', '메모리', '볼륨 1', '볼륨 2'].entries()) {
+    const value = values[i]
+    if (i === 3 && value == null) continue
+    const unit = make('span', '', label, usage)
+    make('strong', '', Number.isFinite(value) ? Math.round(value) + '%' : '—', unit)
+  }
+}

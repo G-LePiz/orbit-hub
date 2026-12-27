@@ -82,11 +82,7 @@ function fleetReport(days = 1) {
   if (!account.dbOwner) return;
   openBox("통합 운영 리포트", "");
   const rows = fleetReportRows(days);
-  const period = make("div", "hubActions", null, detail);
-  for (const n of [1, 7]) {
-    const button = fleetAction(period, n === 1 ? "24시간" : "7일", () => fleetReport(n));
-    button.setAttribute("aria-pressed", String(days === n));
-  }
+  fleetPeriod(days, fleetReport);
   const list = make("div", "hubList fleetReview", null, detail);
   const fmt = (v) => v == null ? "—" : v + "%";
   for (const row of rows) {
