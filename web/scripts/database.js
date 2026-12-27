@@ -58,12 +58,19 @@ function databasePanel(){
  let cycle=0,timer,days=7;
  const api=(action,payload={})=>accountPost('database',{action,...payload});
  const live=id=>dlg.open&&root.isConnected&&cycle===id;
- function graph(canvas,report){
+ function graph(canvas,report,mode){
+  settle(canvas);
   const now=report.info.at,start=now-days*86400;
   const pts=report.samples.filter(([t])=>t>=start&&t<now).concat([[now,report.info.total]]);
   const values=pts.map(p=>p[1]/1048576),min=Math.min(...values),max=Math.max(...values);
   const step=Math.max(.1,Math.ceil((max-min)*10/3)/10),base=Math.max(0,Math.floor(min/step)*step-step*.2);
   const w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio||1;
+  const animate=mode&&canMove(canvas);
+  const previous=animate&&mode!=='enter'?document.createElement('canvas'):null;
+  if(previous){
+   previous.width=canvas.width;previous.height=canvas.height;
+   previous.getContext('2d').drawImage(canvas,0,0)
+  }
   canvas.width=w*r;canvas.height=h*r;
   const ctx=canvas.getContext('2d'),style=getComputedStyle(root),accent=style.getPropertyValue('--act');
   ctx.scale(r,r);ctx.font='11px Pretendard,sans-serif';
@@ -80,6 +87,12 @@ function databasePanel(){
    ctx.textAlign=i===0?'left':i===count?'right':'center';
    ctx.fillText(i===count?'현재':days===1?date.toTimeString().slice(0,5):(date.getMonth()+1)+'.'+String(date.getDate()).padStart(2,'0'),x(t),h-3)
   }
+  // Cache the grid and the final plot once. Each frame just composites pixels.
+  const grid=animate&&!previous?document.createElement('canvas'):null;
+  if(grid){
+   grid.width=canvas.width;grid.height=canvas.height;
+   grid.getContext('2d').drawImage(canvas,0,0)
+  }
   ctx.setLineDash([]);ctx.strokeStyle=accent;ctx.fillStyle=accent;
   ctx.beginPath();pts.forEach(([t],i)=>ctx.lineTo(x(t),y(values[i])));
   ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.stroke();
@@ -88,9 +101,28 @@ function databasePanel(){
   ctx.save();ctx.globalAlpha=.33;ctx.fillStyle=fade;ctx.fill();ctx.restore();
   ctx.beginPath();ctx.arc(right,y(values.at(-1)),4,0,Math.PI*2);ctx.fill();
   if(pts.length<3){ctx.textAlign='center';ctx.fillStyle=style.getPropertyValue('--dim');ctx.fillText('시간별 용량 기록을 수집하고 있습니다',(left+right)/2,h*.44)}
+  if(!animate)return;
+  const plot=document.createElement('canvas');
+  plot.width=canvas.width;plot.height=canvas.height;
+  plot.getContext('2d').drawImage(canvas,0,0);
+  ctx.resetTransform();
+  glide(canvas,previous?320:700,t=>{
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.save();
+   if(previous){
+    ctx.globalAlpha=1-t;ctx.drawImage(previous,0,0);
+    ctx.globalAlpha=t;ctx.globalCompositeOperation='lighter'
+   }else{
+    const edge=Math.round((left+(right-left+6)*t)*r);
+    ctx.drawImage(grid,0,0);
+    ctx.clearRect(0,0,edge,canvas.height);
+    ctx.beginPath();ctx.rect(0,0,edge,canvas.height);ctx.clip()
+   }
+   ctx.drawImage(plot,0,0);ctx.restore()
+  })
  }
  function status(id){
-  view.innerHTML=`<div class="dbEngine"><span class="dbMark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><strong>PostgreSQL</strong><b>확인 중</b><small></small><button class="icon" aria-label="연결 다시 확인" title="연결 다시 확인">↻</button></div>
+  view.innerHTML=`<div class="dbEngine"><span class="dbMark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg></span><strong>PostgreSQL</strong><b>확인 중</b><small></small><button class="icon" aria-label="연결 다시 확인" title="연결 다시 확인"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg></button></div>
   <div class="dbNumbers">${['DB 용량','사용 중인 연결','응답 시간','캐시 적중률'].map(k=>'<div>'+k+'<strong>—</strong></div>').join('')}</div>
   <div class="dbGraph"><div class="dbLine"><b>데이터베이스 용량 변화</b><select id="dbRange" aria-label="용량 조회 기간"><option value="1">최근 24시간</option><option value="7">최근 7일</option><option value="30">최근 30일</option></select></div><canvas role="img" aria-label="시간별 데이터베이스 용량"></canvas></div>
   <div class="dbLine"><span>연속 가동 시간</span><b id="dbUptime">—</b></div>
@@ -99,28 +131,49 @@ function databasePanel(){
   const range=$('#dbRange'),canvas=view.querySelector('canvas'),label=view.querySelector('.dbEngine b'),test=view.querySelector('.dbEngine button');
   let data;
   range.value=String(days);orbitPicker(range);
-  const draw=()=>{if(live(id)&&data)graph(canvas,data)};
-  range.onchange=()=>{days=+range.value;draw()};
+  const draw=mode=>{if(live(id)&&data)graph(canvas,data,mode)};
+  function badge(text,level){
+   const changed=label.textContent!==text;
+   label.textContent=text;label.dataset.level=level;
+   if(changed&&canMove(label))label.animate([{opacity:.55,transform:'scale(.93)'},{opacity:1,transform:'scale(1)'}],{duration:280,easing:entryEase})
+  }
+  range.onchange=()=>{days=+range.value;draw('period')};
   const observer=new ResizeObserver(()=>{if(live(id))draw();else observer.disconnect()});observer.observe(canvas);
   view.querySelector('.dbMore').onclick=()=>choose(1);
   async function refresh(){
    if(!live(id)||test.disabled)return;
    clearTimeout(timer);test.disabled=true;
+   const old=data?.info;
+   const icon=test.querySelector('svg');
+   icon.getAnimations().forEach(a=>a.cancel());
+   const spin=canMove(test)?icon.animate(
+    [{transform:'rotate(0)'},{transform:'rotate(360deg)'}],
+    {duration:650,iterations:Infinity,easing:'linear'}):null;
    try{
     data=await api('status');if(!live(id))return;
     const s=data.info;
     view.querySelector('.dbEngine strong').textContent='PostgreSQL '+s.version;
-    label.textContent=['정상','주의','위험'][data.level];label.dataset.level=data.level;
+    badge(['정상','주의','위험'][data.level],data.level);
     view.querySelector('.dbEngine small').textContent='마지막 확인 '+new Date(s.at*1000).toTimeString().slice(0,8);
-    const metrics=[size(s.total),s.used+' / '+s.capacity,(s.latency||'< 0.01')+' ms',s.cache==null?'—':s.cache+'%'];
-    view.querySelectorAll('.dbNumbers strong').forEach((el,i)=>el.textContent=metrics[i]);
+    const keys=['total','used','latency','cache'];
+    const formats=[size,v=>Math.round(v)+' / '+s.capacity,v=>(+v.toFixed(2)||'< 0.01')+' ms',v=>v==null?'—':+v.toFixed(2)+'%'];
+    view.querySelectorAll('.dbNumbers strong').forEach((el,i)=>{
+     const key=keys[i];
+     countValue(el,old?.[key],s[key],480,v=>el.textContent=formats[i](v))
+    });
     $('#dbUptime').textContent=Math.floor(s.uptime/86400)+'일 '+Math.floor(s.uptime%86400/3600)+'시간 '+Math.floor(s.uptime%3600/60)+'분';
     const daily=$('#dbDaily');
     daily.textContent=data.failures?'백업 오류 · '+data.failures+'회':!data.config.auto?'자동 백업 꺼짐':data.daily?'✓ 성공　'+new Date(data.daily*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'첫 백업 대기';
     daily.style.color=data.failures?'#e88750':data.daily&&data.config.auto?'var(--mint)':'';
-    view.querySelector('.dbMessage').textContent='';draw()
-   }catch(e){if(live(id)){label.textContent='확인 실패';label.dataset.level=2;view.querySelector('.dbMessage').textContent=e.message}}
-   finally{test.disabled=false;if(live(id))timer=setTimeout(refresh,30000)}
+    view.querySelector('.dbMessage').textContent='';draw(!old?'enter':old.total!==s.total?'update':null)
+   }catch(e){if(live(id)){badge('확인 실패',2);view.querySelector('.dbMessage').textContent=e.message}}
+   finally{
+    if(spin){
+     if(!live(id)||entryReduced.matches)spin.cancel();
+     else spin.effect.updateTiming({iterations:Math.ceil((spin.currentTime||1)/650)})
+    }
+    test.disabled=false;if(live(id))timer=setTimeout(refresh,30000)
+   }
   }
   test.onclick=refresh;refresh()
  }
@@ -150,6 +203,7 @@ function databasePanel(){
  }
  async function choose(i){
   clearTimeout(timer);const id=++cycle;
+  root.style.setProperty('--db-index',i);
   tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));detail.scrollTop=0;
   view.textContent='불러오는 중…';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)view.animate([{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:180});

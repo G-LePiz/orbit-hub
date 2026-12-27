@@ -1,10 +1,15 @@
 dialog:has(#dbManage){width:min(748px,94vw)}
 #dbManage{padding-top:18px;font-size:14px;font-variant-numeric:tabular-nums}
 .dbTabs,.dbEngine,.dbLine,.dbNumbers{display:flex;align-items:center;gap:12px}
-.dbTabs{padding:4px;gap:4px;background:color-mix(in srgb,var(--track) 74%,transparent);border:1px solid var(--line);border-radius:16px}
-.dbTabs button{flex:1;border-radius:12px;min-height:40px;color:var(--dim);background:transparent;font-weight:650;transition:background .2s,color .2s}
-.dbTabs button[aria-pressed=true]{color:var(--act);background:var(--card);box-shadow:0 3px 12px var(--shadow)}
-.dark .dbTabs button[aria-pressed=true]{background:color-mix(in srgb,var(--act) 35%,var(--track));color:var(--ink)}
+.dbTabs{position:relative;isolation:isolate;padding:4px;gap:4px;background:color-mix(in srgb,var(--track) 74%,transparent);border:1px solid var(--line);border-radius:16px}
+.dbTabs button{flex:1 1 0;min-width:0;border-radius:12px;min-height:40px;color:var(--dim);background:transparent;font-weight:650;transition:background .2s,color .2s}
+.dbTabs:before{content:'';position:absolute;inset:4px auto 4px 4px;width:calc((100% - 16px)/3);z-index:-1;border-radius:12px;background:var(--card);box-shadow:0 3px 12px var(--shadow);transform:translateX(calc(var(--db-index,0)*(100% + 4px)));transition:transform .3s cubic-bezier(.2,.74,.24,1)}
+.dark .dbTabs:before{background:color-mix(in srgb,var(--act) 35%,var(--track))}
+.dbTabs button[aria-pressed=true]{color:var(--act)}
+.dark .dbTabs button[aria-pressed=true]{color:var(--ink)}
+.dbEngine b{transition:color .24s,background-color .24s}
+.dbEngine .icon svg{display:block;margin:auto;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.dbTabs:before,.dbTabs button,.dbEngine b{transition:none}.dbEngine .icon svg{transform:none!important}}
 .dbEngine{padding:22px 0 18px;border-bottom:1px solid var(--line)}
 .dbMark,.dbEngine b{background:color-mix(in srgb,currentColor 11%,transparent);color:var(--act);border-radius:14px;display:inline-grid;place-items:center;width:46px;height:46px}
 .dbEngine strong{font-size:19px}
