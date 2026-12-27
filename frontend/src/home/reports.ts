@@ -202,6 +202,8 @@ function drawReport(r: OperationsReport) {
     new Date(u.end * 1000).getFullYear() +
     '. ' +
     reportDate(u.end)
+  if (account.dbOwner && fleetSamples.size)
+    fleetAction(reportBody, '통합 운영 리포트', () => fleetReport())
   const grid = make('div', 'rpGrid', null, reportBody)
   resourceReport(grid, u, 'cpu', 'CPU')
   resourceReport(grid, u, 'memory', '메모리')

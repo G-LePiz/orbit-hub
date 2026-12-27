@@ -22,7 +22,8 @@ function alarmList() {
 }
 function allNotes() {
   const active = alarmList(), ids = new Set(active.map((x) => x.id));
-  return active.concat((report?.events || []).filter((x) => !ids.has(x.id)));
+  const history = [...report?.events || [], ...fleetPastNotes()];
+  return active.concat(history.filter((x) => !ids.has(x.id)).sort((a, b) => b.time - a.time));
 }
 function markNotes(items) {
   seen = [.../* @__PURE__ */ new Set([...items.map((x) => x.id), ...seen])].slice(0, 500);

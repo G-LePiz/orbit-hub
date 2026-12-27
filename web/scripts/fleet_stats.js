@@ -43,6 +43,7 @@ function forgetFleet(origin) {
   fleetLastBin.delete(origin);
   try {
     localStorage.removeItem(storageName + fleetKey(origin));
+    localStorage.removeItem(storageName + fleetEventKey(origin));
   } catch {
   }
 }

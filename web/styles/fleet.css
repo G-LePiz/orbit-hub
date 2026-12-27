@@ -235,3 +235,21 @@
     animation: hubAppear 0.25s ease-out;
   }
 }
+.fleetLog summary {
+  padding: 10px 0;
+  color: var(--act);
+  font-weight: 650;
+  cursor: pointer;
+}
+.fleetLog {
+  font-size: 13px;
+}
+.fleetLog .row {
+  min-height: 36px;
+}
+.fleetReview .fleetUsage {
+  grid-template-columns: repeat(3, 1fr);
+}
+#detail .fleetReportOpen {
+  margin-top: 14px;
+}

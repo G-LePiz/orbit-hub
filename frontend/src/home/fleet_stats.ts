@@ -58,6 +58,7 @@ function forgetFleet(origin: string) {
   fleetLastBin.delete(origin)
   try {
     localStorage.removeItem(storageName + fleetKey(origin))
+    localStorage.removeItem(storageName + fleetEventKey(origin))
   } catch {}
 }
 function fleetAverage(points: FleetPoint[], index: number) {

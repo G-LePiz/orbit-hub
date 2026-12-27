@@ -134,6 +134,8 @@ function protectionReport(grid, r) {
 function drawReport(r) {
   const u = r.usage;
   $("#rpDates").textContent = "{{model}} · 최근 " + reportDays + "일 · " + new Date(u.start * 1e3).getFullYear() + ". " + reportDate(u.start) + " – " + new Date(u.end * 1e3).getFullYear() + ". " + reportDate(u.end);
+  if (account.dbOwner && fleetSamples.size)
+    fleetAction(reportBody, "통합 운영 리포트", () => fleetReport());
   const grid = make("div", "rpGrid", null, reportBody);
   resourceReport(grid, u, "cpu", "CPU");
   resourceReport(grid, u, "memory", "메모리");

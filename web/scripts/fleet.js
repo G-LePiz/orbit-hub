@@ -239,6 +239,8 @@ async function unpairFleet(origin) {
 function showFleet() {
   if (!account.dbOwner) return;
   openBox("통합 모니터링", "");
+  if (fleetSamples.size)
+    fleetAction(detail, "통합 운영 리포트", () => fleetReport()).className = "hubAdd fleetReportOpen";
   const list = make("div", "hubList", null, detail);
   list.id = "fleetList";
   for (const item of [{ name: currentHub() + " · 현재", origin: "" }, ...hubs.links]) {

@@ -6,10 +6,12 @@ function fleetAlarmUpdate() {
     const row = fleetSamples.get(item.origin);
     if (!row || row.error === "pending" || row.error === "unpaired") continue;
     const reason = fleetState(row);
-    if (reason === "알림 없음") continue;
+    const level = row.critical ? 2 : reason === "알림 없음" ? 0 : 1;
+    const event = fleetChange(item.origin, level ? reason : "정상 복구", level);
+    if (!level) continue;
     const key = "fleet:" + item.origin;
     const last = fleetAlarms.find((x) => x.key === key && x.reason === reason);
-    const time = last?.time || Math.floor(Date.now() / 1e3);
+    const time = last?.time || event?.time || Math.floor(Date.now() / 1e3);
     next.push({
       id: last?.id || key + "-" + time + "-" + reason,
       key,
