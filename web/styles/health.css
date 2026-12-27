@@ -1,0 +1,33 @@
+#scoreBtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:5px 10px;font-size:13px;line-height:16px;min-height:30px}
+#scoreBtn[hidden]{display:none}
+#scoreBtn:hover{background:var(--track);border-color:var(--act)}
+#scoreBtn.partial{--signal:var(--act)}
+#scoreBtn .scoreGauge{display:flex;align-items:center;gap:6px}
+#scoreBtn .scoreGauge svg{display:block;transform:rotate(-90deg);width:17px;height:17px}
+#scoreBtn small{color:var(--dim);font-size:13px;font-weight:550}
+#scoreBtn b,#scoreBtn strong{color:var(--signal);font-weight:700}
+#scoreBtn b{font-variant-numeric:tabular-nums}
+#scoreBtn:after{content:"";width:5px;height:5px;border:solid var(--dim);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin:0 2px 0 3px}
+@media(prefers-reduced-motion:no-preference){.scoreGauge circle:last-child{transition:stroke-dasharray .65s ease,stroke .4s ease}}
+@media(min-width:681px){#sky .row #scoreBtn[data-level="0"]:not(.partial) strong{display:none}}
+@media(min-width:781px){#sky .row #scoreBtn{margin-left:-9px}}
+@media(max-width:680px){#scoreBtn{display:flex;width:100%;padding:10px 13px;margin-top:14px;border-radius:15px}#scoreBtn strong{margin-left:auto}#sky:has(#scoreBtn:not([hidden])) #device{top:10%;height:46%}}
+@media(max-width:420px){#sky:has(#scoreBtn:not([hidden])) #device{height:36%;top:17%}}
+.scoreSummary,.forecastTop{background:var(--track);border-radius:18px;padding:17px;margin:16px 0}
+.scoreSummary strong{float:right;color:var(--signal)}
+.scoreSummary h3,.forecastTop h3{font-size:23px;margin:4px 0 8px;letter-spacing:-.7px}
+.scoreAlert:not(:empty){color:var(--signal);font-weight:600;font-size:13px}
+.scoreRow,.capacity .row{padding:12px 0;border-bottom:1px solid var(--line)}
+.scoreRow>span{float:right;color:var(--signal);font-weight:650}
+.scoreRow small{display:block;margin-top:6px;line-height:1.5;overflow-wrap:anywhere}
+.scoreRow small,.capacity small,.scoreSummary small,.forecastTop span{color:var(--dim);font-size:12px}
+.capacityHead{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 12px;font-size:14px}
+.capacityHead b{font-size:28px}
+.capacityTrack{height:9px;border-radius:10px;background:var(--track);overflow:hidden}
+.capacityTrack>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--act),var(--mint))}
+.capacity>small{display:block;margin:10px 0}
+.capacityPlot svg{width:100%;height:104px;overflow:visible}
+.capacityPlot .row{border:0}
+.forecastTop h3{color:var(--act)}
+#scoreView p,.forecast p{font-size:13px;line-height:1.65}
+#scoreView .link,.forecast .link{width:100%;padding:12px}#ops:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}

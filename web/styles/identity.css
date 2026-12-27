@@ -1,0 +1,69 @@
+.brand{white-space:nowrap;line-height:1}.brand svg{flex:none}.wordmark{font-weight:750;letter-spacing:-.04em}.wordmark span{font-weight:520;color:var(--act);letter-spacing:-.035em}@media(min-width:781px) and (max-width:1160px){header>div{gap:7px}header nav{margin-left:1%}header nav button{width:74px}}
+@media(min-width:781px) and (max-width:830px){header nav button{width:66px}}
+@media(max-width:370px){header>div{gap:4px}.brand{font-size:19px;gap:5px}.brand svg{width:30px}}.brand img{width:36px;height:36px;object-fit:contain;flex:none}.brand .wordmark{overflow:hidden;text-overflow:ellipsis}
+header .brand{max-width:clamp(146px,17vw,220px);min-width:0}
+@media(max-width:780px){header .brand{max-width:45vw}}
+@media(max-width:370px){header .brand img{width:30px;height:30px}}
+main>.brand img{width:46px;height:46px}
+main>.brand .wordmark,.brandSample .wordmark{white-space:normal;overflow-wrap:anywhere;line-height:1.15;padding-bottom:4px}
+#branding{margin-top:16px}
+#branding>label{font-size:14px;display:block;font-weight:650;margin:17px 0 8px}
+#company{border-radius:13px;border:1px solid var(--line);width:100%;padding:12px;cursor:text;background:var(--card)}
+.brandSample{background:var(--card);border:1px solid var(--line);padding:18px;border-radius:18px}
+.brandSample>.brand{margin:0;color:var(--ink)}
+.brandSample>span{display:block;margin:2px 0 0 44px;color:var(--act);font-weight:600;font-size:12px}
+.brandTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brandTools .link{position:relative;cursor:pointer;border-radius:12px;padding:10px 14px;overflow:hidden}
+.brandTools .link:focus-within{outline:2px solid var(--act)}
+#logoUpload{position:absolute;opacity:0;inset:0;width:100%;height:100%}
+.brandTools button{padding:9px;border-radius:12px}
+.brandTools button:disabled{opacity:.48;cursor:default}
+.brandTools .save{margin:0 0 0 auto;padding:12px 18px}
+#tones{gap:clamp(7px,2vw,14px);padding:4px}
+#tones button{width:28px;height:28px;border-radius:50%}
+#tones button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+#tint{width:40px;height:32px;padding:2px;border-radius:8px}
+#detail #branding small,#branding p{display:block;color:var(--dim);line-height:1.55;margin-top:8px;font-size:13px}
+#brandMsg:not(:empty){color:var(--act);margin:10px 0}
+#launchBrand{display:block;width:100%;text-align:left;margin-top:16px;padding:14px;border-radius:14px}
+#launchBrand span{float:right}
+
+#changePassword,#launchAccounts{display:block;padding:14px;border-radius:14px;margin-top:9px;width:100%;text-align:left}
+#changePassword span,#launchAccounts span{float:right}
+#acct{margin-top:18px;line-height:1.5}
+#acct p,#acct small{color:var(--dim);font-size:13px;display:block;margin:10px 0}
+#acct label,#grants{display:block;margin-top:14px;font-weight:550}
+#acct input:not([type=checkbox]){display:block;width:100%;padding:11px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:text;margin-top:6px}
+#acct input[type=checkbox],#ctlList input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--act)}
+#acct button:disabled{opacity:.55;cursor:default}
+#access{margin-left:10px}
+.acctTabs{display:flex;gap:4px;border-radius:15px;padding:4px;background:var(--track)}
+.acctTabs button{flex:1;padding:10px 0;border-radius:12px;font-weight:620;font-size:13px}
+.acctTabs button[aria-pressed=true]{color:var(--act);background:var(--card)}
+#acctError{color:var(--act);margin-top:12px}
+.acctUser,.audit{display:block;width:100%;text-align:left;border-top:1px solid var(--line);padding:13px 2px;overflow-wrap:anywhere;white-space:pre-line}
+.acctUser{margin-top:8px}
+.audit{font-size:13px;color:var(--dim)}
+.appChoices{display:grid;grid-template-columns:1fr 1fr;font-size:13px}
+#grants[hidden],#edit[hidden],#docker[hidden]{display:none!important}
+body.viewer nav:before{width:calc(33.333% - 3px)}#acct .appChoices label{margin:5px 0}#acct .appChoices{margin-top:5px}#acct form>label{margin-top:10px}#acct input[type=checkbox],#ctlList input[type=checkbox]{transition:transform .2s}#acct input[type=checkbox]:checked,#ctlList input[type=checkbox]:checked{accent-color:var(--act)}@media(prefers-reduced-motion:no-preference){#acct input[type=checkbox]:checked,#ctlList input[type=checkbox]:checked{animation:acctTick .24s ease-out}@keyframes acctTick{50%{transform:scale(1.16)}}}#orbitArrival,#orbitDeparture{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at 40% 60%,#fff4ed,transparent 54%),linear-gradient(140deg,#84aff8,#dceaff 60%,#aff0fa)}
+.dark #orbitArrival,.dark #orbitDeparture{background:radial-gradient(ellipse at center,#395a81,#0d203b)}
+.welcomePlanet{width:clamp(110px,16vw,204px);aspect-ratio:1;display:grid;place-items:center;position:relative;border:1px solid #ffffffdc;border-radius:50%;background:radial-gradient(circle at 30% 18%,white,#c5eaff 32%,#8eaef9 67%,#eee8ff);box-shadow:0 0 80px 25px #fff9,inset 12px -15px 28px #ffd9f055}
+.welcomePlanet:before,.welcomePlanet:after{content:"";position:absolute;width:185%;height:52%;border:2px solid #fffe;border-radius:50%;transform:rotate(-25deg);clip-path:polygon(0 0,22% 0,22% 50%,78% 50%,78% 0,100% 0,100% 100%,0 100%)}
+.welcomePlanet:after{width:225%;height:84%;border-width:1px;opacity:.58}
+.welcomePlanet svg{width:33%;height:33%;position:relative;z-index:1;filter:drop-shadow(0 3px 6px #386ab89e)}@media(prefers-reduced-motion:no-preference){
+ ::view-transition-group(root){animation:none}
+ ::view-transition-image-pair(root){isolation:isolate}
+ ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+ ::view-transition-new(root){animation:revealTheme 510ms cubic-bezier(.36,.08,.19,1) both}
+ @keyframes revealTheme{
+  from{clip-path:circle(0px at var(--origin-x) var(--origin-y))}
+  to{clip-path:circle(var(--reach) at var(--origin-x) var(--origin-y))}
+ }
+ body.themeFade,body.themeFade :is(header,section,.icon,.link,nav,nav button,.metric,.demo,#sky,#profile){
+  transition:background-color .32s ease,color .32s ease,border-color .32s ease,box-shadow .32s ease
+ }
+ #theme.twirl svg{animation:turnTheme .38s cubic-bezier(.2,.75,.32,1)}
+ @keyframes turnTheme{from{opacity:.35;transform:rotate(-65deg) scale(.55)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none}}

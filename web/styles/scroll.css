@@ -1,0 +1,18 @@
+:root{--rail-thumb:#6281a9a8;--rail-hover:#38669ed9;--rail-active:#215fbd}
+@supports not selector(::-webkit-scrollbar){
+ *{scrollbar-width:thin;scrollbar-color:var(--rail-thumb) transparent}
+}
+@media (forced-colors:none){
+ ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+ ::-webkit-scrollbar-button{display:none;width:0;height:0}
+ ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+ ::-webkit-scrollbar-thumb{background:var(--rail-thumb);border:2px solid transparent;background-clip:padding-box;border-radius:999px;min-height:32px;min-width:32px}
+ ::-webkit-scrollbar-thumb:hover{background-color:var(--rail-hover)}
+ ::-webkit-scrollbar-thumb:active{background-color:var(--rail-active)}
+}
+:root:has(body.dark),body.dark{--rail-thumb:#91b7e596;--rail-hover:#a6cffff0;--rail-active:#c1e1ff}
+dialog[open]{display:flex;flex-direction:column;overflow:hidden;max-height:92vh;max-height:92dvh}
+dialog> .row:first-child{flex:none}
+dialog>#detail{min-height:0;overflow:auto;overscroll-behavior:contain;margin-inline:-6px -16px;padding-inline:6px 16px;padding-block:5px;margin-block:-5px}
+dialog>#detail::-webkit-scrollbar-track,.orbitList::-webkit-scrollbar-track{margin-block:10px}
+@media(max-width:680px){dialog>#detail{margin-inline-end:-10px;padding-inline-end:10px}}
