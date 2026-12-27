@@ -1,26 +1,13 @@
 // Generated from frontend/src/home/widgets.ts — npm run build
-const homeWidgets = (() => {
-  const names = /* @__PURE__ */ new Map([
-    ["overview", "NAS 상태"],
-    ["launcher", "자주 쓰는 앱"],
-    ["traffic", "네트워크 트래픽"],
-    ["backupOps", "백업 모니터"],
-    ["loginOps", "보안 모니터"],
-    ["docker", "Docker 컨테이너"]
-  ]);
-  const ids = ["overview", "launcher"];
-  if (monitoring) ids.push("traffic");
-  if (admin) ids.push("backupOps", "loginOps", "docker");
-  const defaults = () => ids.map((id) => ({ id, hidden: false, size: "normal" }));
-  const saved = account.layouts ?? {};
-  const mobile = matchMedia("(max-width: 780px)");
-  const screen = () => mobile.matches ? "mobile" : "desktop";
-  const edit = $("#layoutEdit");
-  const main = $("main");
-  let home = false;
-  let current;
-  let draft = [];
-  let busy = false;
+const widgetNames = /* @__PURE__ */ new Map([
+  ["overview", "NAS 상태"],
+  ["launcher", "자주 쓰는 앱"],
+  ["traffic", "네트워크 트래픽"],
+  ["backupOps", "백업 모니터"],
+  ["loginOps", "보안 모니터"],
+  ["docker", "Docker 컨테이너"]
+]);
+function createWidgetDialog() {
   const box = document.createElement("dialog");
   box.id = "widgetEditor";
   box.setAttribute("aria-labelledby", "widgetHeading");
@@ -39,90 +26,80 @@ const homeWidgets = (() => {
   const list = box.querySelector(".widgetList");
   const message = box.querySelector("small");
   const save = box.querySelector("[data-save]");
-  function fullRows(rows) {
-    const wide = /* @__PURE__ */ new Set();
-    let pending = "";
-    for (const { id, size, hidden } of rows) {
-      if (hidden) continue;
-      if (id === "overview" || id === "docker" || size === "wide") {
-        if (pending) wide.add(pending);
-        pending = "";
-      } else pending = pending ? "" : id;
-      if (size === "wide") wide.add(id);
-    }
-    if (pending) wide.add(pending);
-    return wide;
+  return { box, list, message, save };
+}
+function fullWidgetRows(rows) {
+  const wide = /* @__PURE__ */ new Set();
+  let pending = "";
+  for (const { id, size, hidden } of rows) {
+    if (hidden) continue;
+    if (id === "overview" || id === "docker" || size === "wide") {
+      if (pending) wide.add(pending);
+      pending = "";
+    } else pending = pending ? "" : id;
+    if (size === "wide") wide.add(id);
   }
-  function apply() {
-    const selected = home ? saved[screen()] : void 0;
-    const rows = selected?.some(
-      (row, i) => row.id !== ids[i] || row.hidden || row.size !== "normal"
-    ) ? selected : void 0;
-    const wide = fullRows(rows ?? []);
-    main.classList.toggle("widgetGrid", !!rows);
-    for (const id of ids) {
-      const widget = document.getElementById(id);
-      const row = rows?.find((item) => item.id === id);
-      widget.classList.toggle("widgetOff", !!row?.hidden);
-      widget.classList.toggle("widgetWide", wide.has(id));
-      widget.classList.toggle("widgetCompact", row?.size === "compact");
-      widget.style.order = row ? String(rows.indexOf(row) + 1) : "";
-    }
-  }
-  mobile.addEventListener("change", apply);
+  if (pending) wide.add(pending);
+  return wide;
+}
+function animateWidgetMove(row, from) {
+  if (!entryReduced.matches)
+    row.animate(
+      [
+        { transform: "translateY(" + (from - row.getBoundingClientRect().top) + "px)" },
+        { transform: "none" }
+      ],
+      { duration: 180, easing: "ease-out" }
+    );
+}
+function dragWidget(list, state, move, event, item, row) {
+  const { draft, busy } = state;
+  if (busy || event.button !== 0 || !event.isPrimary) return;
+  const grip = event.currentTarget;
+  grip.setPointerCapture(event.pointerId);
+  row.classList.add("dragging");
+  let target = draft.indexOf(item);
+  grip.onpointermove = (e) => {
+    const bounds = list.getBoundingClientRect();
+    if (e.clientY < bounds.top + 22) list.scrollTop -= 12;
+    if (e.clientY > bounds.bottom - 22) list.scrollTop += 12;
+    const first = list.firstElementChild.getBoundingClientRect();
+    target = Math.min(
+      draft.length - 1,
+      Math.max(0, Math.floor((e.clientY - first.top) / first.height))
+    );
+    for (const el of list.children) el.classList.toggle("dropHere", el === list.children[target]);
+  };
+  const clear = () => {
+    grip.onpointermove = grip.onpointerup = grip.onlostpointercapture = null;
+    row.classList.remove("dragging");
+    for (const el of list.children) el.classList.remove("dropHere");
+  };
+  grip.onlostpointercapture = clear;
+  grip.onpointerup = () => {
+    clear();
+    move(draft.indexOf(item), target);
+  };
+}
+function bindWidgetRows(ui, state) {
+  const { list, message, save } = ui;
   function canCompact(id) {
-    return current === "mobile" || id === "overview" || id === "docker";
-  }
-  function animateMove(row, from) {
-    if (!entryReduced.matches)
-      row.animate(
-        [
-          { transform: "translateY(" + (from - row.getBoundingClientRect().top) + "px)" },
-          { transform: "none" }
-        ],
-        { duration: 180, easing: "ease-out" }
-      );
+    return state.current === "mobile" || id === "overview" || id === "docker";
   }
   function move(from, to) {
+    const { draft, busy } = state;
     if (busy || from === to || to < 0 || to >= draft.length) return;
     const positions = new Map([...list.children].map((el) => [el, el.getBoundingClientRect().top]));
     const moved = draft.splice(from, 1)[0];
     draft.splice(to, 0, moved);
     const row = list.children[from];
     list.insertBefore(row, list.children[to + (from < to ? 1 : 0)] ?? null);
-    for (const el of list.children) animateMove(el, positions.get(el));
+    for (const el of list.children) animateWidgetMove(el, positions.get(el));
     refresh();
-    message.textContent = names.get(moved.id) + " · " + (to + 1) + "번째";
-  }
-  function drag(event, item, row) {
-    if (busy || event.button !== 0 || !event.isPrimary) return;
-    const grip = event.currentTarget;
-    grip.setPointerCapture(event.pointerId);
-    row.classList.add("dragging");
-    let target = draft.indexOf(item);
-    grip.onpointermove = (e) => {
-      const bounds = list.getBoundingClientRect();
-      if (e.clientY < bounds.top + 22) list.scrollTop -= 12;
-      if (e.clientY > bounds.bottom - 22) list.scrollTop += 12;
-      const first = list.firstElementChild.getBoundingClientRect();
-      target = Math.min(
-        draft.length - 1,
-        Math.max(0, Math.floor((e.clientY - first.top) / first.height))
-      );
-      for (const el of list.children) el.classList.toggle("dropHere", el === list.children[target]);
-    };
-    const clear = () => {
-      grip.onpointermove = grip.onpointerup = grip.onlostpointercapture = null;
-      row.classList.remove("dragging");
-      for (const el of list.children) el.classList.remove("dropHere");
-    };
-    grip.onlostpointercapture = clear;
-    grip.onpointerup = () => {
-      clear();
-      move(draft.indexOf(item), target);
-    };
+    message.textContent = widgetNames.get(moved.id) + " · " + (to + 1) + "번째";
   }
   function refresh() {
+    const { draft, busy } = state;
     const total = draft.filter((x) => !x.hidden).length;
     save.disabled = busy || !total;
     message.textContent = total ? total + "개 표시 · 저장하면 이 계정에 적용됩니다." : "위젯을 하나 이상 표시해 주세요.";
@@ -137,21 +114,22 @@ const homeWidgets = (() => {
       size.setAttribute("aria-pressed", String(item.size !== "normal"));
       size.setAttribute(
         "aria-label",
-        names.get(item.id) + " 크기 · " + size.textContent + " · " + (canCompact(item.id) ? "간결 모드" : "전체 너비") + " 전환"
+        widgetNames.get(item.id) + " 크기 · " + size.textContent + " · " + (canCompact(item.id) ? "간결 모드" : "전체 너비") + " 전환"
       );
       show.setAttribute("aria-pressed", String(!item.hidden));
     });
   }
   function renderList() {
+    const { draft } = state;
     list.replaceChildren();
     for (const item of draft) {
       const row = document.createElement("div");
-      const name = names.get(item.id);
+      const name = widgetNames.get(item.id);
       row.innerHTML = `<span class="grip" aria-hidden="true">⠿</span><b></b>
       <button>↑</button><button>↓</button><button class="widgetSize"></button>
       <button class="widgetSwitch"></button>`;
       row.querySelector("b").textContent = name;
-      row.querySelector(".grip").onpointerdown = (e) => drag(e, item, row);
+      row.querySelector(".grip").onpointerdown = (e) => dragWidget(list, state, move, e, item, row);
       const [up, down, size, show] = row.querySelectorAll("button");
       for (const button of [up, down]) {
         const delta = button === up ? -1 : 1;
@@ -175,28 +153,24 @@ const homeWidgets = (() => {
     }
     refresh();
   }
-  edit.onclick = () => {
-    current = screen();
-    draft = (saved[current] ?? defaults()).map((item) => ({ ...item }));
-    box.querySelector(".widgetHint").textContent = (current === "mobile" ? "모바일" : "PC") + " 홈 · 손잡이를 끌거나 화살표로 이동하세요. ‘기본’을 누르면 크기가 바뀝니다.";
-    renderList();
-    box.showModal();
-    list.scrollTop = 0;
-  };
-  box.querySelector("[data-reset]").onclick = () => {
-    draft = defaults();
-    renderList();
-  };
-  box.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => box.close());
+  return renderList;
+}
+function bindWidgetSave(ui, state, onSaved) {
+  const { save, box, list, message } = ui;
+  function lockEditor(locked) {
+    state.busy = locked;
+    if (locked) box.setAttribute("aria-busy", "true");
+    else box.removeAttribute("aria-busy");
+    list.inert = locked;
+    box.querySelectorAll(".widgetFoot button, [data-close]").forEach((b) => b.disabled = locked);
+  }
   box.oncancel = (e) => {
-    if (busy) e.preventDefault();
+    if (state.busy) e.preventDefault();
   };
   save.onclick = async () => {
+    const { busy, draft, current } = state;
     if (busy || !draft.some((x) => !x.hidden)) return;
-    busy = true;
-    box.setAttribute("aria-busy", "true");
-    list.inert = true;
-    box.querySelectorAll(".widgetFoot button, [data-close]").forEach((b) => b.disabled = true);
+    lockEditor(true);
     message.textContent = "저장 중…";
     try {
       const res = await fetch("/api/layout", {
@@ -209,11 +183,10 @@ const homeWidgets = (() => {
         message.textContent = [401, 409].includes(res.status) ? "로그인 정보를 확인하고 새로고침하세요." : "저장하지 못했습니다. 다시 시도하세요.";
         return;
       }
-      saved[current] = draft;
-      apply();
+      onSaved(current, draft);
       box.close();
       if (!entryReduced.matches)
-        main.animate(
+        $("main").animate(
           [
             { opacity: 0.55, transform: "translateY(6px)" },
             { opacity: 1, transform: "none" }
@@ -223,12 +196,59 @@ const homeWidgets = (() => {
     } catch {
       message.textContent = "연결을 확인한 뒤 다시 저장하세요.";
     } finally {
-      busy = false;
-      box.removeAttribute("aria-busy");
-      list.inert = false;
-      box.querySelectorAll(".widgetFoot button, [data-close]").forEach((b) => b.disabled = false);
+      lockEditor(false);
     }
   };
+}
+const homeWidgets = (() => {
+  const ids = ["overview", "launcher"];
+  if (monitoring) ids.push("traffic");
+  if (admin) ids.push("backupOps", "loginOps", "docker");
+  const defaults = () => ids.map((id) => ({ id, hidden: false, size: "normal" }));
+  const saved = account.layouts ?? {};
+  const mobile = matchMedia("(max-width: 780px)");
+  const screen = () => mobile.matches ? "mobile" : "desktop";
+  const edit = $("#layoutEdit");
+  const main = $("main");
+  let home = false;
+  const ui = createWidgetDialog();
+  const { box, list } = ui;
+  const state = { current: screen(), draft: [], busy: false };
+  const renderList = bindWidgetRows(ui, state);
+  function apply() {
+    const selected = home ? saved[screen()] : void 0;
+    const rows = selected?.some(
+      (row, i) => row.id !== ids[i] || row.hidden || row.size !== "normal"
+    ) ? selected : void 0;
+    const wide = fullWidgetRows(rows ?? []);
+    main.classList.toggle("widgetGrid", !!rows);
+    for (const id of ids) {
+      const widget = document.getElementById(id);
+      const row = rows?.find((item) => item.id === id);
+      widget.classList.toggle("widgetOff", !!row?.hidden);
+      widget.classList.toggle("widgetWide", wide.has(id));
+      widget.classList.toggle("widgetCompact", row?.size === "compact");
+      widget.style.order = row ? String(rows.indexOf(row) + 1) : "";
+    }
+  }
+  mobile.addEventListener("change", apply);
+  edit.onclick = () => {
+    state.current = screen();
+    state.draft = (saved[state.current] ?? defaults()).map((item) => ({ ...item }));
+    box.querySelector(".widgetHint").textContent = (state.current === "mobile" ? "모바일" : "PC") + " 홈 · 손잡이를 끌거나 화살표로 이동하세요. ‘기본’을 누르면 크기가 바뀝니다.";
+    renderList();
+    box.showModal();
+    list.scrollTop = 0;
+  };
+  box.querySelector("[data-reset]").onclick = () => {
+    state.draft = defaults();
+    renderList();
+  };
+  box.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => box.close());
+  bindWidgetSave(ui, state, (target, rows) => {
+    saved[target] = rows;
+    apply();
+  });
   return {
     setHome(active) {
       home = active;

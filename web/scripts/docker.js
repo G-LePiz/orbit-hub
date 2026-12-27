@@ -1,4 +1,66 @@
 // Generated from frontend/src/home/docker.ts — npm run build
+const dockerUnits = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824 };
+function projectUsage(list) {
+  const running = list.filter((x) => x.state === "running").length;
+  let cpu = null, memory = null;
+  for (const x of list) {
+    const c = parseFloat(x.cpu), m = /^([\d.]+)\s*(B|KiB|MiB|GiB)$/.exec(x.memory || "");
+    if (Number.isFinite(c)) cpu = (cpu || 0) + c;
+    if (m) memory = (memory || 0) + Number(m[1]) * dockerUnits[m[2]];
+  }
+  return { running, cpu, memory };
+}
+function toggleDockerProject(name, open) {
+  if (open) openProjects.delete(name);
+  else openProjects.add(name);
+  table();
+  const next = document.getElementById("project-" + name);
+  next?.focus();
+  if (!open && !entryReduced.matches)
+    next?.nextElementSibling.animate(
+      [
+        { opacity: 0, transform: "translateY(-8px)" },
+        { opacity: 1, transform: "none" }
+      ],
+      { duration: 240, easing: entryEase }
+    );
+}
+function appendDockerProject(el, name, list, container) {
+  const { running, cpu, memory } = projectUsage(list);
+  const open = openProjects.has(name);
+  const group = document.createElement("div");
+  group.className = "grp" + (open ? " open" : "");
+  el.append(group);
+  const head = document.createElement("button");
+  head.type = "button";
+  head.id = "project-" + name;
+  head.className = "usage project " + (running === list.length ? "running" : running ? "partial" : "exited");
+  head.setAttribute("aria-expanded", String(open));
+  for (const value of [
+    name,
+    running === list.length ? "실행 중" : running ? running + "/" + list.length + " 실행" : "중지",
+    cpu === null ? "—" : cpu.toFixed(2) + "%",
+    memory === null ? "—" : memory >= dockerUnits.GiB ? (memory / dockerUnits.GiB).toFixed(2) + "GiB" : (memory / dockerUnits.MiB).toFixed(1) + "MiB"
+  ]) {
+    const cell = document.createElement("span");
+    cell.textContent = value;
+    head.append(cell);
+  }
+  const count = document.createElement("em");
+  count.textContent = String(list.length);
+  const label = document.createElement("b");
+  label.textContent = name;
+  label.title = name;
+  head.firstElementChild.replaceChildren(label, count);
+  head.onclick = () => toggleDockerProject(name, open);
+  group.append(head);
+  if (open) {
+    const kids = document.createElement("div");
+    kids.className = "kids";
+    group.append(kids);
+    for (const x of list) kids.append(container(x));
+  }
+}
 const openProjects = /* @__PURE__ */ new Set();
 function table(all = $("#more").hidden) {
   const el = $("#rows"), items = data?.containers;
@@ -47,7 +109,6 @@ function table(all = $("#more").hidden) {
     dockerMotion(r, x, dockerRows.get(x.name));
     return r;
   };
-  const unit = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824 };
   const entries = [
     ...[...groups].sort((a, b) => a[0].localeCompare(b[0])),
     ...single.map((x) => [null, x])
@@ -57,60 +118,7 @@ function table(all = $("#more").hidden) {
       container(list);
       continue;
     }
-    const running = list.filter((x) => x.state === "running").length;
-    let cpu = null, memory = null;
-    for (const x of list) {
-      const c = parseFloat(x.cpu), m = /^([\d.]+)\s*(B|KiB|MiB|GiB)$/.exec(x.memory || "");
-      if (Number.isFinite(c)) cpu = (cpu || 0) + c;
-      if (m) memory = (memory || 0) + Number(m[1]) * unit[m[2]];
-    }
-    const open = openProjects.has(name);
-    const group = document.createElement("div");
-    group.className = "grp" + (open ? " open" : "");
-    el.append(group);
-    const head = document.createElement("button");
-    head.type = "button";
-    head.id = "project-" + name;
-    head.className = "usage project " + (running === list.length ? "running" : running ? "partial" : "exited");
-    head.setAttribute("aria-expanded", String(open));
-    for (const value of [
-      name,
-      running === list.length ? "실행 중" : running ? running + "/" + list.length + " 실행" : "중지",
-      cpu === null ? "—" : cpu.toFixed(2) + "%",
-      memory === null ? "—" : memory >= unit.GiB ? (memory / unit.GiB).toFixed(2) + "GiB" : (memory / unit.MiB).toFixed(1) + "MiB"
-    ]) {
-      const cell = document.createElement("span");
-      cell.textContent = value;
-      head.append(cell);
-    }
-    const count = document.createElement("em");
-    count.textContent = list.length;
-    const label = document.createElement("b");
-    label.textContent = name;
-    label.title = name;
-    head.firstElementChild.replaceChildren(label, count);
-    head.onclick = () => {
-      if (open) openProjects.delete(name);
-      else openProjects.add(name);
-      table();
-      const next = document.getElementById("project-" + name);
-      next?.focus();
-      if (!open && !entryReduced.matches)
-        next?.nextElementSibling.animate(
-          [
-            { opacity: 0, transform: "translateY(-8px)" },
-            { opacity: 1, transform: "none" }
-          ],
-          { duration: 240, easing: entryEase }
-        );
-    };
-    group.append(head);
-    if (open) {
-      const kids = document.createElement("div");
-      kids.className = "kids";
-      group.append(kids);
-      for (const x of list) kids.append(container(x));
-    }
+    appendDockerProject(el, name, list, container);
   }
   dockerRows = new Map(items.map((x) => [x.name, x]));
 }

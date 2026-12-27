@@ -1,4 +1,36 @@
 // Generated from frontend/src/home/statistics.ts — npm run build
+function bindHistoryCursor(chart, { points, x, y, lo, tickTime, r, k, hi }) {
+  let idx = points.length - 1;
+  function inspect(n) {
+    idx = Math.max(0, Math.min(points.length - 1, n));
+    const [t, a, b] = points[idx], cursor = chart.querySelector(".cursor");
+    cursor.style.left = x(t) / 10 + "%";
+    cursor.style.setProperty("--y", y(a) / 1.8 + "%");
+    const begin = Math.max(lo, t);
+    const text = historyDate(begin, false) + " " + tickTime(begin) + " – " + tickTime(Math.min(t + r.step, r.end)) + "　평균 " + hValue(k, a) + "　최고 " + hValue(k, b);
+    $("#histRead").textContent = text;
+    chart.setAttribute("aria-valuenow", String(idx));
+    chart.setAttribute("aria-valuetext", String(text));
+  }
+  chart.setAttribute("aria-valuemax", String(points.length - 1));
+  chart.onpointermove = chart.onpointerdown = (e) => {
+    const box = chart.getBoundingClientRect(), at = lo + (hi - lo) * (e.clientX - box.left) / box.width;
+    inspect(
+      points.reduce(
+        (best, p, n) => Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best,
+        0
+      )
+    );
+  };
+  chart.onkeydown = (e) => {
+    const n = { ArrowLeft: idx - 1, ArrowRight: idx + 1, Home: 0, End: points.length - 1 }[e.key];
+    if (Number.isFinite(n)) {
+      e.preventDefault();
+      inspect(n);
+    }
+  };
+  inspect(idx);
+}
 const historyPanel = $("#history"), historyChart = $("#histChart");
 let historyDays = 1, historyOffset = 0, historyMetric = "cpu", historyRequest = 0, historyData = null;
 const historyFields = {
@@ -103,36 +135,7 @@ function drawHistory() {
   chart.innerHTML = svg + '</svg><i class="cursor"></i>' + labels;
   const used = r.totals[k + "Bytes"];
   $("#histHint").textContent = "측정 " + tot[5].toLocaleString() + "회 · " + (points.length === 1 ? "첫 구간을 집계 중입니다. 두 번째 구간부터 추이선이 표시됩니다." : "기록이 있는 시점부터 표시합니다.") + (used ? " 사용량 " + size(used[3]) + " → " + size(used[4]) : "") + (hSpeed(k) ? " 세로축은 초당 전송량입니다." : "");
-  let idx = points.length - 1;
-  function inspect(n) {
-    idx = Math.max(0, Math.min(points.length - 1, n));
-    const [t, a, b] = points[idx], cursor = chart.querySelector(".cursor");
-    cursor.style.left = x(t) / 10 + "%";
-    cursor.style.setProperty("--y", y(a) / 1.8 + "%");
-    const begin = Math.max(lo, t);
-    const text = historyDate(begin, false) + " " + tickTime(begin) + " – " + tickTime(Math.min(t + r.step, r.end)) + "　평균 " + hValue(k, a) + "　최고 " + hValue(k, b);
-    $("#histRead").textContent = text;
-    chart.setAttribute("aria-valuenow", String(idx));
-    chart.setAttribute("aria-valuetext", String(text));
-  }
-  chart.setAttribute("aria-valuemax", String(points.length - 1));
-  chart.onpointermove = chart.onpointerdown = (e) => {
-    const box = chart.getBoundingClientRect(), at = lo + (hi - lo) * (e.clientX - box.left) / box.width;
-    inspect(
-      points.reduce(
-        (best, p, n) => Math.abs(p[0] - at) < Math.abs(points[best][0] - at) ? n : best,
-        0
-      )
-    );
-  };
-  chart.onkeydown = (e) => {
-    const n = { ArrowLeft: idx - 1, ArrowRight: idx + 1, Home: 0, End: points.length - 1 }[e.key];
-    if (Number.isFinite(n)) {
-      e.preventDefault();
-      inspect(n);
-    }
-  };
-  inspect(idx);
+  bindHistoryCursor(chart, { points, x, y, lo, tickTime, r, k, hi });
 }
 async function fetchHistory(refresh = false) {
   if (!monitoring || historyPanel.hidden || refresh && historyPanel.hasAttribute("aria-busy"))

@@ -132,56 +132,9 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         if self.path == '/api/control':
             return self.control_action()
         if self.path == '/api/health':
-            with closing(db()) as c:
-                profile = active_profile(self.getcookie(SID), c)
-            if not profile:
-                return self.reply(401)
-            if profile['role'] != 'admin':
-                return self.reply(403)
-            if self.headers.get_content_type() != 'application/json':
-                return self.reply(415)
-            try:
-                size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 65536:
-                    return self.reply(413)
-                cfg = check_limits(json.loads(self.rfile.read(size)))
-                with health_lock:
-                    old = health['config']
-                    health['config'] = cfg
-                    try:
-                        save_health()
-                    except OSError:
-                        health['config'] = old
-                        raise
-                    if old['cpu'] != cfg['cpu']:
-                        timers.pop('warn', None)
-                        timers.pop('crit', None)
-            except (ValueError, RecursionError):
-                return self.reply(400)
-            except OSError:
-                return self.reply(503)
-            return self.reply(204)
+            return self._admin_settings(65536, self._update_limits)
         if self.path == '/api/branding':
-            with closing(db()) as c:
-                profile = active_profile(self.getcookie(SID), c)
-            if not profile:
-                return self.reply(401)
-            if profile['role'] != 'admin':
-                return self.reply(403)
-            if self.headers.get_content_type() != 'application/json':
-                return self.reply(415)
-            try:
-                size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 185000:
-                    return self.reply(413)
-                b = check_brand(json.loads(self.rfile.read(size)))
-                save_brand(b)
-            except (ValueError, RecursionError):
-                return self.reply(400)
-            except OSError:
-                return self.reply(503)
-            return self.reply(204)
-
+            return self._admin_settings(185000, self._update_brand)
         if self.path == '/logout':
             with lock:
                 sessions.pop(self.getcookie(SID), None)
@@ -194,6 +147,9 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return self.redirect(
                 '/login', cookie(SID, '', 0), cookie(FLOW, '', 0), cookie(DEVICE, '', 0)
             )
+        return self._start_sso()
+
+    def _start_sso(self):
         if self.path != '/auth/start':
             return self.reply(404)
         if not login_modes()['dsm']:
@@ -240,6 +196,45 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         except Exception as err:
             print('discovery', type(err).__name__, flush=True)
             return self.login('인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.')
+
+    def _admin_settings(self, limit, save):
+        with closing(db()) as c:
+            profile = active_profile(self.getcookie(SID), c)
+        if not profile:
+            return self.reply(401)
+        if profile['role'] != 'admin':
+            return self.reply(403)
+        if self.headers.get_content_type() != 'application/json':
+            return self.reply(415)
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= limit:
+                return self.reply(413)
+            save(json.loads(self.rfile.read(size)))
+        except (ValueError, RecursionError):
+            return self.reply(400)
+        except OSError:
+            return self.reply(503)
+        return self.reply(204)
+
+    @staticmethod
+    def _update_brand(data):
+        save_brand(check_brand(data))
+
+    @staticmethod
+    def _update_limits(data):
+        cfg = check_limits(data)
+        with health_lock:
+            old = health['config']
+            health['config'] = cfg
+            try:
+                save_health()
+            except OSError:
+                health['config'] = old
+                raise
+            if old['cpu'] != cfg['cpu']:
+                timers.pop('warn', None)
+                timers.pop('crit', None)
 
     def callback(self, query):
         if not login_modes()['dsm']:

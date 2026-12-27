@@ -1,12 +1,4 @@
-// 축과 데이터 레이어를 한 번만 그린 뒤 전환 중에는 저장한 픽셀을 합성합니다.
-function drawDatabaseChart(
-  root: HTMLElement,
-  days: number,
-  canvas: HTMLCanvasElement,
-  report: DatabaseReport,
-  mode?: ChartMode,
-) {
-  settle(canvas)
+function databaseSeries(report: DatabaseReport, days: number) {
   const now = report.info.at,
     start = now - days * 86400
   const samples = [
@@ -18,6 +10,52 @@ function drawDatabaseChart(
     max = Math.max(...values)
   const step = Math.max(0.1, Math.ceil(((max - min) * 10) / 3) / 10),
     base = Math.max(0, Math.floor(min / step) * step - step * 0.2)
+  return { now, start, samples, values, step, base }
+}
+function animateDbChart(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  previous: HTMLCanvasElement | null,
+  grid: HTMLCanvasElement | null,
+  left: number,
+  right: number,
+  r: number,
+) {
+  const plot = document.createElement('canvas')
+  plot.width = canvas.width
+  plot.height = canvas.height
+  plot.getContext('2d').drawImage(canvas, 0, 0)
+  ctx.resetTransform()
+  glide(canvas, previous ? 320 : 700, (t) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.save()
+    if (previous) {
+      ctx.globalAlpha = 1 - t
+      ctx.drawImage(previous, 0, 0)
+      ctx.globalAlpha = t
+      ctx.globalCompositeOperation = 'lighter'
+    } else {
+      const edge = Math.round((left + (right - left + 6) * t) * r)
+      ctx.drawImage(grid, 0, 0)
+      ctx.clearRect(0, 0, edge, canvas.height)
+      ctx.beginPath()
+      ctx.rect(0, 0, edge, canvas.height)
+      ctx.clip()
+    }
+    ctx.drawImage(plot, 0, 0)
+    ctx.restore()
+  })
+}
+// 축과 데이터 레이어를 한 번만 그린 뒤 전환 중에는 저장한 픽셀을 합성합니다.
+function drawDatabaseChart(
+  root: HTMLElement,
+  days: number,
+  canvas: HTMLCanvasElement,
+  report: DatabaseReport,
+  mode?: ChartMode,
+) {
+  settle(canvas)
+  const { now, start, samples, values, step, base } = databaseSeries(report, days)
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
     r = devicePixelRatio || 1
@@ -100,29 +138,5 @@ function drawDatabaseChart(
     ctx.fillStyle = style.getPropertyValue('--dim')
     ctx.fillText('시간별 용량 기록을 수집하고 있습니다', (left + right) / 2, h * 0.44)
   }
-  if (!animate) return
-  const plot = document.createElement('canvas')
-  plot.width = canvas.width
-  plot.height = canvas.height
-  plot.getContext('2d').drawImage(canvas, 0, 0)
-  ctx.resetTransform()
-  glide(canvas, previous ? 320 : 700, (t) => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.save()
-    if (previous) {
-      ctx.globalAlpha = 1 - t
-      ctx.drawImage(previous, 0, 0)
-      ctx.globalAlpha = t
-      ctx.globalCompositeOperation = 'lighter'
-    } else {
-      const edge = Math.round((left + (right - left + 6) * t) * r)
-      ctx.drawImage(grid, 0, 0)
-      ctx.clearRect(0, 0, edge, canvas.height)
-      ctx.beginPath()
-      ctx.rect(0, 0, edge, canvas.height)
-      ctx.clip()
-    }
-    ctx.drawImage(plot, 0, 0)
-    ctx.restore()
-  })
+  if (animate) animateDbChart(canvas, ctx, previous, grid, left, right, r)
 }

@@ -1,3 +1,59 @@
+function renderManagedProjects(list: HTMLElement, s, add) {
+  const imageStates = {
+    available: '업데이트 있음',
+    current: '최신 이미지',
+    fixed: '고정 버전',
+    local: '직접 만든 이미지',
+    unknown: '업데이트 확인 못 함',
+  }
+  for (const p of s.projects || []) {
+    const actions = []
+    if (p.images === 'available') actions.push(['업데이트', () => projectImages(p, 'update')])
+    if (p.backup) actions.push(['이전 버전', () => projectImages(p, 'rollback')])
+    if (p.present && !p.containers) actions.push(['추가', () => projectUp(p.name)])
+    if (p.present || p.containers) actions.push(['삭제', () => projectAsk(p.name)])
+    const image = imageStates[p.images]
+      ? ' · ' +
+        imageStates[p.images] +
+        (p.images === 'available' ? ' (이미지 ' + p.new.length + '개)' : '')
+      : ''
+    add(
+      p.name,
+      (p.containers
+        ? '컨테이너 ' + p.containers + '개 · 실행 ' + p.running + '개'
+        : '올라가 있지 않음') + image,
+      p.allowed,
+      actions,
+    )
+  }
+  if (s.projects?.length) {
+    const check = document.createElement('button')
+    check.className = 'link'
+    check.textContent = '새 이미지 지금 확인'
+    check.disabled = !s.agent || !s.fresh
+    check.onclick = () => controlWork('새 이미지 확인', 'images', {}, 180)
+    list.append(check)
+  }
+  if (!s.projects?.length)
+    list.textContent = '프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+}
+function renderManagedTasks(list: HTMLElement, s, add) {
+  const results = { Success: '성공', Running: '실행 중', 'Not Available': '기록 없음' }
+  for (const t of s.tasks || [])
+    add(
+      t.name + (t.state === 'enabled' ? '' : ' · 꺼짐'),
+      '최근 결과 ' +
+        (results[t.status] || '실패 (' + t.status + ')') +
+        (t.last
+          ? ' · ' + (isNaN(Date.parse(t.last)) ? t.last : new Date(t.last).toLocaleString('ko-KR'))
+          : '') +
+        (t.next && t.next !== 'N/A' && t.state === 'enabled' ? ' · 다음 ' + t.next : ''),
+      t.allowed,
+      [['지금 실행', () => controlRun('task', '실행', t.name, { task: t.id })]],
+    )
+  if (!s.tasks?.length)
+    list.textContent = '작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+}
 // Container control: only shown to the owner, and only once the NAS agent is installed.
 const controlButton = $('#control')
 async function controlCall(action, extra = {}) {
@@ -96,62 +152,11 @@ async function controlPaint() {
     list.append(row)
   }
   if (tab === 'tasks') {
-    const results = { Success: '성공', Running: '실행 중', 'Not Available': '기록 없음' }
-    for (const t of s.tasks || [])
-      add(
-        t.name + (t.state === 'enabled' ? '' : ' · 꺼짐'),
-        '최근 결과 ' +
-          (results[t.status] || '실패 (' + t.status + ')') +
-          (t.last
-            ? ' · ' +
-              (isNaN(Date.parse(t.last)) ? t.last : new Date(t.last).toLocaleString('ko-KR'))
-            : '') +
-          (t.next && t.next !== 'N/A' && t.state === 'enabled' ? ' · 다음 ' + t.next : ''),
-        t.allowed,
-        [['지금 실행', () => controlRun('task', '실행', t.name, { task: t.id })]],
-      )
-    if (!s.tasks?.length)
-      list.textContent = '작업 목록이 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+    renderManagedTasks(list, s, add)
     return
   }
   if (tab === 'projects') {
-    const imageStates = {
-      available: '업데이트 있음',
-      current: '최신 이미지',
-      fixed: '고정 버전',
-      local: '직접 만든 이미지',
-      unknown: '업데이트 확인 못 함',
-    }
-    for (const p of s.projects || []) {
-      const actions = []
-      if (p.images === 'available') actions.push(['업데이트', () => projectImages(p, 'update')])
-      if (p.backup) actions.push(['이전 버전', () => projectImages(p, 'rollback')])
-      if (p.present && !p.containers) actions.push(['추가', () => projectUp(p.name)])
-      if (p.present || p.containers) actions.push(['삭제', () => projectAsk(p.name)])
-      const image = imageStates[p.images]
-        ? ' · ' +
-          imageStates[p.images] +
-          (p.images === 'available' ? ' (이미지 ' + p.new.length + '개)' : '')
-        : ''
-      add(
-        p.name,
-        (p.containers
-          ? '컨테이너 ' + p.containers + '개 · 실행 ' + p.running + '개'
-          : '올라가 있지 않음') + image,
-        p.allowed,
-        actions,
-      )
-    }
-    if (s.projects?.length) {
-      const check = document.createElement('button')
-      check.className = 'link'
-      check.textContent = '새 이미지 지금 확인'
-      check.disabled = !s.agent || !s.fresh
-      check.onclick = () => controlWork('새 이미지 확인', 'images', {}, 180)
-      list.append(check)
-    }
-    if (!s.projects?.length)
-      list.textContent = '프로젝트가 없습니다. 설치 작업을 다시 실행했는지 확인하세요.'
+    renderManagedProjects(list, s, add)
     return
   }
   const states = {

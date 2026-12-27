@@ -1,3 +1,42 @@
+async function readBrandLogo(f: File) {
+  if (f.size > 5242880 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) throw Error()
+  const bitmap = await createImageBitmap(f)
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 176 / Math.max(bitmap.width, bitmap.height))
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return canvas.toDataURL('image/png')
+}
+async function saveBrandDraft(
+  draft: () => BrandSettings,
+  submit: HTMLButtonElement,
+  msg: HTMLElement,
+) {
+  submit.disabled = true
+  msg.textContent = '저장 중…'
+  try {
+    const r = await fetch('/api/branding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft()),
+    })
+    if (r.status === 204) {
+      location.reload()
+      return
+    }
+    msg.textContent =
+      r.status === 401 || r.status === 403
+        ? '관리자 계정으로 다시 로그인하세요.'
+        : r.status === 503
+          ? '설정 저장 공간을 확인하세요.'
+          : '회사명과 이미지를 확인하세요.'
+  } catch {
+    msg.textContent = '저장 결과를 확인하지 못했습니다. 새로고침 후 확인하세요.'
+  }
+  submit.disabled = false
+}
 const brandMeta = document.querySelector<HTMLMetaElement>('meta[name="branding"]').content
 const brandConfig: BrandSettings = brandMeta.startsWith('{{')
   ? { name: '', color: '#175acc', logo: '' }
@@ -62,64 +101,32 @@ function brandEditor() {
     msg.textContent = '저장하면 Orbit Hub 기본 디자인으로 돌아갑니다.'
     preview()
   }
+  function setLogoLoading(busy: boolean) {
+    loading = busy
+    submit.disabled = busy
+    file.disabled = busy
+    form.querySelector<HTMLButtonElement>('#restore').disabled = busy
+  }
   file.onchange = async () => {
     const f = file.files[0]
     if (!f) return
     file.value = ''
     msg.textContent = ''
-    loading = true
-    submit.disabled =
-      file.disabled =
-      form.querySelector<HTMLButtonElement>('#restore').disabled =
-        true
+    setLogoLoading(true)
     preview()
     try {
-      if (f.size > 5242880 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
-        throw Error()
-      const bitmap = await createImageBitmap(f)
-      const canvas = document.createElement('canvas')
-      const scale = Math.min(1, 176 / Math.max(bitmap.width, bitmap.height))
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      bitmap.close()
-      logo = canvas.toDataURL('image/png')
+      logo = await readBrandLogo(f)
     } catch {
       msg.textContent = '5MB 이하의 PNG, JPG, WebP 이미지를 선택하세요.'
     } finally {
-      loading = false
-      submit.disabled =
-        file.disabled =
-        form.querySelector<HTMLButtonElement>('#restore').disabled =
-          false
+      setLogoLoading(false)
       if (form.isConnected) preview()
     }
   }
   form.onsubmit = async (e) => {
     e.preventDefault()
     if (loading || submit.disabled) return
-    submit.disabled = true
-    msg.textContent = '저장 중…'
-    try {
-      const r = await fetch('/api/branding', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft()),
-      })
-      if (r.status === 204) {
-        location.reload()
-        return
-      }
-      msg.textContent =
-        r.status === 401 || r.status === 403
-          ? '관리자 계정으로 다시 로그인하세요.'
-          : r.status === 503
-            ? '설정 저장 공간을 확인하세요.'
-            : '회사명과 이미지를 확인하세요.'
-    } catch {
-      msg.textContent = '저장 결과를 확인하지 못했습니다. 새로고침 후 확인하세요.'
-    }
-    submit.disabled = false
+    await saveBrandDraft(draft, submit, msg)
   }
   preview()
 }

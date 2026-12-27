@@ -1,3 +1,127 @@
+function describeFileSso(body: HTMLElement, info) {
+  make(
+    'p',
+    info.ready ? 'sso-done' : 'up-note',
+    info.ready
+      ? 'DSM 계정 로그인이 연결되어 있습니다.'
+      : '설정 파일은 있지만 연결 정보가 부족해 DSM 로그인을 쓸 수 없습니다.',
+    body,
+  )
+  for (const [name, value] of [
+    ['SSO 서버', info.sso],
+    ['애플리케이션 ID', info.id],
+    ['리디렉션 URI', info.callback],
+  ]) {
+    const row = make('div', 'sso-row', null, body)
+    make('span', '', name, row)
+    make('b', '', value || '—', row)
+  }
+  make(
+    'p',
+    'up-note',
+    'NAS의 설정 파일(web/oidc.json)로 연결한 것이라 여기서는 보기만 합니다. 바꾸려면 그 파일을 수정하세요. 비밀 키는 표시하지 않습니다.',
+    body,
+  )
+}
+function renderLoginEvents(box: HTMLElement, events) {
+  box.innerHTML = '<p>최근 100건 · 로그인 및 계정 변경</p>'
+  for (const item of events) {
+    const row = document.createElement('div')
+    row.className = 'audit'
+    row.textContent =
+      new Date(item.at * 1000).toLocaleString('ko-KR') +
+      ' · ' +
+      item.source +
+      '\n' +
+      item.name +
+      '  ·  ' +
+      item.result
+    box.append(row)
+  }
+  if (!events.length) box.append('기록이 없습니다.')
+}
+function renderLoginModes(box: HTMLElement, modes, owner) {
+  box.innerHTML =
+    '<form><label><input type="checkbox" id="useDsm"> DSM 계정</label><label><input type="checkbox" id="useLocal"> Orbit Hub 계정</label><p>로그인 방식을 끄면 해당 세션이 종료됩니다. DSM 로그인을 끄려면 먼저 자체 관리자가 로그인한 기록이 필요합니다.</p><button class="save">설정 저장</button></form>'
+  const d = $('#useDsm'),
+    l = $('#useLocal')
+  d.checked = modes.dsm
+  l.checked = modes.local
+  if (!owner) {
+    l.disabled = true
+    d.disabled = modes.dsm
+    box.querySelector('button').disabled = modes.dsm
+    box.querySelector('p').textContent =
+      'DSM 최고 관리자가 설정합니다. 자체 관리자는 DSM 로그인을 다시 켤 수 있습니다.'
+  }
+  box.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault()
+    if (
+      ((!d.checked && modes.dsm) || (!l.checked && modes.local)) &&
+      !(await ask(
+        '로그인 방식을 끌까요?',
+        '해당 로그인 방식의 모든 세션이 종료됩니다.',
+        '끄기',
+        true,
+      ))
+    )
+      return
+    try {
+      const v = await accountPost('accounts/modes', { dsm: d.checked, local: l.checked })
+      if (v.reload) location.replace('/login')
+      else accounts('modes', '저장했습니다.')
+    } catch (err) {
+      accountError(err.message)
+    }
+  }
+}
+function renderMembers(box: HTMLElement, users, owner) {
+  if (users.length) make('span', 'st-title', '자체 계정 ' + users.length + '개', box)
+  const card = make('div', 'st-card', null, box)
+  for (const u of users) {
+    const b = make('button', 'st-row acctUser', null, card)
+    b.type = 'button'
+    b.disabled = !owner && u.role === 'admin'
+    make('span', 'acct-face', u.name.slice(0, 1).toUpperCase(), b)
+    const who = make('span', 'acct-who', null, b)
+    make('b', '', u.name, who)
+    make('small', '', roleLabel[u.role], who)
+    const state = !u.active ? '비활성' : u.reset ? '첫 로그인 대기' : '활성'
+    make('em', 'acct-state' + (u.active && !u.reset ? ' on' : ''), state, b)
+    make('i', '', '›', b)
+    b.onclick = () => editAccount(u, owner)
+  }
+  if (!users.length) {
+    card.remove()
+    make('p', 'st-foot', '등록된 자체 계정이 없습니다.', box)
+  }
+  const add = make('button', 'acct-add', '＋ 자체 계정 추가', box)
+  add.type = 'button'
+  add.onclick = () => editAccount(null, owner)
+  make('p', 'st-foot', 'DSM 계정은 Synology에서 관리합니다.', box)
+}
+function showSsoInstructions(body: HTMLElement, info) {
+  const steps = make('ol', 'sso-steps', null, body)
+  for (const step of [
+    'DSM 패키지 센터에서 SSO Server를 설치합니다.',
+    'SSO Server에서 OIDC 서비스를 켜고, 서버 URL을 아래 DSM 주소와 같게 합니다.',
+    '애플리케이션을 OIDC로 추가하고, 리디렉션 URI에 아래 주소를 붙여 넣습니다.',
+    '발급된 애플리케이션 ID와 비밀 키를 아래에 입력합니다.',
+  ])
+    make('li', '', step, steps)
+  const copyRow = make('div', 'sso-copy', null, body)
+  make('code', '', info.callback, copyRow)
+  const copy = make('button', '', '복사', copyRow)
+  copy.type = 'button'
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(info.callback)
+      copy.textContent = '복사됨'
+    } catch {
+      getSelection().selectAllChildren(copyRow.firstChild)
+    }
+  }
+}
 async function accountPost(url: string, payload: object = {}) {
   const r = await fetch('/api/' + url, {
     method: 'POST',
@@ -32,54 +156,10 @@ async function openSso(note = '') {
   }
   if (!body.isConnected) return
   body.textContent = ''
-  if (info.source === 'file') {
-    make(
-      'p',
-      info.ready ? 'sso-done' : 'up-note',
-      info.ready
-        ? 'DSM 계정 로그인이 연결되어 있습니다.'
-        : '설정 파일은 있지만 연결 정보가 부족해 DSM 로그인을 쓸 수 없습니다.',
-      body,
-    )
-    for (const [name, value] of [
-      ['SSO 서버', info.sso],
-      ['애플리케이션 ID', info.id],
-      ['리디렉션 URI', info.callback],
-    ]) {
-      const row = make('div', 'sso-row', null, body)
-      make('span', '', name, row)
-      make('b', '', value || '—', row)
-    }
-    make(
-      'p',
-      'up-note',
-      'NAS의 설정 파일(web/oidc.json)로 연결한 것이라 여기서는 보기만 합니다. 바꾸려면 그 파일을 수정하세요. 비밀 키는 표시하지 않습니다.',
-      body,
-    )
-    return
-  }
+  if (info.source === 'file') return describeFileSso(body, info)
   if (note) make('p', 'sso-done', note, body)
   else if (info.source) make('p', 'sso-done', 'DSM 계정 로그인이 연결되어 있습니다.', body)
-  const steps = make('ol', 'sso-steps', null, body)
-  for (const step of [
-    'DSM 패키지 센터에서 SSO Server를 설치합니다.',
-    'SSO Server에서 OIDC 서비스를 켜고, 서버 URL을 아래 DSM 주소와 같게 합니다.',
-    '애플리케이션을 OIDC로 추가하고, 리디렉션 URI에 아래 주소를 붙여 넣습니다.',
-    '발급된 애플리케이션 ID와 비밀 키를 아래에 입력합니다.',
-  ])
-    make('li', '', step, steps)
-  const copyRow = make('div', 'sso-copy', null, body)
-  make('code', '', info.callback, copyRow)
-  const copy = make('button', '', '복사', copyRow)
-  copy.type = 'button'
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(info.callback)
-      copy.textContent = '복사됨'
-    } catch {
-      getSelection().selectAllChildren(copyRow.firstChild)
-    }
-  }
+  showSsoInstructions(body, info)
   const form = make('form', '', null, body)
   const field = (label, value, attrs = {}) => {
     const l = make('label', '', label, form),
@@ -219,79 +299,11 @@ async function accounts(tab = 'users', note = '') {
     detail.scrollTop = 0
     box.className = before > names.indexOf(tab) ? 'slide back' : 'slide'
     if (tab === 'events') {
-      box.innerHTML = '<p>최근 100건 · 로그인 및 계정 변경</p>'
-      for (const item of events) {
-        const row = document.createElement('div')
-        row.className = 'audit'
-        row.textContent =
-          new Date(item.at * 1000).toLocaleString('ko-KR') +
-          ' · ' +
-          item.source +
-          '\n' +
-          item.name +
-          '  ·  ' +
-          item.result
-        box.append(row)
-      }
-      if (!events.length) box.append('기록이 없습니다.')
+      renderLoginEvents(box, events)
     } else if (tab === 'modes') {
-      box.innerHTML =
-        '<form><label><input type="checkbox" id="useDsm"> DSM 계정</label><label><input type="checkbox" id="useLocal"> Orbit Hub 계정</label><p>로그인 방식을 끄면 해당 세션이 종료됩니다. DSM 로그인을 끄려면 먼저 자체 관리자가 로그인한 기록이 필요합니다.</p><button class="save">설정 저장</button></form>'
-      const d = $('#useDsm'),
-        l = $('#useLocal')
-      d.checked = modes.dsm
-      l.checked = modes.local
-      if (!owner) {
-        l.disabled = true
-        d.disabled = modes.dsm
-        box.querySelector('button').disabled = modes.dsm
-        box.querySelector('p').textContent =
-          'DSM 최고 관리자가 설정합니다. 자체 관리자는 DSM 로그인을 다시 켤 수 있습니다.'
-      }
-      box.querySelector('form').onsubmit = async (e) => {
-        e.preventDefault()
-        if (
-          ((!d.checked && modes.dsm) || (!l.checked && modes.local)) &&
-          !(await ask(
-            '로그인 방식을 끌까요?',
-            '해당 로그인 방식의 모든 세션이 종료됩니다.',
-            '끄기',
-            true,
-          ))
-        )
-          return
-        try {
-          const v = await accountPost('accounts/modes', { dsm: d.checked, local: l.checked })
-          if (v.reload) location.replace('/login')
-          else accounts('modes', '저장했습니다.')
-        } catch (err) {
-          accountError(err.message)
-        }
-      }
+      renderLoginModes(box, modes, owner)
     } else {
-      if (users.length) make('span', 'st-title', '자체 계정 ' + users.length + '개', box)
-      const card = make('div', 'st-card', null, box)
-      for (const u of users) {
-        const b = make('button', 'st-row acctUser', null, card)
-        b.type = 'button'
-        b.disabled = !owner && u.role === 'admin'
-        make('span', 'acct-face', u.name.slice(0, 1).toUpperCase(), b)
-        const who = make('span', 'acct-who', null, b)
-        make('b', '', u.name, who)
-        make('small', '', roleLabel[u.role], who)
-        const state = !u.active ? '비활성' : u.reset ? '첫 로그인 대기' : '활성'
-        make('em', 'acct-state' + (u.active && !u.reset ? ' on' : ''), state, b)
-        make('i', '', '›', b)
-        b.onclick = () => editAccount(u, owner)
-      }
-      if (!users.length) {
-        card.remove()
-        make('p', 'st-foot', '등록된 자체 계정이 없습니다.', box)
-      }
-      const add = make('button', 'acct-add', '＋ 자체 계정 추가', box)
-      add.type = 'button'
-      add.onclick = () => editAccount(null, owner)
-      make('p', 'st-foot', 'DSM 계정은 Synology에서 관리합니다.', box)
+      renderMembers(box, users, owner)
     }
     if (note) {
       const ok = document.createElement('p')

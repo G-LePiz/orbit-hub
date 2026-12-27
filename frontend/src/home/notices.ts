@@ -1,3 +1,55 @@
+function noticeEditors(panel: HTMLElement, state: NoticeSettings) {
+  make('h3', '', '외부 채널', panel)
+  make(
+    'p',
+    '',
+    '활성화하면 항목명과 발생 사유가 외부로 전송됩니다. 저장과 테스트는 소유자 로그인 후 30분 이내에 가능합니다.',
+    panel,
+  )
+  return (Object.keys(noticeChannels) as NoticeChannel[]).map((name) => ({
+    name,
+    ...channelEditor(panel, name, state.routes[name]),
+  }))
+}
+function noticeLevels(panel: HTMLElement, policy: NoticeSettings['policy']) {
+  const levels = { ...policy.levels }
+  const grid = make('div', 'noticeCard noticeLevels', null, panel)
+  for (const [key, label] of Object.entries(noticeGroups)) {
+    const row = make('div', '', null, grid)
+    make('b', '', label, row)
+    const options = make('div', 'options', null, row)
+    options.setAttribute('role', 'group')
+    options.setAttribute('aria-label', label + ' 알림')
+    ;['주의 이상', '위험만', '끄기'].forEach((title, i) => {
+      const b = make('button', '', title, options)
+      b.setAttribute('aria-pressed', String(levels[key] === i + 1))
+      b.onclick = () => {
+        levels[key] = i + 1
+        for (const el of options.children) el.setAttribute('aria-pressed', String(el === b))
+      }
+    })
+  }
+  return { levels, grid }
+}
+function noticeTiming(panel: HTMLElement, policy: NoticeSettings['policy']) {
+  const timing = make('div', 'noticeCard noticeContent', null, panel)
+  const recovery = noticeToggle(timing, '복구 알림 · 정상 상태 10분 유지 시', policy.recovery)
+  const quiet = noticeToggle(timing, '방해 금지 · 한국 시간', policy.quiet)
+  const times = make('div', 'noticeTimes', null, timing)
+  const start = noticeInput(times, '시작', 'time', policy.start)
+  const end = noticeInput(times, '종료', 'time', policy.end)
+  times.hidden = !quiet.checked
+  quiet.onchange = () => {
+    times.hidden = !quiet.checked
+  }
+  make(
+    'p',
+    '',
+    '방해 금지 중에는 위험 알림도 보류하고 종료 후 최신 상태를 확인합니다. 테스트와 업데이트 안내는 제외됩니다.',
+    timing,
+  )
+  return { quiet, start, end, recovery }
+}
 const noticeGroups = {
   system: '시스템',
   disk: '디스크 · 볼륨',
@@ -144,54 +196,13 @@ function renderNotices(panel: HTMLElement, state: NoticeSettings, feedback = '',
     'NAS 상태 알림에 공통으로 적용됩니다. 감지 기록은 알림 센터에 계속 남습니다.',
     panel,
   )
-  const levels = { ...policy.levels }
-  const grid = make('div', 'noticeCard noticeLevels', null, panel)
-  for (const [key, label] of Object.entries(noticeGroups)) {
-    const row = make('div', '', null, grid)
-    make('b', '', label, row)
-    const options = make('div', 'options', null, row)
-    options.setAttribute('role', 'group')
-    options.setAttribute('aria-label', label + ' 알림')
-    ;['주의 이상', '위험만', '끄기'].forEach((title, i) => {
-      const b = make('button', '', title, options)
-      b.setAttribute('aria-pressed', String(levels[key] === i + 1))
-      b.onclick = () => {
-        levels[key] = i + 1
-        for (const el of options.children) el.setAttribute('aria-pressed', String(el === b))
-      }
-    })
-  }
-  const timing = make('div', 'noticeCard noticeContent', null, panel)
-  const recovery = noticeToggle(timing, '복구 알림 · 정상 상태 10분 유지 시', policy.recovery)
-  const quiet = noticeToggle(timing, '방해 금지 · 한국 시간', policy.quiet)
-  const times = make('div', 'noticeTimes', null, timing)
-  const start = noticeInput(times, '시작', 'time', policy.start)
-  const end = noticeInput(times, '종료', 'time', policy.end)
-  times.hidden = !quiet.checked
-  quiet.onchange = () => {
-    times.hidden = !quiet.checked
-  }
-  make(
-    'p',
-    '',
-    '방해 금지 중에는 위험 알림도 보류하고 종료 후 최신 상태를 확인합니다. 테스트와 업데이트 안내는 제외됩니다.',
-    timing,
-  )
+  const { levels, grid } = noticeLevels(panel, policy)
+  const { quiet, start, end, recovery } = noticeTiming(panel, policy)
   const push = make('button', 'link', '이 기기 브라우저 푸시 설정 ›', panel)
   push.onclick = () => {
     if (!dirty || confirm('저장하지 않은 변경 사항을 취소할까요?')) pushSettings()
   }
-  make('h3', '', '외부 채널', panel)
-  make(
-    'p',
-    '',
-    '활성화하면 항목명과 발생 사유가 외부로 전송됩니다. 저장과 테스트는 소유자 로그인 후 30분 이내에 가능합니다.',
-    panel,
-  )
-  const editors = (Object.keys(noticeChannels) as NoticeChannel[]).map((name) => ({
-    name,
-    ...channelEditor(panel, name, state.routes[name]),
-  }))
+  const editors = noticeEditors(panel, state)
   const content = document.createElement('div')
   content.className = 'noticeScroll'
   content.append(...panel.childNodes)

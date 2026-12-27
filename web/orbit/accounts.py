@@ -231,78 +231,8 @@ class Accounts:
                 if not active_profile(sid, c):
                     return self.reply(401)
                 if self.path == '/api/accounts/modes':
-                    m = modes(c)
-                    if type(a.get('dsm')) is not bool or type(a.get('local')) is not bool:
-                        return self.reply(400)
-                    if not owner(p) and not (
-                        p.get('local') and a['dsm'] and a['local'] == m['local']
-                    ):
-                        return self.reply(403)
-                    c.execute('UPDATE modes SET dsm=?,local=?', (a['dsm'], a['local']))
-                    require(
-                        checked_modes(c),
-                        '로그인을 완료한 자체 관리자를 먼저 준비하세요. 두 방식을 모두 끌 수 없습니다.',
-                    )
-                    log_event(c, '관리', p['name'], '로그인 방식 변경')
-                    c.commit()
-                    with lock:
-                        for k, v in list(sessions.items()):
-                            if not a['local' if v.get('local') else 'dsm']:
-                                sessions.pop(k, None)
-                        if not a['dsm']:
-                            flows.clear()
-                    return self.response(reload=not a['local' if p.get('local') else 'dsm'])
-                name = a.get('name')
-                require(
-                    isinstance(name, str) and re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,39}', name),
-                    '아이디는 영문 소문자 또는 숫자로 시작하는 3~40자입니다.',
-                )
-                require(
-                    name not in [n.lower() for n in settings()['users']],
-                    'DSM 등록 계정과 다른 아이디를 사용하세요.',
-                )
-                old = member(c, name)
-                role = a.get('role')
-                require(role in ('admin', 'user', 'viewer') and type(a.get('active')) is bool)
-                if (role == 'admin' or (old and old['role'] == 'admin')) and not owner(p):
-                    return self.reply(403)
-                require(
-                    a.get('version') == (old['version'] if old else 0),
-                    '계정 정보가 변경됐습니다. 목록을 다시 열어주세요.',
-                )
-                apps = a.get('apps')
-                require(
-                    isinstance(apps, list) and all(type(i) is int and i in APP_IDS for i in apps)
-                )
-                pw = a.get('password', '')
-                require(
-                    type(pw) is str and ((old and not pw) or valid_password(pw)),
-                    '임시 비밀번호는 8~128자로 서로 다른 문자 5개 이상을 사용하세요.',
-                )
-                secret = hash_password(pw) if pw else old['secret']
-                verified = int(
-                    bool(old and old['verified'] and not pw and role == old['role'] and a['active'])
-                )
-                c.execute(
-                    'INSERT INTO members VALUES(?,?,?,?,?,?,?,?) ON CONFLICT (name) DO UPDATE SET role=excluded.role,apps=excluded.apps,active=excluded.active,secret=excluded.secret,reset=excluded.reset,version=excluded.version,verified=excluded.verified',
-                    (
-                        name,
-                        role,
-                        json.dumps(sorted(set(apps))),
-                        a['active'],
-                        secret,
-                        1 if pw else old['reset'],
-                        a['version'] + 1,
-                        verified,
-                    ),
-                )
-                require(
-                    checked_modes(c),
-                    'DSM 로그인을 먼저 켜세요. 마지막 자체 관리자를 변경할 수 없습니다.',
-                )
-                log_event(c, '관리', p['name'], ('생성 ' if not old else '변경 ') + name)
-                c.commit()
-                return self.response()
+                    return self._update_login_modes(c, p, a)
+                return self._save_member(c, p, a)
         except (ValueError, TypeError, RecursionError) as err:
             return self.response(
                 400,
@@ -313,14 +243,80 @@ class Accounts:
         except (DBError, OSError):
             return self.reply(503)
 
-    def sso_settings(self, c, p, a):
-        """Connects DSM sign-in from the settings screen. Owner only; the secret is never sent back."""
-        if not owner(p):
-            return self.response(403, error='DSM 로그인 연결은 소유자만 할 수 있습니다.')
-        action = a.get('action')
-        from_file = (ROOT / 'oidc.json').is_file()
-        linked = None if from_file else saved_sso()
-        if action == 'get' and from_file:
+    def _update_login_modes(self, c, p, a):
+        m = modes(c)
+        if type(a.get('dsm')) is not bool or type(a.get('local')) is not bool:
+            return self.reply(400)
+        if not owner(p) and not (p.get('local') and a['dsm'] and a['local'] == m['local']):
+            return self.reply(403)
+        c.execute('UPDATE modes SET dsm=?,local=?', (a['dsm'], a['local']))
+        require(
+            checked_modes(c),
+            '로그인을 완료한 자체 관리자를 먼저 준비하세요. 두 방식을 모두 끌 수 없습니다.',
+        )
+        log_event(c, '관리', p['name'], '로그인 방식 변경')
+        c.commit()
+        with lock:
+            for k, v in list(sessions.items()):
+                if not a['local' if v.get('local') else 'dsm']:
+                    sessions.pop(k, None)
+            if not a['dsm']:
+                flows.clear()
+        return self.response(reload=not a['local' if p.get('local') else 'dsm'])
+
+    def _save_member(self, c, p, a):
+        name = a.get('name')
+        require(
+            isinstance(name, str) and re.fullmatch(r'[a-z0-9][a-z0-9._-]{2,39}', name),
+            '아이디는 영문 소문자 또는 숫자로 시작하는 3~40자입니다.',
+        )
+        require(
+            name not in [n.lower() for n in settings()['users']],
+            'DSM 등록 계정과 다른 아이디를 사용하세요.',
+        )
+        old = member(c, name)
+        role = a.get('role')
+        require(role in ('admin', 'user', 'viewer') and type(a.get('active')) is bool)
+        if (role == 'admin' or (old and old['role'] == 'admin')) and not owner(p):
+            return self.reply(403)
+        require(
+            a.get('version') == (old['version'] if old else 0),
+            '계정 정보가 변경됐습니다. 목록을 다시 열어주세요.',
+        )
+        apps = a.get('apps')
+        require(isinstance(apps, list) and all(type(i) is int and i in APP_IDS for i in apps))
+        pw = a.get('password', '')
+        require(
+            type(pw) is str and ((old and not pw) or valid_password(pw)),
+            '임시 비밀번호는 8~128자로 서로 다른 문자 5개 이상을 사용하세요.',
+        )
+        secret = hash_password(pw) if pw else old['secret']
+        verified = int(
+            bool(old and old['verified'] and not pw and role == old['role'] and a['active'])
+        )
+        c.execute(
+            'INSERT INTO members VALUES(?,?,?,?,?,?,?,?) ON CONFLICT (name) DO UPDATE SET role=excluded.role,apps=excluded.apps,active=excluded.active,secret=excluded.secret,reset=excluded.reset,version=excluded.version,verified=excluded.verified',
+            (
+                name,
+                role,
+                json.dumps(sorted(set(apps))),
+                a['active'],
+                secret,
+                1 if pw else old['reset'],
+                a['version'] + 1,
+                verified,
+            ),
+        )
+        require(
+            checked_modes(c),
+            'DSM 로그인을 먼저 켜세요. 마지막 자체 관리자를 변경할 수 없습니다.',
+        )
+        log_event(c, '관리', p['name'], ('생성 ' if not old else '변경 ') + name)
+        c.commit()
+        return self.response()
+
+    def _sso_summary(self, from_file, linked):
+        if from_file:
             # What is connected, for reading only. The secret stays in the file.
             try:
                 app = str(settings().get('id') or '')
@@ -333,17 +329,26 @@ class Accounts:
                 id=app,
                 ready=bool(app) and sso_ready(),
             )
+        names = (linked or {}).get('users', {})
+        boss = (linked or {}).get('owner') or ''
+        return self.response(
+            source='screen' if linked else '',
+            callback=CALLBACK,
+            sso=(linked or {}).get('sso') or _site['sso'] or _site['dsm'],
+            id=(linked or {}).get('id', ''),
+            owner=boss,
+            users=sorted(n for n in names if n != boss),
+        )
+
+    def sso_settings(self, c, p, a):
+        """Connects DSM sign-in from the settings screen. Owner only; the secret is never sent back."""
+        if not owner(p):
+            return self.response(403, error='DSM 로그인 연결은 소유자만 할 수 있습니다.')
+        action = a.get('action')
+        from_file = (ROOT / 'oidc.json').is_file()
+        linked = None if from_file else saved_sso()
         if action == 'get':
-            names = (linked or {}).get('users', {})
-            boss = (linked or {}).get('owner') or ''
-            return self.response(
-                source='screen' if linked else '',
-                callback=CALLBACK,
-                sso=(linked or {}).get('sso') or _site['sso'] or _site['dsm'],
-                id=(linked or {}).get('id', ''),
-                owner=boss,
-                users=sorted(n for n in names if n != boss),
-            )
+            return self._sso_summary(from_file, linked)
         if action not in ('save', 'remove'):
             return self.reply(400)
         if from_file:

@@ -1,3 +1,79 @@
+function renderSeasonMarks({ compact, moving, sec, s, amp, g, w, h, dark, pal }) {
+  const marks = compact
+    ? [
+        [0.59, 0.19, 7, -0.65],
+        [0.68, 0.65, 5, 0.5],
+        [0.94, 0.19, 5, -0.3],
+      ]
+    : [
+        [0.43, 0.67, 6, 0.52],
+        [0.56, 0.24, 9, -0.65],
+        [0.69, 0.53, 6, 1.1],
+        [0.74, 0.16, 4, 0.3],
+        [0.94, 0.28, 8, 0.64],
+        [0.97, 0.72, 5, -0.5],
+      ]
+  const count = moving ? Math.ceil(marks.length * [0, 0.7, 1.45, 2.4][intensity]) : marks.length
+  for (let j = 0; j < count; j++) {
+    const [x, y, size, angle] = marks[j % marks.length],
+      speed = 0.65 + size * 0.055
+    const phase =
+      (y + Math.floor(j / marks.length) * 0.38 + sec * (s === 1 ? 0.026 : 0.043) * speed * amp) % 1
+    const dx = (j >= marks.length ? -0.045 : 0) + 0.024 * amp * Math.sin(sec * 0.56 + j * 3)
+    g.save()
+    g.translate((x + dx) * w, moving ? (s === 1 ? 1 - phase : phase) * (h + 24) - 12 : y * h)
+    g.rotate(angle + amp * (s === 3 ? sec * 0.22 : Math.sin(j + sec * 0.83) * 0.95))
+    g.scale(size, size)
+    g.globalAlpha = dark ? 0.52 : 0.58
+    g.fillStyle = dark ? pal[0] : pal[1]
+    g.strokeStyle = dark ? '#e3f4ff' : pal[2]
+    g.lineWidth = 0.105
+    g.lineCap = 'round'
+    if (s === 0) {
+      g.beginPath()
+      g.moveTo(0, 1)
+      g.bezierCurveTo(-1.1, 0.16, -0.63, -1.45, -0.05, -0.66)
+      g.bezierCurveTo(0.43, -1.45, 1.04, -0.06, 0, 1)
+      g.fill()
+    } else if (s === 1) {
+      g.fillStyle = '#ffffff'
+      g.beginPath()
+      g.arc(0, 0, 0.52, 0, 7)
+      g.fill()
+      g.beginPath()
+      g.arc(0, 0, 1.12, 0, 7)
+      g.globalAlpha = 0.25
+      g.fill()
+    } else if (s === 2) {
+      g.beginPath()
+      g.moveTo(0, 1)
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI * 0.72 + i * Math.PI * 0.16,
+          r = i % 2 ? 0.42 : 1
+        g.lineTo(Math.sin(a) * r, -Math.cos(a) * r)
+      }
+      g.closePath()
+      g.fill()
+      g.beginPath()
+      g.moveTo(0, 0.44)
+      g.lineTo(0, 1.38)
+      g.stroke()
+    } else {
+      for (let k = 0; k < 6; k++) {
+        g.rotate(Math.PI / 3)
+        g.beginPath()
+        g.moveTo(0, 0)
+        g.lineTo(0, 1)
+        g.moveTo(-0.24, 0.56)
+        g.lineTo(0, 0.77)
+        g.lineTo(0.24, 0.56)
+        g.stroke()
+      }
+    }
+    g.restore()
+  }
+  g.globalAlpha = 1
+}
 const seasons = ['봄', '여름', '가을', '겨울'],
   times = ['아침', '낮', '노을', '밤']
 let manual = null,
@@ -149,80 +225,7 @@ function sky() {
     g.fill()
   }
   g.restore()
-  const marks = compact
-    ? [
-        [0.59, 0.19, 7, -0.65],
-        [0.68, 0.65, 5, 0.5],
-        [0.94, 0.19, 5, -0.3],
-      ]
-    : [
-        [0.43, 0.67, 6, 0.52],
-        [0.56, 0.24, 9, -0.65],
-        [0.69, 0.53, 6, 1.1],
-        [0.74, 0.16, 4, 0.3],
-        [0.94, 0.28, 8, 0.64],
-        [0.97, 0.72, 5, -0.5],
-      ]
-  const count = moving ? Math.ceil(marks.length * [0, 0.7, 1.45, 2.4][intensity]) : marks.length
-  for (let j = 0; j < count; j++) {
-    const [x, y, size, angle] = marks[j % marks.length],
-      speed = 0.65 + size * 0.055
-    const phase =
-      (y + Math.floor(j / marks.length) * 0.38 + sec * (s === 1 ? 0.026 : 0.043) * speed * amp) % 1
-    const dx = (j >= marks.length ? -0.045 : 0) + 0.024 * amp * Math.sin(sec * 0.56 + j * 3)
-    g.save()
-    g.translate((x + dx) * w, moving ? (s === 1 ? 1 - phase : phase) * (h + 24) - 12 : y * h)
-    g.rotate(angle + amp * (s === 3 ? sec * 0.22 : Math.sin(j + sec * 0.83) * 0.95))
-    g.scale(size, size)
-    g.globalAlpha = dark ? 0.52 : 0.58
-    g.fillStyle = dark ? pal[0] : pal[1]
-    g.strokeStyle = dark ? '#e3f4ff' : pal[2]
-    g.lineWidth = 0.105
-    g.lineCap = 'round'
-    if (s === 0) {
-      g.beginPath()
-      g.moveTo(0, 1)
-      g.bezierCurveTo(-1.1, 0.16, -0.63, -1.45, -0.05, -0.66)
-      g.bezierCurveTo(0.43, -1.45, 1.04, -0.06, 0, 1)
-      g.fill()
-    } else if (s === 1) {
-      g.fillStyle = '#ffffff'
-      g.beginPath()
-      g.arc(0, 0, 0.52, 0, 7)
-      g.fill()
-      g.beginPath()
-      g.arc(0, 0, 1.12, 0, 7)
-      g.globalAlpha = 0.25
-      g.fill()
-    } else if (s === 2) {
-      g.beginPath()
-      g.moveTo(0, 1)
-      for (let i = 0; i < 10; i++) {
-        const a = -Math.PI * 0.72 + i * Math.PI * 0.16,
-          r = i % 2 ? 0.42 : 1
-        g.lineTo(Math.sin(a) * r, -Math.cos(a) * r)
-      }
-      g.closePath()
-      g.fill()
-      g.beginPath()
-      g.moveTo(0, 0.44)
-      g.lineTo(0, 1.38)
-      g.stroke()
-    } else {
-      for (let k = 0; k < 6; k++) {
-        g.rotate(Math.PI / 3)
-        g.beginPath()
-        g.moveTo(0, 0)
-        g.lineTo(0, 1)
-        g.moveTo(-0.24, 0.56)
-        g.lineTo(0, 0.77)
-        g.lineTo(0.24, 0.56)
-        g.stroke()
-      }
-    }
-    g.restore()
-  }
-  g.globalAlpha = 1
+  renderSeasonMarks({ compact, moving, sec, s, amp, g, w, h, dark, pal })
 }
 setInterval(() => {
   if (!manual && nowScene().join('-') !== last) sky()

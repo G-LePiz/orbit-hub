@@ -10,7 +10,7 @@
 ## 작성 규칙
 
 - UTF-8과 LF를 사용합니다. TypeScript, HTML, CSS는 두 칸, Python은 네 칸으로 들여씁니다. 줄 길이는 100자를 기준으로 합니다. 긴 URL, SVG 경로, 문자열은 의미를 보존합니다.
-- 함수는 50줄, 파일은 300줄을 넘을 때 책임을 나눌 수 있는지 검토합니다. 한 가지 역할을 하는 함수는 분량만으로 쪼개지 않습니다.
+- 함수는 50줄, 파일은 300줄을 넘을 때 책임을 나눌 수 있는지 검토합니다. 100줄을 넘는 함수는 CI에서 검사합니다. TypeScript는 주석과 빈 줄을 제외합니다. 한 가지 역할을 하는 함수는 분량만으로 쪼개지 않습니다.
 - TypeScript는 camelCase, Python은 snake_case, 타입은 PascalCase, 공통 상수는 UPPER_SNAKE_CASE를 사용합니다. 시간과 용량은 단위를 명시합니다.
 - API와 저장 데이터는 타입을 먼저 정하고 외부 입력은 런타임에도 검증합니다. 예외는 처리할 수 있는 경계에서 잡고 사용자에게 비밀 정보가 노출되지 않도록 합니다.
 - 중복된 규칙은 공통 모듈로 추출합니다. 권한, 잠금, 단위 변환과 같은 주의점은 이유를 한국어 주석으로 남깁니다.
@@ -24,6 +24,7 @@
 python -m pip install ruff==0.14.10
 python -m ruff format .
 python -m ruff check .
+python .github/check_functions.py
 cd frontend
 npm ci
 npm run format

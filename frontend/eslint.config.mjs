@@ -15,6 +15,11 @@ export default tseslint.config(
     files: ['src/**/*.ts'],
     languageOptions: { sourceType: 'script' },
     rules: {
+      // 화면 초기화용 즉시 실행 함수와 내부 함수도 검사합니다.
+      'max-lines-per-function': [
+        'error',
+        { max: 100, skipComments: true, skipBlankLines: true, IIFEs: true },
+      ],
       // 각 HTML 템플릿이 여러 클래식 스크립트를 한 스코프에서 실행합니다.
       '@typescript-eslint/no-unused-vars': [
         'error',

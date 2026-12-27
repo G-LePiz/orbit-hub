@@ -319,125 +319,98 @@ def smart_alerts(now, note):
     sensors['smart'] = output
 
 
-def assess(d, now, hw, db_notes=()):
+def record_change(now, k, level, title, reason, advice):
+    active = health['active']
+    prev = active.get(k)
+    if (prev or {}).get('level', 0) == level:
+        return
+    health['seq'] += 1
+    item = dict(
+        id=health['seq'],
+        key=k,
+        level=level,
+        title=title,
+        reason=reason,
+        advice=advice,
+        time=now,
+        start=prev['start'] if prev else now,
+    )
+    if level:
+        active[k] = item
+    else:
+        active.pop(k)
+    health['events'].insert(0, item)
+    del health['events'][100:]
+
+
+def duration(now, k, on):
+    if not on:
+        timers.pop(k, None)
+        return 0
+    return now - timers.setdefault(k, now)
+
+
+def assess_metric(now, note, k, name, x, advice):
+    cfg = health['config']
+    active = health['active']
+    if x is None:
+        return
+    a, b = cfg[k]
+    unit = '°C' if k == 'temp' else '%'
+    level = 2 if x >= b else 1 if x >= a else 0
+    if k == 'cpu':
+        delay = cfg['minutes'] * 60
+        w = duration(now, 'warn', x >= a)
+        c = duration(now, 'crit', x >= b)
+        previous = active.get(k, {}).get('level', 0)
+        level = (
+            2
+            if c >= delay or (previous == 2 and x >= b)
+            else 1
+            if w >= delay or (previous and x >= a)
+            else 0
+        )
+    note(
+        k,
+        level,
+        name,
+        f'{x:.1f}{unit} · 주의 {a}{unit} / 위험 {b}{unit}'
+        + (f' · {cfg["minutes"]}분 지속 기준' if k == 'cpu' else ''),
+        advice,
+    )
+
+
+def assess_hardware(hw, now, note, metric):
+    sensors.update(hw)
+    if 'ops' in hw:
+        protection_notes(hw['ops'], note)
+    smart_alerts(now, note)
+    metric('temp', 'CPU 온도', hw['temp'], '통풍구와 냉각 팬의 작동 상태를 확인하세요.')
+    for name, n in hw['raid'].items():
+        note(
+            'raid:' + name,
+            2 if n else 0,
+            'RAID ' + name,
+            '부족한 구성 장치 ' + str(n) + '개',
+            'DSM 저장소 관리자에서 스토리지 풀 상태와 백업을 확인하세요.',
+        )
+    for name, state in hw['disk'].items():
+        if state in ('offline', 'blocked', 'transport-offline', 'running'):
+            note(
+                'disk:' + name,
+                0 if state == 'running' else 2,
+                '디스크 ' + name,
+                state,
+                'DSM 저장소 관리자에서 드라이브 연결과 상태를 확인하세요.',
+            )
+
+
+def assess_containers(now, d, note):
     active = health['active']
     cfg = health['config']
-
-    def note(k, level, title, reason, advice):
-        prev = active.get(k)
-        if (prev or {}).get('level', 0) == level:
-            return
-        health['seq'] += 1
-        item = dict(
-            id=health['seq'],
-            key=k,
-            level=level,
-            title=title,
-            reason=reason,
-            advice=advice,
-            time=now,
-            start=prev['start'] if prev else now,
-        )
-        if level:
-            active[k] = item
-        else:
-            active.pop(k)
-        health['events'].insert(0, item)
-        del health['events'][100:]
-
-    for item in db_notes:
-        note(*item)
-
-    def duration(k, on):
-        if not on:
-            timers.pop(k, None)
-            return 0
-        return now - timers.setdefault(k, now)
-
-    def metric(k, name, x, advice):
-        if x is None:
-            return
-        a, b = cfg[k]
-        unit = '°C' if k == 'temp' else '%'
-        level = 2 if x >= b else 1 if x >= a else 0
-        if k == 'cpu':
-            delay = cfg['minutes'] * 60
-            w = duration('warn', x >= a)
-            c = duration('crit', x >= b)
-            previous = active.get(k, {}).get('level', 0)
-            level = (
-                2
-                if c >= delay or (previous == 2 and x >= b)
-                else 1
-                if w >= delay or (previous and x >= a)
-                else 0
-            )
-        note(
-            k,
-            level,
-            name,
-            f'{x:.1f}{unit} · 주의 {a}{unit} / 위험 {b}{unit}'
-            + (f' · {cfg["minutes"]}분 지속 기준' if k == 'cpu' else ''),
-            advice,
-        )
-
-    if hw is not None:
-        sensors.update(hw)
-        if 'ops' in hw:
-            protection_notes(hw['ops'], note)
-        smart_alerts(now, note)
-        metric('temp', 'CPU 온도', hw['temp'], '통풍구와 냉각 팬의 작동 상태를 확인하세요.')
-        for name, n in hw['raid'].items():
-            note(
-                'raid:' + name,
-                2 if n else 0,
-                'RAID ' + name,
-                '부족한 구성 장치 ' + str(n) + '개',
-                'DSM 저장소 관리자에서 스토리지 풀 상태와 백업을 확인하세요.',
-            )
-        for name, state in hw['disk'].items():
-            if state in ('offline', 'blocked', 'transport-offline', 'running'):
-                note(
-                    'disk:' + name,
-                    0 if state == 'running' else 2,
-                    '디스크 ' + name,
-                    state,
-                    'DSM 저장소 관리자에서 드라이브 연결과 상태를 확인하세요.',
-                )
-    gap = duration('feed', not d)
-    note(
-        'feed',
-        2 if gap >= 120 else 1 if gap >= 15 else 0,
-        'NAS 상태 수집',
-        '상태 데이터 수신 ' + ('지연' if not d else '재개'),
-        'Orbit Hub 수집 컨테이너 상태를 확인하세요.',
-    )
-    if not d or d.get('cpu') is None or now - timers.get('last', now) > 20:
-        timers.pop('warn', None)
-        timers.pop('crit', None)
-    if not d:
-        return
-    timers['last'] = now
-    metric(
-        'cpu',
-        'CPU 사용률',
-        d.get('cpu'),
-        '리소스 모니터에서 CPU 사용량이 높은 프로세스를 확인하세요.',
-    )
-    for k, name in [('memory', '메모리'), ('volume1', '첫 번째 볼륨'), ('storage', '두 번째 볼륨')]:
-        if d.get(k):
-            used, total = d[k]
-            metric(
-                k,
-                name + ' 사용률',
-                100 * used / total,
-                '실행 중인 패키지의 메모리 사용량을 확인하세요.'
-                if k == 'memory'
-                else '저장소 관리자에서 여유 공간과 스냅샷 사용량을 확인하세요.',
-            )
     rows = d.get('containers')
     missing = not d.get('volume1') or rows is None
-    wait = duration('host', missing)
+    wait = duration(now, 'host', missing)
     note(
         'host',
         1 if wait >= 15 else 0,
@@ -473,6 +446,52 @@ def assess(d, now, hw, db_notes=()):
             'Docker · ' + reason,
             'Container Manager에서 실행 상태와 최근 로그를 확인하세요.',
         )
+
+
+def assess(d, now, hw, db_notes=()):
+    def note(*args):
+        record_change(now, *args)
+
+    def metric(*args):
+        assess_metric(now, note, *args)
+
+    for item in db_notes:
+        note(*item)
+
+    if hw is not None:
+        assess_hardware(hw, now, note, metric)
+    gap = duration(now, 'feed', not d)
+    note(
+        'feed',
+        2 if gap >= 120 else 1 if gap >= 15 else 0,
+        'NAS 상태 수집',
+        '상태 데이터 수신 ' + ('지연' if not d else '재개'),
+        'Orbit Hub 수집 컨테이너 상태를 확인하세요.',
+    )
+    if not d or d.get('cpu') is None or now - timers.get('last', now) > 20:
+        timers.pop('warn', None)
+        timers.pop('crit', None)
+    if not d:
+        return
+    timers['last'] = now
+    metric(
+        'cpu',
+        'CPU 사용률',
+        d.get('cpu'),
+        '리소스 모니터에서 CPU 사용량이 높은 프로세스를 확인하세요.',
+    )
+    for k, name in [('memory', '메모리'), ('volume1', '첫 번째 볼륨'), ('storage', '두 번째 볼륨')]:
+        if d.get(k):
+            used, total = d[k]
+            metric(
+                k,
+                name + ' 사용률',
+                100 * used / total,
+                '실행 중인 패키지의 메모리 사용량을 확인하세요.'
+                if k == 'memory'
+                else '저장소 관리자에서 여유 공간과 스냅샷 사용량을 확인하세요.',
+            )
+    assess_containers(now, d, note)
 
 
 def health_snapshot(admin):

@@ -110,6 +110,30 @@ def public():
     return dict(policy=config['policy'], routes=routes, revision=config['revision'])
 
 
+def save_settings(body):
+    # 호출자가 LOCK을 보유한 상태에서 파일 저장 성공 후에만 메모리 설정을 교체합니다.
+    raw = body['routes']
+    if not isinstance(raw, dict) or set(raw) != set(CHANNELS):
+        raise ValueError
+    routes = {k: checked_route(k, raw[k], config['routes'][k]) for k in CHANNELS}
+    updated = dict(
+        policy=checked_policy(body['policy']),
+        routes=routes,
+        revision=config['revision'] + 1,
+    )
+    keep = {k: v for k, v in progress.items() if routes[k] == config['routes'][k]}
+    from .health import health, health_lock
+
+    with health_lock:
+        for k in CHANNELS:
+            if routes[k]['enabled'] and k not in keep:
+                keep[k] = {'cursor': health['seq']}
+    persist(updated, keep)
+    config.update(updated)
+    progress.clear()
+    progress.update(keep)
+
+
 def action(handler):
     with closing(db()) as c:
         profile = active_profile(handler.getcookie(SID), c)
@@ -135,26 +159,7 @@ def action(handler):
             if body.get('revision') != config['revision']:
                 return handler.reply(409)
             if op == 'save':
-                raw = body['routes']
-                if not isinstance(raw, dict) or set(raw) != set(CHANNELS):
-                    raise ValueError
-                routes = {k: checked_route(k, raw[k], config['routes'][k]) for k in CHANNELS}
-                updated = dict(
-                    policy=checked_policy(body['policy']),
-                    routes=routes,
-                    revision=config['revision'] + 1,
-                )
-                keep = {k: v for k, v in progress.items() if routes[k] == config['routes'][k]}
-                from .health import health, health_lock
-
-                with health_lock:
-                    for k in CHANNELS:
-                        if routes[k]['enabled'] and k not in keep:
-                            keep[k] = {'cursor': health['seq']}
-                persist(updated, keep)
-                config.update(updated)
-                progress.clear()
-                progress.update(keep)
+                save_settings(body)
                 return handler.response(**public())
             if op != 'test' or body.get('channel') not in CHANNELS:
                 raise ValueError

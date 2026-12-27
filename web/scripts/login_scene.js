@@ -1,13 +1,22 @@
 // Generated from frontend/src/login/login_scene.ts — npm run build
 function draw() {
   const cv = document.querySelector("canvas"), w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio, Math.sqrt(44e5 / (w * h)));
-  let c = cv.getContext("2d");
+  const c = cv.getContext("2d");
   cv.width = w * d;
   cv.height = h * d;
   c.scale(d, d);
   const mobile = w <= 830, X = mobile ? w * 0.5 : Math.min(w * 0.307, (w * 0.94 - 400) * 0.5), Y = mobile ? Math.min(170, h * 0.184) : h * 0.418, R = mobile ? Math.min(w * 0.155, h * 0.078) : Math.min(w * 0.102, h * 0.165, (w * 0.94 - 400) * 0.195), L = mobile ? Y + R * 2.45 : h * 0.717;
-  let seed = 453;
-  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, tau = Math.PI * 2;
+  const scene = { cv, c, w, h, d, mobile, X, Y, R, L };
+  const random = { seed: 453 };
+  const rand = () => (random.seed = random.seed * 16807 % 2147483647) / 2147483647;
+  const brush = loginBrush(c, w, h);
+  paintLoginSky(scene, brush, random, rand);
+  paintLoginLandscape(scene, brush, rand);
+  const planet = paintLoginPlanet(scene);
+  animateSatellites(planet, R, tau);
+}
+const tau = Math.PI * 2;
+function loginBrush(c, w, h) {
   function grad(g, stops) {
     stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
     return g;
@@ -25,6 +34,9 @@ function draw() {
     c.fillStyle = col;
     c.fill();
   }
+  return { grad, rect, glow, dot };
+}
+function paintLoginSky({ c, L, w, X, R, Y, mobile }, { rect, grad, glow, dot }, random, rand) {
   rect(grad(c.createLinearGradient(0, 0, 0, L), ["#658ee5", "#98bcfa", "#c8ddff", "#ffe4d9"]));
   glow(w * 0.9, L * 0.4, w * 0.68, ["#a0e8f9", "#b9ebff88", "#cdeeff00"]);
   glow(X, L, R * 3.6, ["#fff9e5", "#ffede9ab", "#ffecdf00"]);
@@ -47,7 +59,7 @@ function draw() {
     });
     stars.append(s);
   }
-  const saved = seed;
+  const saved = random.seed;
   for (const [a, b, r] of [
     [-1.55, -0.67, 0.056],
     [1.13, -1.43, 0.044],
@@ -58,7 +70,9 @@ function draw() {
     star(X + a * R, Y + b * R, Math.max(3, R * r), true);
   for (let j = 0; j < (mobile ? 12 : 29); j++)
     star(rand() * w, rand() * L * 0.78, 0.7 + rand() * 0.9, false);
-  seed = saved;
+  random.seed = saved;
+}
+function paintLoginLandscape({ cv, c, L, w, h, X, R }, { rect, grad, glow }, rand) {
   function terrain(n, base, amp, col, end) {
     const a = Array.from({ length: 1500 }, rand);
     function interp(u) {
@@ -106,6 +120,8 @@ function draw() {
     for (let j = 0; j < 3; j++) pixels.data[i + j] += v;
   }
   c.putImageData(pixels, 0, 0);
+}
+function paintLoginPlanet({ X, Y, R, d }) {
   const orb = document.getElementById("planet"), ow = R * 5.4, oh = R * 3.6;
   Object.assign(orb.style, {
     width: ow + "px",
@@ -115,7 +131,8 @@ function draw() {
   });
   orb.width = Math.ceil(ow * d);
   orb.height = Math.ceil(oh * d);
-  c = orb.getContext("2d");
+  const c = orb.getContext("2d");
+  const { dot, grad, glow } = loginBrush(c, ow, oh);
   c.scale(d, d);
   c.save();
   c.translate(ow / 2, oh / 2);
@@ -161,6 +178,9 @@ function draw() {
   ring(1.95, 0.56, 0, Math.PI, "#ffffff", 0.023);
   c.shadowBlur = c.shadowOffsetY = 0;
   c.restore();
+  return orb;
+}
+function animateSatellites(orb, R, tau2) {
   const layer = document.getElementById("satellites");
   layer.style.cssText = orb.style.cssText;
   layer.replaceChildren();
@@ -173,7 +193,7 @@ function draw() {
     layer.append(el);
     el.style.width = el.style.height = 2 * r * R + "px";
     return function(s) {
-      const angle = t + s * tau / sec, x = a * Math.cos(angle), y = b * Math.sin(angle);
+      const angle = t + s * tau2 / sec, x = a * Math.cos(angle), y = b * Math.sin(angle);
       el.style.transform = "translate(-50%,-50%) rotate(-.44rad) translate(" + x * R + "px," + y * R + "px) scale(" + (1 + 0.13 * Math.sin(angle)) + ")";
       el.style.opacity = String(
         y >= 0 ? 1 : Math.min(1, Math.max(0, (Math.hypot(x, y) - 1 + r) / (2 * r)))

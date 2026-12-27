@@ -1,3 +1,98 @@
+function aggregateTraffic(rows: TrafficPoint[], end: number, k: number) {
+  netPoints = []
+  let prev = 0,
+    peak = 0
+  for (const [t, a, b] of rows) {
+    if (t < netStart || t > end || ![t, a, b].every(Number.isFinite)) continue
+    const time = Math.floor(t / netStep) * netStep,
+      gap = t - prev > (k ? 450 : 15)
+    let p = netPoints.at(-1)
+    if (!p || p.t !== time || gap) {
+      p = { t: time, x: t, to: t, avg: [0, 0], peak: [0, 0], n: 0, gap }
+      netPoints.push(p)
+    }
+    prev = t
+    p.to = Math.min(end, time + netStep)
+    p.x += (t - p.x) / ++p.n
+    ;[a, b].forEach((v, i) => {
+      p.avg[i] += (v - p.avg[i]) / p.n
+      p.peak[i] = Math.max(p.peak[i], v)
+      if (netVisible(i)) peak = Math.max(peak, v)
+    })
+  }
+  return peak
+}
+function trafficCurves() {
+  let svg = '',
+    labels = ''
+  for (const j of [1, 0]) {
+    if (!netVisible(j)) continue
+    const color = j ? 'var(--up)' : 'var(--down)'
+    svg +=
+      '<defs><linearGradient id="netFill' +
+      j +
+      '" x2="0" y2="1"><stop stop-color="' +
+      color +
+      '" stop-opacity=".21"/><stop offset="1" stop-color="' +
+      color +
+      '" stop-opacity=".02"/></linearGradient></defs>'
+    let path = '',
+      x0,
+      lastX,
+      lastY
+    netPoints.forEach((p, i) => {
+      const x = +(netX(p.x) * 6).toFixed(2),
+        y = +netY(p.avg[j]).toFixed(2)
+      if (!path) {
+        x0 = x
+        path = 'M' + x + ' ' + y
+      } else {
+        const dx = (x - lastX) * 0.32
+        path +=
+          'C' +
+          (lastX + dx).toFixed(2) +
+          ' ' +
+          lastY +
+          ' ' +
+          (x - dx).toFixed(2) +
+          ' ' +
+          y +
+          ' ' +
+          x +
+          ' ' +
+          y
+      }
+      if (!netPoints[i + 1] || netPoints[i + 1].gap) {
+        svg +=
+          '<path d="' +
+          path +
+          'L' +
+          x +
+          ' 100H' +
+          x0 +
+          'Z" fill="url(#netFill' +
+          j +
+          ')"/><path d="' +
+          path +
+          '" stroke="' +
+          color +
+          '" stroke-width="2" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        labels +=
+          '<i class="netEnd" style="left:' +
+          x / 6 +
+          '%;top:' +
+          y +
+          '%;background:' +
+          color +
+          '"></i>'
+        path = ''
+      }
+      lastX = x
+      lastY = y
+    })
+  }
+  return { svg, labels }
+}
 const netRange = $('#traffic select'),
   netGraph = $('#graph'),
   netNames = ['다운로드', '업로드']
@@ -142,27 +237,7 @@ function plot() {
     b.setAttribute('aria-pressed', String(netFocus === i))
     if (netFocus < 0) b.removeAttribute('aria-pressed')
   })
-  netPoints = []
-  let prev = 0,
-    peak = 0
-  for (const [t, a, b] of rows) {
-    if (t < netStart || t > end || ![t, a, b].every(Number.isFinite)) continue
-    const time = Math.floor(t / netStep) * netStep,
-      gap = t - prev > (k ? 450 : 15)
-    let p = netPoints.at(-1)
-    if (!p || p.t !== time || gap) {
-      p = { t: time, x: t, to: t, avg: [0, 0], peak: [0, 0], n: 0, gap }
-      netPoints.push(p)
-    }
-    prev = t
-    p.to = Math.min(end, time + netStep)
-    p.x += (t - p.x) / ++p.n
-    ;[a, b].forEach((v, i) => {
-      p.avg[i] += (v - p.avg[i]) / p.n
-      p.peak[i] = Math.max(p.peak[i], v)
-      if (netVisible(i)) peak = Math.max(peak, v)
-    })
-  }
+  const peak = aggregateTraffic(rows, end, k)
   const high = Math.max(1, ...netPoints.flatMap((p) => p.avg.filter((v, i) => netVisible(i))))
   const unit = Math.min(4, Math.floor(Math.log(high * 1.25) / Math.log(1024))),
     factor = 1024 ** unit
@@ -188,72 +263,9 @@ function plot() {
       (i === 4 ? 'none' : '3 4') +
       '" vector-effect="non-scaling-stroke"/>'
   }
-  for (const j of [1, 0]) {
-    if (!netVisible(j)) continue
-    const color = j ? 'var(--up)' : 'var(--down)'
-    svg +=
-      '<defs><linearGradient id="netFill' +
-      j +
-      '" x2="0" y2="1"><stop stop-color="' +
-      color +
-      '" stop-opacity=".21"/><stop offset="1" stop-color="' +
-      color +
-      '" stop-opacity=".02"/></linearGradient></defs>'
-    let path = '',
-      x0,
-      lastX,
-      lastY
-    netPoints.forEach((p, i) => {
-      const x = +(netX(p.x) * 6).toFixed(2),
-        y = +netY(p.avg[j]).toFixed(2)
-      if (!path) {
-        x0 = x
-        path = 'M' + x + ' ' + y
-      } else {
-        const dx = (x - lastX) * 0.32
-        path +=
-          'C' +
-          (lastX + dx).toFixed(2) +
-          ' ' +
-          lastY +
-          ' ' +
-          (x - dx).toFixed(2) +
-          ' ' +
-          y +
-          ' ' +
-          x +
-          ' ' +
-          y
-      }
-      if (!netPoints[i + 1] || netPoints[i + 1].gap) {
-        svg +=
-          '<path d="' +
-          path +
-          'L' +
-          x +
-          ' 100H' +
-          x0 +
-          'Z" fill="url(#netFill' +
-          j +
-          ')"/><path d="' +
-          path +
-          '" stroke="' +
-          color +
-          '" stroke-width="2" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
-        labels +=
-          '<i class="netEnd" style="left:' +
-          x / 6 +
-          '%;top:' +
-          y +
-          '%;background:' +
-          color +
-          '"></i>'
-        path = ''
-      }
-      lastX = x
-      lastY = y
-    })
-  }
+  const curves = trafficCurves()
+  svg += curves.svg
+  labels += curves.labels
   $('.netDrawing').innerHTML =
     labels +
     svg +

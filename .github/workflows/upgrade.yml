@@ -18,6 +18,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install ruff==0.14.10
       - run: python -m ruff format --check . && python -m ruff check .
+      - run: python .github/check_functions.py
       - run: python agent/agent.py --selftest
   frontend:
     runs-on: ubuntu-latest

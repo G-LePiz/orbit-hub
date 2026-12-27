@@ -1,3 +1,27 @@
+function renderContainerWatch(cfg) {
+  const names = [
+    ...new Set([...(data?.containers || []).map((x) => x.name), ...cfg.required, ...cfg.ignore]),
+  ].sort()
+  const modes = names.map((name) => {
+    const row = document.createElement('div')
+    row.className = 'watchLine'
+    row.innerHTML =
+      '<b></b><select><option value="default">기본</option><option value="required">필수</option><option value="ignore">제외</option></select>'
+    row.firstChild.textContent = name
+    const s = row.lastElementChild as HTMLSelectElement
+    s.id = 'watch' + $('#watchRows').childElementCount
+    s.setAttribute('aria-label', String(name + ' 감시'))
+    s.value = cfg.required.includes(name)
+      ? 'required'
+      : cfg.ignore.includes(name)
+        ? 'ignore'
+        : 'default'
+    $('#watchRows').append(row)
+    orbitPicker(s)
+    return s
+  })
+  return { names, modes }
+}
 function acceptHealth(snapshot) {
   if (!monitoring) return
   if (snapshot) {
@@ -271,27 +295,7 @@ function healthSettings() {
     Object.keys(h.disk || {}).length +
     '개. 미수신 항목은 DSM에서 확인하세요.'
   noteBack()
-  const names = [
-    ...new Set([...(data?.containers || []).map((x) => x.name), ...cfg.required, ...cfg.ignore]),
-  ].sort()
-  const modes = names.map((name) => {
-    const row = document.createElement('div')
-    row.className = 'watchLine'
-    row.innerHTML =
-      '<b></b><select><option value="default">기본</option><option value="required">필수</option><option value="ignore">제외</option></select>'
-    row.firstChild.textContent = name
-    const s = row.lastElementChild as HTMLSelectElement
-    s.id = 'watch' + $('#watchRows').childElementCount
-    s.setAttribute('aria-label', String(name + ' 감시'))
-    s.value = cfg.required.includes(name)
-      ? 'required'
-      : cfg.ignore.includes(name)
-        ? 'ignore'
-        : 'default'
-    $('#watchRows').append(row)
-    orbitPicker(s)
-    return s
-  })
+  const { names, modes } = renderContainerWatch(cfg)
   detail.scrollTop = 0
   const form = $('#limits'),
     msg = $('#limitMsg')

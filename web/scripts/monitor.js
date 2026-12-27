@@ -1,4 +1,51 @@
 // Generated from frontend/src/home/monitor.ts — npm run build
+function usagePercent(value) {
+  return Number.isFinite(value) ? value.toFixed(1) + "%" : "—";
+}
+function animateUsageTotals(readings, previous, stats) {
+  readings.querySelectorAll(".stats b").forEach((el, j) => {
+    const from = previous[j][1], to = stats[j][1];
+    if (usagePercent(from) !== usagePercent(to))
+      countValue(el, from, to, 600, (v) => el.textContent = usagePercent(v));
+  });
+}
+function pulseUsagePoint(svg, markers, prev, tail, i) {
+  if (prev.values[i] !== tail.values[i]) {
+    const ripple = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ripple.setAttribute("fill", "currentColor");
+    ripple.setAttribute("cx", "400");
+    ripple.setAttribute("cy", String(144 * (1 - tail.values[i] / 100)));
+    ripple.setAttribute("r", "4");
+    ripple.style.opacity = "0";
+    ripple.style.transformOrigin = "center";
+    ripple.style.transformBox = "fill-box";
+    svg.insertBefore(ripple, markers);
+    ripple.animate(
+      [
+        { opacity: 0.36, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(3.5)" }
+      ],
+      { duration: 750, delay: 850, easing: "ease-out" }
+    ).finished.then(
+      () => ripple.remove(),
+      () => ripple.remove()
+    );
+  }
+}
+function renderUsagePanel(panel, i, live, stats, span, points) {
+  const levels = [100, 75, 50, 25, 0];
+  const m = live ? data.memory : null;
+  const info = i ? [
+    ["사용 중 / 전체", fmt(m)],
+    ["사용 가능", m ? size(m[1] - m[0]) : "—"]
+  ] : [
+    ["모델", "{{model}}"],
+    ["가동 시간", live ? uptime(data.uptime) : "—"]
+  ];
+  panel.querySelector(".readings").innerHTML = '<div class="stats">' + stats.map(([k, v]) => "<div>" + k + "<b>" + usagePercent(v) + "</b></div>").join("") + '</div><div class="usageChart">' + levels.map((v) => '<span style="top:' + (100 - v) * 1.44 + 'px">' + v + "%</span>").join("") + '<svg viewBox="0 0 400 144" preserveAspectRatio="none" role="img" aria-label="최근 ' + span / 60 + '분 사용률"><defs><linearGradient id="usageFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>' + levels.map(
+    (v) => '<path d="M0 ' + (100 - v) * 1.44 + 'H400" stroke="var(--line)" stroke-dasharray="3 3"/>'
+  ).join("") + '<path class="usageArea" fill="url(#usageFill)"/><path class="usageLine" stroke="currentColor" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g></g></svg><div class="usageFoot"><div>' + span / 60 + "분 전</div><div>" + (span === 60 ? "30초" : "2분 30초") + " 전</div><div>현재</div></div></div>" + lines(info) + '<div class="note">' + (points.length ? "마지막 측정 " + clockText(new Date(points.at(-1).time * 1e3), true) + " · " : "") + "이 탭에서 수집한 기록입니다.</div>";
+}
 const fmt = (a) => a ? size(a[0]) + " / " + size(a[1]) : "—";
 const samples = [];
 const monitorSnapshots = /* @__PURE__ */ new WeakMap();
@@ -40,7 +87,6 @@ function drawUsage() {
   const end = last ? last.time + (live ? 0 : Math.floor(elapsed)) : 0;
   const points = samples.filter((p) => p.time >= end - span && Number.isFinite(p.values[i]));
   const values = points.map((p) => p.values[i]);
-  const pct = (v) => Number.isFinite(v) ? v.toFixed(1) + "%" : "—";
   const pulse = panel.querySelector(".pulse");
   pulse.classList.toggle("paused", !live);
   pulse.textContent = live ? "실시간 · 5초 간격" : last ? "갱신 대기" : "수집 대기";
@@ -56,26 +102,10 @@ function drawUsage() {
   settle(readings);
   readings.querySelectorAll(".stats b").forEach(settle);
   monitorSnapshots.set(panel, { span, end, live, points, stats });
-  const levels = [100, 75, 50, 25, 0];
-  const m = live ? data.memory : null;
-  const info = i ? [
-    ["사용 중 / 전체", fmt(m)],
-    ["사용 가능", m ? size(m[1] - m[0]) : "—"]
-  ] : [
-    ["모델", "{{model}}"],
-    ["가동 시간", live ? uptime(data.uptime) : "—"]
-  ];
-  panel.querySelector(".readings").innerHTML = '<div class="stats">' + stats.map(([k, v]) => "<div>" + k + "<b>" + pct(v) + "</b></div>").join("") + '</div><div class="usageChart">' + levels.map((v) => '<span style="top:' + (100 - v) * 1.44 + 'px">' + v + "%</span>").join("") + '<svg viewBox="0 0 400 144" preserveAspectRatio="none" role="img" aria-label="최근 ' + span / 60 + '분 사용률"><defs><linearGradient id="usageFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>' + levels.map(
-    (v) => '<path d="M0 ' + (100 - v) * 1.44 + 'H400" stroke="var(--line)" stroke-dasharray="3 3"/>'
-  ).join("") + '<path class="usageArea" fill="url(#usageFill)"/><path class="usageLine" stroke="currentColor" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g></g></svg><div class="usageFoot"><div>' + span / 60 + "분 전</div><div>" + (span === 60 ? "30초" : "2분 30초") + " 전</div><div>현재</div></div></div>" + lines(info) + '<div class="note">' + (points.length ? "마지막 측정 " + clockText(new Date(points.at(-1).time * 1e3), true) + " · " : "") + "이 탭에서 수집한 기록입니다.</div>";
+  renderUsagePanel(panel, i, live, stats, span, points);
   const svg = readings.querySelector("svg"), area = svg.querySelector(".usageArea"), line = svg.querySelector(".usageLine"), markers = svg.querySelector("g");
   const animate = canMove(panel) && old?.live && live && end >= old.end;
-  if (animate) {
-    readings.querySelectorAll(".stats b").forEach((el, j) => {
-      const from = old.stats[j][1], to = stats[j][1];
-      if (pct(from) !== pct(to)) countValue(el, from, to, 600, (v) => el.textContent = pct(v));
-    });
-  }
+  if (animate) animateUsageTotals(readings, old.stats, stats);
   const prev = old?.points.at(-1), tail = points.at(-1);
   const slide = animate && old.span === span && end > old.end && end - old.end <= 9 && !!prev && points.at(-2) === prev;
   const outgoing = slide ? old.points.find((p) => p.time < end - span) : null;
@@ -113,27 +143,7 @@ function drawUsage() {
   }
   if (slide) {
     glide(readings, 900, paint);
-    if (prev.values[i] !== tail.values[i]) {
-      const ripple = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      ripple.setAttribute("fill", "currentColor");
-      ripple.setAttribute("cx", "400");
-      ripple.setAttribute("cy", String(144 * (1 - tail.values[i] / 100)));
-      ripple.setAttribute("r", "4");
-      ripple.style.opacity = "0";
-      ripple.style.transformOrigin = "center";
-      ripple.style.transformBox = "fill-box";
-      svg.insertBefore(ripple, markers);
-      ripple.animate(
-        [
-          { opacity: 0.36, transform: "scale(1)" },
-          { opacity: 0, transform: "scale(3.5)" }
-        ],
-        { duration: 750, delay: 850, easing: "ease-out" }
-      ).finished.then(
-        () => ripple.remove(),
-        () => ripple.remove()
-      );
-    }
+    pulseUsagePoint(svg, markers, prev, tail, i);
   } else {
     paint(1);
     if (old && old.span !== span && canMove(panel))

@@ -10,6 +10,36 @@ from .metrics import host_metrics
 from .notifications import announce_app, announce_images
 
 
+def publish_updates(now, events, seq):
+    if runtime.push_service and not dbwatch.misses:
+        policy = notice_rules.config['policy']
+        runtime.push_service.publish(
+            events,
+            seq,
+            now,
+            quiet=notice_rules.quiet(policy, now),
+            minimum=lambda key: policy['levels'][notice_rules.group(key)],
+            recovery=policy['recovery'],
+        )
+        info = dsm_status(now)
+        if info and info['available']:
+            # Once per new version; without a version name, once per installed version.
+            name = info['latest'] or 'DSM ' + info['version'] + ' 이후'
+            runtime.push_service.announce(
+                'dsm',
+                name,
+                dict(
+                    title='DSM 새 업데이트',
+                    body=runtime.push.clip(
+                        (info['latest'] or '새 버전') + ' · 현재 ' + info['version'], 200
+                    ),
+                    tag='dsm-update',
+                ),
+            )
+        announce_app(now)
+        announce_images()
+
+
 def watch_health():
     tick = 0
     saved = None
@@ -47,33 +77,7 @@ def watch_health():
                     save_health()
                     saved = version
                 events, seq = list(health['events']), health['seq']
-            if runtime.push_service and not dbwatch.misses:
-                policy = notice_rules.config['policy']
-                runtime.push_service.publish(
-                    events,
-                    seq,
-                    now,
-                    quiet=notice_rules.quiet(policy, now),
-                    minimum=lambda key: policy['levels'][notice_rules.group(key)],
-                    recovery=policy['recovery'],
-                )
-                info = dsm_status(now)
-                if info and info['available']:
-                    # Once per new version; without a version name, once per installed version.
-                    name = info['latest'] or 'DSM ' + info['version'] + ' 이후'
-                    runtime.push_service.announce(
-                        'dsm',
-                        name,
-                        dict(
-                            title='DSM 새 업데이트',
-                            body=runtime.push.clip(
-                                (info['latest'] or '새 버전') + ' · 현재 ' + info['version'], 200
-                            ),
-                            tag='dsm-update',
-                        ),
-                    )
-                announce_app(now)
-                announce_images()
+            publish_updates(now, events, seq)
             tick += 1
         except Exception as exc:
             print('health monitor:', type(exc).__name__, flush=True)

@@ -1,5 +1,4 @@
-function orbitPicker(select: HTMLSelectElement) {
-  if (!HTMLElement.prototype.showPopover || select.hidden || select.multiple) return
+function createOrbitPicker(select: HTMLSelectElement) {
   const arrow = document.querySelector('.periodPicker svg')
   let wrap = select.closest('.periodPicker')
   if (!wrap) {
@@ -25,6 +24,44 @@ function orbitPicker(select: HTMLSelectElement) {
   select.hidden = true
   select.after(trigger)
   ;(wrap.closest('label') || wrap).after(list)
+  return { trigger, list }
+}
+function positionOrbitList(trigger: HTMLElement, list: HTMLElement) {
+  const r = trigger.getBoundingClientRect(),
+    below = innerHeight - r.bottom - 16,
+    above = r.top - 16
+  list.style.minWidth = Math.max(154, r.width) + 'px'
+  list.style.maxHeight = Math.max(above, below) + 'px'
+  list.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - list.offsetWidth) + 'px'
+  list.style.top =
+    (below >= list.offsetHeight || below >= above ? r.bottom + 8 : r.top - list.offsetHeight - 8) +
+    'px'
+}
+function renderPickerOptions(
+  select: HTMLSelectElement,
+  trigger: HTMLElement,
+  list: HTMLElement,
+  highlight: (i: number) => void,
+  choose: (i: number) => void,
+) {
+  ;[...select.options].forEach((option, i) => {
+    const label = document.createElement('span'),
+      row = document.createElement('div')
+    label.textContent = row.textContent = option.label
+    row.id = list.id + i
+    row.setAttribute('role', 'option')
+    row.onpointermove = () => highlight(i)
+    row.onclick = (e) => {
+      e.preventDefault()
+      choose(i)
+    }
+    trigger.append(label)
+    list.append(row)
+  })
+}
+function orbitPicker(select: HTMLSelectElement) {
+  if (!HTMLElement.prototype.showPopover || select.hidden || select.multiple) return
+  const { trigger, list } = createOrbitPicker(select)
   let index
   const open = () => list.matches(':popover-open')
   function sync() {
@@ -41,18 +78,7 @@ function orbitPicker(select: HTMLSelectElement) {
   function close() {
     if (open()) list.hidePopover()
   }
-  function position() {
-    const r = trigger.getBoundingClientRect(),
-      below = innerHeight - r.bottom - 16,
-      above = r.top - 16
-    list.style.minWidth = Math.max(154, r.width) + 'px'
-    list.style.maxHeight = Math.max(above, below) + 'px'
-    list.style.left = Math.max(8, Math.min(r.right, innerWidth - 8) - list.offsetWidth) + 'px'
-    list.style.top =
-      (below >= list.offsetHeight || below >= above
-        ? r.bottom + 8
-        : r.top - list.offsetHeight - 8) + 'px'
-  }
+  const position = () => positionOrbitList(trigger, list)
   function show() {
     trigger.focus({ preventScroll: true })
     list.showPopover()
@@ -77,20 +103,7 @@ function orbitPicker(select: HTMLSelectElement) {
     select.selectedIndex = i
     select.dispatchEvent(new Event('change', { bubbles: true }))
   }
-  ;[...select.options].forEach((option, i) => {
-    const label = document.createElement('span'),
-      row = document.createElement('div')
-    label.textContent = row.textContent = option.label
-    row.id = list.id + i
-    row.setAttribute('role', 'option')
-    row.onpointermove = () => highlight(i)
-    row.onclick = (e) => {
-      e.preventDefault()
-      choose(i)
-    }
-    trigger.append(label)
-    list.append(row)
-  })
+  renderPickerOptions(select, trigger, list, highlight, choose)
   select.addEventListener('change', sync)
   sync()
   list.onmousedown = (e) => e.preventDefault()
