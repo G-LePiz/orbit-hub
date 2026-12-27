@@ -22,6 +22,7 @@ jobs:
       - run: python .github/rollback_checks.py
       - run: python .github/performance_checks.py
       - run: python .github/device_checks.py
+      - run: python .github/fleet_checks.py
       - run: python agent/agent.py --selftest
       - run: python .github/docker_agent_checks.py
       - run: python .github/storage_checks.py

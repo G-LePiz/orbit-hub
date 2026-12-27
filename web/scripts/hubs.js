@@ -44,6 +44,7 @@ function storeHubs(next) {
     return;
   }
   hubs = next;
+  syncFleet(next);
   paintHubSwitch();
   showHubs();
 }
@@ -181,6 +182,7 @@ function showHubs() {
   for (const item of hubs.links) hubRow(list, item);
   const add = make("button", "hubAdd", "＋ NAS 추가", detail);
   add.onclick = () => editHub();
+  if (account.dbOwner) make("button", "hubAdd", "통합 모니터링", detail).onclick = showFleet;
   const error = make("small", "hubError", "", detail);
   error.id = "hubError";
   error.setAttribute("role", "alert");

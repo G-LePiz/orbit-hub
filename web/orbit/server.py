@@ -13,6 +13,7 @@ from . import (
     access,
     auth,
     docker_monitor,
+    fleet,
     notice_rules,
     reports,
     runtime,
@@ -133,6 +134,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/api/sso',
         ):
             return self.accounts()
+        if self.path == '/api/fleet':
+            return fleet.action(self)
         if self.path == '/api/services':
             return services.action(self)
         if self.path == '/api/notifications':
@@ -312,6 +315,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return self.reply(200, (ROOT / 'Pretendard-1.3.9.woff2').read_bytes(), 'font/woff2')
         if self.path == '/Pretendard-LICENSE.txt':
             return self.reply(200, (ROOT / 'Pretendard-LICENSE.txt').read_bytes())
+        if self.path == fleet.PATH:
+            return fleet.summary(self)
         url = urlsplit(self.path)
         query = parse_qs(url.query)
         # Public on purpose: browsers fetch these without the session, and they hold no NAS data.
