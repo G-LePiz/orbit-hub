@@ -65,6 +65,7 @@ const UPDATE_STEPS = {
   rollback: ["이전 버전으로 되돌리는 중", 97]
 };
 async function watchUpdate(id, message) {
+  const hero = message.parentElement.querySelector(".up-hero");
   const panel = document.createElement("div");
   panel.className = "up-progress";
   panel.innerHTML = '<div class="up-label"><b></b><span></span></div><div class="up-track" role="progressbar" aria-label="업데이트 진행" aria-valuemin="0" aria-valuemax="100"><i></i></div>';
@@ -76,12 +77,14 @@ async function watchUpdate(id, message) {
   const label = panel.querySelector("b"), number = panel.querySelector("span"), track = panel.querySelector(".up-track"), bar = track.firstElementChild;
   let shown = 0, step = "wait";
   const paint = () => {
-    const value = Math.floor(shown);
+    const value = step === "done" ? 100 : Math.min(99, Math.floor(shown));
+    paintUpdateArt(hero, step, value);
     bar.style.width = value + "%";
     number.textContent = value + "%";
     track.setAttribute("aria-valuenow", String(value));
     label.textContent = step === "done" ? "업데이트 완료" : (UPDATE_STEPS[step] || UPDATE_STEPS.wait)[0];
   };
+  paint();
   message.textContent = "1~2분 걸립니다. 창을 닫지 말고 기다려 주세요.";
   for (const end = Date.now() + 6e5; Date.now() < end; ) {
     let p = null;
@@ -98,6 +101,7 @@ async function watchUpdate(id, message) {
     } else {
       if (p.done) {
         if (!p.ok) {
+          if (hero) hero.dataset.phase = "error";
           panel.remove();
           if (actions) actions.hidden = false;
           if (state) state.textContent = earlier;
@@ -121,6 +125,7 @@ async function watchUpdate(id, message) {
       try {
         const r = await controlCall("result", { id });
         if (!r.pending && !r.ok) {
+          if (hero) hero.dataset.phase = "error";
           panel.remove();
           if (actions) actions.hidden = false;
           if (state) state.textContent = earlier;
@@ -132,6 +137,7 @@ async function watchUpdate(id, message) {
     }
     await new Promise((done) => setTimeout(done, 1e3));
   }
+  if (hero) hero.dataset.phase = "error";
   message.textContent = "아직 결과가 없습니다. 잠시 후 새로고침해 확인하세요.";
   return true;
 }

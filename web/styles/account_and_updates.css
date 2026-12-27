@@ -166,73 +166,151 @@ input:-webkit-autofill:focus {
   color: var(--dim);
 }
 #detail .up-hero {
-  position: relative;
+  --up-blue: #467ee9;
+  --up-green: #0ab7a7;
+  color: #5385cf;
+  aspect-ratio: 400/220;
   width: 100%;
-  aspect-ratio: 400 / 176;
-  max-height: 176px;
+  max-height: 220px;
   border-radius: 22px;
   overflow: hidden;
-  background: linear-gradient(120deg, #cfe0ff, #e9f0ff 55%, #d9f7ee);
+  background:
+    radial-gradient(ellipse at 65% 95%, #baf6f2, transparent 64%),
+    linear-gradient(130deg, #d6e5ff, #f4f9ff);
 }
-#detail .up-hero svg {
-  position: absolute;
-  inset: 0;
+body.dark #detail .up-hero {
+  --up-blue: #78aaff;
+  --up-green: #41efd0;
+  color: #c7e7ff;
+  background:
+    radial-gradient(ellipse at 65% 98%, #115565, transparent 61%),
+    linear-gradient(140deg, #172f59, #091930);
+}
+.up-hero svg {
+  display: block;
   width: 100%;
   height: 100%;
 }
-.up-planet {
-  animation: up-float 4.5s ease-in-out infinite;
+.up-hero .up-dot[data-blue='true'] {
+  transform: translate(38px, 110px);
 }
-.up-ring {
-  animation: up-ring 4.5s ease-in-out infinite;
+.up-hero .up-dot[data-blue='false'] {
+  transform: translate(362px, 110px);
 }
-.up-moon {
-  transform: translate(365.64px, 57.76px);
+.up-dot[data-front='false'],
+.up-hero .wave,
+.up-percent,
+.up-meter,
+.up-success {
+  opacity: 0;
 }
-@supports (offset-path: path('M0 0L1 1')) {
-  .up-moon {
-    transform: none;
-    offset-path: path('M34.36 134.24A170 38 -13 0 0 365.64 57.76');
-    offset-rotate: 0deg;
-    animation: up-orbit 3.2s linear infinite;
+.up-hero:is([data-phase='download'], [data-phase='install'], [data-phase='done']) .up-meter {
+  opacity: 1;
+}
+.up-hero:is([data-phase='download'], [data-phase='install']) .up-rail > path:first-child {
+  opacity: 0.23;
+}
+.up-hero:is([data-phase='download'], [data-phase='install'], [data-phase='done']) .up-percent {
+  opacity: 1;
+}
+.up-hero[data-phase='done'] .up-success {
+  opacity: 1;
+}
+.up-hero[data-phase='done'] .up-percent {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .up-meter {
+    transition: stroke-dashoffset 0.45s ease;
+  }
+  .up-hero:is([data-phase='found'], [data-phase='done']) .wave {
+    transform-origin: 200px 110px;
+    animation: upWave 1.6s ease-out 2;
+  }
+  .up-hero[data-phase='done'] .up-percent {
+    animation: upHold 0.75s both;
+  }
+  .up-hero[data-phase='done'] .up-success {
+    animation: upHold 0.45s 0.75s reverse both;
+  }
+  .up-hero[data-phase='install'] .up-rail {
+    animation: upTilt 6s ease-in-out infinite;
+  }
+  .up-hero[data-phase='install'] .up-rail:has([data-blue='false']) {
+    animation-direction: reverse;
+  }
+  @supports (offset-path: path('M0 0L1 1')) {
+    .up-hero:not([data-phase='done'], [data-phase='rollback']) .up-rail .up-dot[data-blue] {
+      transform: none;
+      offset-path: path('M362 110a162 40 0 1 1-324 0a162 40 0 1 1 324 0');
+      offset-rotate: 0deg;
+      animation:
+        upTravel 12s linear infinite,
+        upFront 12s step-end infinite;
+    }
+    .up-hero:not([data-phase='done'], [data-phase='rollback']) .up-rail .up-dot[data-blue='true'] {
+      animation-delay: -6s;
+    }
+    .up-hero:not([data-phase='done'], [data-phase='rollback'])
+      .up-rail
+      .up-dot[data-front='false'] {
+      animation-name: upTravel, upBack;
+    }
   }
 }
-@keyframes up-orbit {
-  0% {
-    offset-distance: 0%;
-    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+@keyframes upWave {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
   }
-  100% {
-    offset-distance: 100%;
+  to {
+    opacity: 0;
+    transform: scale(1.76);
   }
+}
+@keyframes upHold {
   0%,
+  65% {
+    opacity: 1;
+  }
   100% {
     opacity: 0;
   }
-  18%,
-  86% {
+}
+@keyframes upTravel {
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes upFront {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes upBack {
+  0% {
+    opacity: 0;
+  }
+  50% {
     opacity: 1;
   }
 }
-@keyframes up-float {
-  50% {
-    transform: translateY(-6px);
+@keyframes upTilt {
+  0%,
+  100% {
+    rotate: 0deg;
   }
-}
-@keyframes up-ring {
-  50% {
-    opacity: 0.75;
+  25% {
+    rotate: 11deg;
+  }
+  75% {
+    rotate: -11deg;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .up-planet,
-  .up-ring,
-  .up-moon {
-    offset-distance: 100%;
-    animation: none;
-  }
-}
 dialog > .row:first-child + #detail {
   margin-top: 9px;
 }

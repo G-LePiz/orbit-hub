@@ -1,12 +1,79 @@
 // Update screen: one place for "up to date", "ready to install" and "scheduled".
-const UPDATE_ART =
-  '<svg viewBox="0 0 400 176" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><linearGradient id="upP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff0d6"/><stop offset=".5" stop-color="#8fb4ff"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient><linearGradient id="upR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14b89a" stop-opacity="0"/><stop offset=".55" stop-color="#14b89a"/><stop offset="1" stop-color="#1f5fd8"/></linearGradient></defs><ellipse class="up-ring" cx="200" cy="96" rx="170" ry="38" fill="none" stroke="url(#upR)" stroke-width="5" stroke-linecap="round" transform="rotate(-13 200 96)" opacity=".45"/><circle class="up-planet" cx="200" cy="88" r="58" fill="url(#upP)"/><path d="M34.36 134.24A170 38 -13 0 0 365.64 57.76" fill="none" stroke="url(#upR)" stroke-width="7" stroke-linecap="round"/><circle class="up-moon" r="8" fill="#1f5fd8"></circle></svg>'
+function updateRings(front: boolean) {
+  return [15, -15]
+    .map((angle) => {
+      const color = angle > 0 ? 'var(--up-blue)' : 'var(--up-green)'
+      return `<g class="up-rail" style="transform:rotate(${angle}deg);transform-origin:200px 110px"><path d="M38 110a162 40 0 0 ${front ? 0 : 1} 324 0" stroke="${color}" stroke-width="${front ? 3.8 : 2.7}" opacity="${front ? 1 : 0.62}" fill="none"/><path class="up-meter" data-half="${front === angle < 0 ? 0 : 1}" d="M${front ? 362 : 38} 110a162 40 0 0 1 ${front ? -324 : 324} 0" fill="none" pathLength="1" stroke-dasharray="1 1" stroke-linecap="round" stroke-width="4.7" stroke="${color}"/><g class="up-dot" data-front="${front}" data-blue="${angle > 0}"><circle r="14" fill="${color}" opacity=".18"/><circle r="7.2" fill="${color}" stroke="#edffff" stroke-width="1.5"/></g></g>`
+    })
+    .join('')
+}
+const UPDATE_ART = `<svg viewBox="0 0 400 220" aria-hidden="true">
+<defs>
+<radialGradient id="pOrbitUpdate" cx=".19" cy=".07" r="1.05">
+<stop stop-color="#e0fffb"/>
+<stop offset=".26" stop-color="#79e9e4"/>
+<stop offset=".6" stop-color="#62a4ff"/>
+<stop offset=".91" stop-color="#305be2"/>
+<stop offset="1" stop-color="#213899"/>
+</radialGradient>
+<radialGradient id="gOrbitUpdate">
+<stop stop-color="#77dffe" stop-opacity=".68"/>
+<stop offset="1" stop-color="#75cbff" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<circle cx="200" cy="110" class="glow" r="110" fill="url(#gOrbitUpdate)"/>
+<g fill="currentColor" opacity=".75">
+<circle cx="60" cy="58" r="1.6"/>
+<circle cx="110" cy="33" r="1"/>
+<circle cx="345" cy="148" r="1.6"/>
+<circle cx="270" cy="35" r="1.4"/>
+</g>
+<circle class="wave" cx="200" cy="110" r="62" fill="none" stroke="currentColor" stroke-width="2"/>${updateRings(false)}<circle cx="200" cy="110" r="61" fill="url(#pOrbitUpdate)"/>
+<g class="up-success" fill="none" stroke="#fff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+<path class="tick" pathLength="1" stroke-dasharray="1 1" d="M177 106l15 15 31-32"/>
+</g>${updateRings(true)}<defs>
+<linearGradient id="glassOrbitUpdate" x2="0" y2="1">
+<stop stop-color="#163e76" stop-opacity=".76"/>
+<stop offset="1" stop-color="#0a265d" stop-opacity=".87"/>
+</linearGradient>
+</defs>
+<g class="up-percent" font-family="Segoe UI, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="159" y="86" width="82" height="42" rx="21" fill="#0b3670" opacity=".16"/>
+<rect x="159" y="84" width="82" height="42" rx="21" fill="url(#glassOrbitUpdate)" stroke="#fff" stroke-opacity=".42"/>
+<g class="digits" transform="translate(200 0)">
+<text x="-8" y="114" text-anchor="middle" fill="white" font-size="26" font-weight="650" letter-spacing="-.6">0</text>
+<text class="unit" y="113" fill="#b1f7ff" font-size="14" font-weight="600">%</text>
+</g>
+</g>
+</svg>`
+
+function paintUpdateArt(hero: HTMLElement, step: string, value: number) {
+  if (!hero?.isConnected) return
+  const done = step === 'done'
+  const rollback = step === 'rollback'
+  const progress = done ? 100 : Math.min(99, Math.max(0, Math.floor(value)))
+  hero.dataset.phase = done
+    ? 'done'
+    : rollback
+      ? 'rollback'
+      : step === 'wait' || step === 'download'
+        ? 'download'
+        : 'install'
+  hero.querySelector('.digits text').textContent = String(progress)
+  hero.querySelector('.unit').setAttribute('x', String(7 * String(progress).length - 4.5))
+  for (const arc of hero.querySelectorAll<SVGPathElement>('.up-meter')) {
+    const amount = Math.max(0, Math.min(1, progress / 50 - Number(arc.dataset.half)))
+    arc.style.strokeDashoffset = String(1 - amount)
+  }
+}
+
 function openUpdate() {
   openBox('소프트웨어 업데이트', '')
   const info = appInfo,
     available = !!info?.available
   const hero = make('div', 'up-hero', null, detail)
   hero.innerHTML = UPDATE_ART
+  hero.dataset.phase = available ? 'found' : 'idle'
   make(
     'span',
     'up-name',
