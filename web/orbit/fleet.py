@@ -6,19 +6,16 @@ import json
 import math
 import re
 import secrets
-import ssl
-import threading
 import time
 from contextlib import closing
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import urlsplit
 
-import certifi
-
 from .accounts import active_profile, owner
 from .agent_link import read_status
 from .auth import SID, SITE
 from .device import device_info, product_style
+from .fleet_requests import read_once, tls_context
 from .fleet_score import score
 from .fleet_store import directory
 from .health import health_snapshot
@@ -28,7 +25,6 @@ from .service_checks import endpoint
 from .storage import DBError, db
 
 PATH = '/api/fleet/summary'
-slots = threading.BoundedSemaphore(4)
 
 
 def percent(pair):
@@ -124,7 +120,7 @@ def fetch(origin, token):
     if not isinstance(origin, str) or origin == SITE or endpoint(origin) != origin + '/':
         raise ValueError
     target = urlsplit(origin)
-    context = ssl.create_default_context(cafile=certifi.where())
+    context = tls_context()
     conn = HTTPSConnection(target.hostname, target.port or 443, context=context, timeout=5)
     try:
         conn.request(
@@ -186,12 +182,15 @@ def remote(handler, body, account):
         token = saved
     else:
         return handler.reply(400)
-    if not slots.acquire(blocking=False):
+    result = read_once(account, origin, token, fetch)
+    if result is None:
         return handler.reply(429)
-    try:
-        result = fetch(origin, token)
-    finally:
-        slots.release()
+    if op == 'read':
+        # 네트워크 대기 중 다른 탭에서 연결을 해제한 경우 이전 응답을 폐기합니다.
+        with directory() as state:
+            current = state['links'].get(account, {}).get(origin)
+        if current != saved:
+            return answer(handler, {'error': 'unpaired'})
     if op == 'pair' and 'error' not in result:
         with directory() as state:
             entries = state['links'].setdefault(account, {})

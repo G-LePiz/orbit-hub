@@ -40,12 +40,51 @@ class Owner:
         return json.loads(data) if data else status
 
 
+def concurrency():
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from orbit import fleet_requests as req
+
+    started = threading.Event()
+    release = threading.Event()
+    waiter = threading.Event()
+
+    class WatchedFuture(req.Future):
+        def result(self, timeout=None):
+            waiter.set()
+            return super().result(timeout)
+
+    def blocked(origin, token):
+        started.set()
+        assert release.wait(5)
+        return dict(cpu=45)
+
+    with patch.object(req, 'Future', WatchedFuture), ThreadPoolExecutor(max_workers=2) as pool:
+        args = ('owner', 'origin', 'token', blocked)
+        first = pool.submit(req.read_once, *args)
+        assert started.wait(2)
+        second = pool.submit(req.read_once, *args)
+        assert waiter.wait(2)
+        assert req.read_once('another', 'origin', 'token', lambda *_: dict(cpu=0)) == dict(cpu=0)
+        release.set()
+        a, b = first.result(), second.result()
+        assert a == b == dict(cpu=45) and a is not b and not req.pending
+    try:
+        req.read_once('owner', 'origin', 'token', lambda *_: int('bad'))
+    except ValueError:
+        pass
+    assert not req.pending
+
+
 def check():
     handler = Owner()
     now = int(time.time())
     profile = {'at': now, 'until': now + 600, 'key': 'account'}
     fleet_store.BASE = Path(folder) / 'private'
     assert fleet.credentials(handler, 'issue', {'at': now - 2000}) == 428
+    fleet.credentials(handler, 'info', profile)
+    assert not fleet_store.BASE.exists()
     token = fleet.credentials(handler, 'issue', profile)['code'].split('|')[1]
     origin = 'https://peer.example.org'
     try:
@@ -89,6 +128,14 @@ def check():
         assert request('remove') == {}
         assert request('read') == {'error': 'unpaired'}
         assert request('pair') == row
+
+        def disconnect(*args):
+            request('remove')
+            return row
+
+        with patch.object(fleet, 'fetch', disconnect):
+            assert request('read') == {'error': 'unpaired'}
+        assert request('pair') == row
         for bad in [dict(cpu=101), dict(memory=False), dict(at=now - 300), dict(critical=-1)]:
             snapshot.return_value = {**row, **bad}
             assert request('read') == {'error': 'unavailable'}
@@ -120,5 +167,6 @@ with tempfile.TemporaryDirectory() as folder, patch.object(runtime, 'ROOT', Path
     )
     from orbit import fleet, fleet_store
 
+    concurrency()
     check()
     print('PASS fleet key lifecycle, scoped metrics, validation and trusted origins')

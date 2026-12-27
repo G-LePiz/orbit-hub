@@ -129,6 +129,16 @@ function paintFleet() {
       : ''
   }
 }
+const fleetPending = new Map<string, Promise<FleetResponse>>()
+function fleetRead(origin: string) {
+  const request = fleetPending.get(origin)
+  if (request) return request
+  const next = fleetApi('read', origin).finally(() => {
+    if (fleetPending.get(origin) === next) fleetPending.delete(origin)
+  })
+  fleetPending.set(origin, next)
+  return next
+}
 async function refreshFleet() {
   if (!account.dbOwner) return
   clearTimeout(fleetTimer)
@@ -137,7 +147,7 @@ async function refreshFleet() {
   async function next() {
     while (seq === fleetSequence && queue.length && !document.hidden) {
       const origin = queue.shift()
-      const row = await fleetApi('read', origin)
+      const row = await fleetRead(origin)
       if (seq !== fleetSequence) return
       fleetSamples.set(origin, row)
       paintFleet()
@@ -184,7 +194,9 @@ function pairFleet(item: HubDestination) {
   form.onsubmit = async (e) => {
     e.preventDefault()
     submit.disabled = true
-    const row = await fleetApi('pair', item.origin, field.value.trim())
+    const code = field.value.trim()
+    field.value = ''
+    const row = await fleetApi('pair', item.origin, code)
     if (!hubs.links.some((entry) => entry.origin === item.origin)) {
       void fleetApi('remove', item.origin)
       return
@@ -222,6 +234,7 @@ async function manageFleet() {
     field.hidden = true
     field.value = ''
     const result = await fleetApi(op)
+    if (!box.isConnected || !dlg.open) return
     note.textContent = result.error ? fleetMessage(result.error) : ''
     state.textContent = result.issued
       ? '발급됨 · 폐기 전까지 유효'
@@ -264,6 +277,7 @@ async function unpairFleet(origin: string) {
     return
   }
   fleetSamples.delete(origin)
+  fleetPending.delete(origin)
   fleetPhotos.delete(origin)
   forgetFleet(origin)
   if (dlg.open && document.querySelector('#fleetList')) showFleet()
@@ -315,6 +329,7 @@ function syncFleet(next: HubDirectory) {
   for (const origin of fleetSamples.keys()) {
     if (!next.links.some((item) => item.origin === origin)) {
       fleetSamples.delete(origin)
+      fleetPending.delete(origin)
       fleetPhotos.delete(origin)
       forgetFleet(origin)
       void fleetApi('remove', origin)
