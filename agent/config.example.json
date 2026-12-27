@@ -1,5 +1,6 @@
 {
   "allow": [],
   "tasks": [],
-  "projects": []
+  "projects": [],
+  "storage": { "shares": [], "hour": 3, "filenames": false }
 }

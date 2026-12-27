@@ -146,6 +146,7 @@ async function showVolume(i) {
       ' 기준</small><div class="forecast" role="status">최근 30일 이력을 분석하고 있습니다.</div></div>',
   )
   detail.scrollTop = 0
+  if (admin) storageSection($('.capacity'), i === 2 ? '{{vol1}}' : '{{vol2}}')
   const box = $('.forecast')
   try {
     const r = await capacityHistory()

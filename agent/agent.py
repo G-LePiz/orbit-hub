@@ -1240,6 +1240,191 @@ def collect():
             print('monitor:', name, type(err).__name__, flush=True)
 
 
+# 설치된 Agent는 이전 업데이터도 교체할 수 있도록 이 파일 하나로 실행합니다.
+def storage_settings():
+    raw = config().get('storage', {})
+    if not isinstance(raw, dict):
+        raise ValueError
+    paths = raw.get('shares', [])
+    hour = raw.get('hour', 3)
+    if (
+        type(hour) is not int
+        or not 0 <= hour < 24
+        or not isinstance(paths, list)
+        or len(paths) > 32
+    ):
+        raise ValueError
+    for path in paths:
+        if not isinstance(path, str) or not re.fullmatch(
+            r'/volume[1-9]\d?/[^.@#/\x00-\x1f][^/\x00-\x1f]{0,254}', path
+        ):
+            raise ValueError
+    return sorted(set(paths)), hour, raw.get('filenames') is True
+
+
+def count_storage(row, info, label, recycle, filenames):
+    size = info.st_size
+    row['bytes'] += size
+    if recycle:
+        row['trash'] += size
+    elif size >= 1024**3:
+        row['large'] += 1
+        if filenames:
+            name = label.encode('utf-8', 'replace').decode('utf-8')[-240:]
+            files = row['files']
+            files.append([size, name])
+            files.sort(reverse=True)
+            del files[5:]
+
+
+def storage_mounts():
+    # 같은 장치에 속한 bind mount도 별도 경로로 취급합니다.
+    with open('/proc/self/mountinfo', encoding='utf-8', errors='replace') as f:
+        return {re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), line.split()[4]) for line in f}
+
+
+def walk_storage(fd, row, stop, deadline, filenames, root, mounts, prefix='', depth=0):
+    # 디렉터리 핸들 기준으로 열어 검사 도중 링크로 바뀌어도 따라가지 않습니다.
+    device = os.fstat(fd).st_dev
+    with os.scandir(fd) as entries:
+        for i, item in enumerate(entries):
+            if stop.is_set() or time.monotonic() >= deadline:
+                raise TimeoutError
+            if i and i % 512 == 0:
+                stop.wait(0.02)
+            name = item.name
+            if name.startswith('@') or name in ('#snapshot', '#snapshots'):
+                continue
+            try:
+                info = item.stat(follow_symlinks=False)
+                if info.st_dev != device:
+                    continue
+                if stat.S_ISREG(info.st_mode):
+                    count_storage(
+                        row, info, prefix + name, prefix.startswith('#recycle/'), filenames
+                    )
+                elif stat.S_ISDIR(info.st_mode):
+                    if root + '/' + prefix + name in mounts:
+                        continue
+                    if depth >= 60:
+                        row['partial'] = True
+                        continue
+                    child = os.open(name, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=fd)
+                    try:
+                        if os.fstat(child).st_dev == device:
+                            walk_storage(
+                                child,
+                                row,
+                                stop,
+                                deadline,
+                                filenames,
+                                root,
+                                mounts,
+                                prefix + name + '/',
+                                depth + 1,
+                            )
+                    finally:
+                        os.close(child)
+            except TimeoutError:
+                raise
+            except OSError:
+                row['partial'] = True
+
+
+def scan_share(path, stop, deadline, filenames):
+    row = dict(bytes=0, trash=0, large=0, files=[], partial=False)
+    try:
+        if time.monotonic() >= deadline or stop.is_set():
+            raise TimeoutError
+        parent = os.path.dirname(path)
+        if not os.path.ismount(parent) or os.path.islink(parent):
+            raise OSError
+        mounts = storage_mounts()
+        fd = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+        try:
+            walk_storage(fd, row, stop, deadline, filenames, path, mounts)
+        finally:
+            os.close(fd)
+    except TimeoutError:
+        row['partial'] = True
+    except OSError:
+        return dict(error=True)
+    return row
+
+
+def storage_feed(paths, hour, filenames, stop, seconds, previous, now):
+    local = time.localtime(now)
+    today = time.strftime('%Y-%m-%d', local)
+    old = previous.get('rows', {})
+    result = dict(hour=hour, filenames=filenames, rows={})
+    deadline = time.monotonic() + seconds
+    pending = sum(old.get(path, {}).get('date') != today for path in paths)
+    for path in paths:
+        past = dict(old.get(path, {}))
+        if not filenames and 'files' in past:
+            past.pop('files')
+        if local.tm_hour != hour or past.get('date') == today:
+            result['rows'][path] = past
+            continue
+        # 앞쪽의 큰 폴더가 뒤쪽 폴더의 분석 시간을 모두 쓰지 않도록 나눕니다.
+        start = time.monotonic()
+        until = start + (deadline - start) / pending
+        pending -= 1
+        row = scan_share(path, stop, until, filenames)
+        history = [v for v in past.get('history', []) if 0 < now - v[0] <= 31 * 86400]
+        if not row.get('error') and not row['partial']:
+            history.append([now, row['bytes']])
+        row.update(date=today, at=now, history=history[-32:])
+        result['rows'][path] = row
+    return result
+
+
+def storage_monitor(stop, service):
+    path = CONTROL / 'out' / 'storage.json'
+    while not stop.is_set():
+        try:
+            try:
+                paths, hour, filenames = storage_settings()
+            except (ValueError, OSError, AttributeError):
+                paths, hour, filenames = [], 3, False
+            if not paths:
+                if path.exists():
+                    path.unlink()
+            else:
+                try:
+                    previous = json.loads(path.read_bytes())
+                    if not isinstance(previous, dict) or not isinstance(previous.get('rows'), dict):
+                        previous = {}
+                except (ValueError, OSError):
+                    previous = {}
+                if previous and (
+                    set(previous['rows']) - set(paths)
+                    or (not filenames and previous.get('filenames'))
+                ):
+                    previous['rows'] = {k: v for k, v in previous['rows'].items() if k in paths}
+                    if not filenames:
+                        for row in previous['rows'].values():
+                            row.pop('files', None)
+                        previous['filenames'] = False
+                    write('storage.json', previous)
+                result = storage_feed(
+                    paths,
+                    hour,
+                    filenames,
+                    stop,
+                    1200 if service else 42,
+                    previous,
+                    int(time.time()),
+                )
+                if not stop.is_set() and (paths, hour, filenames) == storage_settings():
+                    if result != previous:
+                        write('storage.json', result)
+        except Exception as err:
+            print('storage:', type(err).__name__, flush=True)
+        if stop.wait(60):
+            break
+
+
 def monitor(stop):
     while True:
         collect()
@@ -1509,6 +1694,7 @@ def main(duration=57, service=False):
     stop = threading.Event()
     collector = threading.Thread(target=monitor, args=(stop,), daemon=True)
     collector.start()
+    threading.Thread(target=storage_monitor, args=(stop, service), daemon=True).start()
     while True:
         try:
             if handle_requests():

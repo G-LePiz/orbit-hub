@@ -10,7 +10,17 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from . import auth, docker_monitor, notice_rules, reports, runtime, services, timeline_api, widgets
+from . import (
+    auth,
+    docker_monitor,
+    notice_rules,
+    reports,
+    runtime,
+    services,
+    storage_analysis,
+    timeline_api,
+    widgets,
+)
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
 from .auth import (
     CALLBACK,
@@ -322,6 +332,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/api/report',
             '/api/container',
             '/api/timeline',
+            '/api/storage',
         ):
             return self.reply(404)
         with closing(db()) as c:
@@ -335,6 +346,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 '/api/report',
                 '/api/container',
                 '/api/timeline',
+                '/api/storage',
             ):
                 return self.reply(401)
             msg = (
@@ -347,6 +359,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
                 else ''
             )
             return self.login(msg)
+        if url.path == '/api/storage':
+            return storage_analysis.respond(self, profile, query)
         if url.path == '/api/timeline':
             return timeline_api.respond(self, profile, query)
         if url.path == '/api/container':
