@@ -101,6 +101,10 @@ async function showVolume(i) {
   detail.scrollTop = 0;
   if (admin) storageSection($(".capacity"), i === 2 ? "{{vol1}}" : "{{vol2}}");
   const box = $(".forecast");
+  if (!canUseMenu("statistics")) {
+    box.remove();
+    return;
+  }
   try {
     const r = await capacityHistory();
     if (!box.isConnected || !dlg.open) return;

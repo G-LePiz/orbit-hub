@@ -17,6 +17,7 @@ const timelineLevels = {
   recovered: "복구"
 };
 function timelineTabs(history, parent = detail) {
+  if (!canUseMenu("timeline")) return;
   const tabs = make("div", "tlTabs", null, parent);
   tabs.setAttribute("role", "group");
   tabs.setAttribute("aria-label", "알림 센터 화면");
@@ -168,7 +169,7 @@ function renderTimelinePages(body, found) {
   more();
 }
 function showTimeline() {
-  if (!monitoring) return;
+  if (!canUseMenu("timeline")) return;
   openBox("알림 센터", "");
   const panel = make("div", "", null, detail);
   panel.id = "timeline";

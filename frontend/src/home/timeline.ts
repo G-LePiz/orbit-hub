@@ -38,6 +38,7 @@ interface TimelineEntry {
 }
 
 function timelineTabs(history: boolean, parent: HTMLElement = detail) {
+  if (!canUseMenu('timeline')) return
   const tabs = make('div', 'tlTabs', null, parent)
   tabs.setAttribute('role', 'group')
   tabs.setAttribute('aria-label', '알림 센터 화면')
@@ -210,7 +211,7 @@ function renderTimelinePages(body: HTMLElement, found: TimelineEntry[]) {
   more()
 }
 function showTimeline() {
-  if (!monitoring) return
+  if (!canUseMenu('timeline')) return
   openBox('알림 센터', '')
   const panel = make('div', '', null, detail)
   panel.id = 'timeline'

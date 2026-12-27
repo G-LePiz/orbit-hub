@@ -22,16 +22,6 @@ function describeFileSso(body, info) {
     body
   );
 }
-function renderLoginEvents(box, events) {
-  box.innerHTML = "<p>최근 100건 · 로그인 및 계정 변경</p>";
-  for (const item of events) {
-    const row = document.createElement("div");
-    row.className = "audit";
-    row.textContent = new Date(item.at * 1e3).toLocaleString("ko-KR") + " · " + item.source + "\n" + item.name + "  ·  " + item.result;
-    box.append(row);
-  }
-  if (!events.length) box.append("기록이 없습니다.");
-}
 function renderLoginModes(box, modes, owner) {
   box.innerHTML = '<form><label><input type="checkbox" id="useDsm"> DSM 계정</label><label><input type="checkbox" id="useLocal"> Orbit Hub 계정</label><p>로그인 방식을 끄면 해당 세션이 종료됩니다. DSM 로그인을 끄려면 먼저 자체 관리자가 로그인한 기록이 필요합니다.</p><button class="save">설정 저장</button></form>';
   const d = $("#useDsm"), l = $("#useLocal");
@@ -62,6 +52,7 @@ function renderLoginModes(box, modes, owner) {
   };
 }
 function renderMembers(box, users, owner) {
+  if (owner) make("button", "st-row", "전체 로그인 세션 ›", box).onclick = () => sessionPanel(true);
   if (users.length) make("span", "st-title", "자체 계정 " + users.length + "개", box);
   const card = make("div", "st-card", null, box);
   for (const u of users) {
@@ -252,7 +243,7 @@ async function accounts(tab = "users", note = "") {
     if (!open)
       acctBox(
         "계정 및 로그인",
-        '<div class="acctTabs">' + ["자체 계정", "로그인 방식", "로그인 이력"].map((s, i) => '<button aria-pressed="' + (tabs[i] === tab) + '">' + s + "</button>").join("") + '</div><div id="acctBody"></div>'
+        '<div class="acctTabs">' + ["자체 계정", "로그인 방식", "활동 기록"].map((s, i) => '<button aria-pressed="' + (tabs[i] === tab) + '">' + s + "</button>").join("") + '</div><div id="acctBody"></div>'
       );
     else if (detail.querySelector(".acctTabs [aria-pressed=true]") !== detail.querySelectorAll(".acctTabs button")[tabs.indexOf(tab)])
       return;
@@ -262,7 +253,7 @@ async function accounts(tab = "users", note = "") {
     detail.scrollTop = 0;
     box.className = before > names.indexOf(tab) ? "slide back" : "slide";
     if (tab === "events") {
-      renderLoginEvents(box, events);
+      activityLog(box, events);
     } else if (tab === "modes") {
       renderLoginModes(box, modes, owner);
     } else {
@@ -301,6 +292,7 @@ function editAccount(u, owner) {
   orbitPicker(role);
   const checks = [...detail.querySelectorAll("#grants input")];
   checks.forEach((x) => x.checked = u?.apps.includes(+x.value) ?? false);
+  const selectedMenus = accessOptions(role, u, checks);
   $("#acct form").onsubmit = async (e) => {
     e.preventDefault();
     const save = e.target.querySelector(".save");
@@ -309,6 +301,7 @@ function editAccount(u, owner) {
       await accountPost("accounts/save", {
         name: name.value,
         role: role.value,
+        menus: selectedMenus(),
         password: pw.value,
         apps: checks.filter((x) => x.checked).map((x) => +x.value),
         active: $("#enabled").checked,

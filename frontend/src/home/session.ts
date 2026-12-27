@@ -42,6 +42,8 @@ const account: SessionProfile = JSON.parse(
 const admin = account.role === 'admin',
   viewer = account.role === 'viewer',
   monitoring = admin || viewer
+const canUseMenu = (menu: 'statistics' | 'timeline') =>
+  admin || (viewer && (account.menus?.includes(menu) ?? true))
 if (viewer) {
   document.body.classList.add('viewer')
   $('#docker').hidden = true
@@ -133,6 +135,10 @@ profile.onclick = () => {
   )
   detail.querySelector('p').textContent =
     account.name + (account.local ? ' · Orbit Hub' : ' · Synology DSM')
+  const sessionsLink = make('button', 'st-row', '로그인 세션 관리 ›')
+  sessionsLink.id = 'mySessions'
+  sessionsLink.onclick = () => sessionPanel()
+  detail.querySelector('.up-actions').before(sessionsLink)
   if (account.local)
     detail
       .querySelector('.up-actions')

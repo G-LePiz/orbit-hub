@@ -41,6 +41,29 @@ const brandMeta = document.querySelector<HTMLMetaElement>('meta[name="branding"]
 const brandConfig: BrandSettings = brandMeta.startsWith('{{')
   ? { name: '', color: '#175acc', logo: '' }
   : JSON.parse(brandMeta)
+function brandPreview(form: HTMLElement, preview: () => void) {
+  let nightMode = document.body.classList.contains('dark')
+  const previewMode = make('div', 'tlPeriods brandPreviewMode', null)
+  form.querySelector('.brandSample').after(previewMode)
+  const switches = ['라이트 미리보기', '다크 미리보기'].map((text, i) => {
+    const btn = make('button', '', text, previewMode)
+    btn.type = 'button'
+    btn.onclick = () => {
+      nightMode = i === 1
+      preview()
+    }
+    return btn
+  })
+  return (b: BrandSettings) => {
+    const box = form.querySelector<HTMLElement>('.brandSample')
+    paintBrand(box.querySelector<HTMLElement>('.brand'), b)
+    const [light, night] = brandColors(b.color)
+    box.style.setProperty('--act', nightMode ? night : light)
+    box.style.setProperty('--ink', nightMode ? '#e6eeff' : '#112a4b')
+    box.style.background = nightMode ? '#13263c' : '#fff'
+    switches.forEach((b, i) => b.setAttribute('aria-pressed', String(i === Number(nightMode))))
+  }
+}
 function brandEditor() {
   if (!admin) return
   openBox(
@@ -69,12 +92,10 @@ function brandEditor() {
   name.value = brandConfig.name
   color.value = brandConfig.color
   const draft = () => ({ name: name.value.trim(), color: color.value, logo })
+  const paintPreview = brandPreview(form, preview)
   function preview() {
-    const b = draft(),
-      box = form.querySelector<HTMLElement>('.brandSample')
-    paintBrand(box.querySelector<HTMLElement>('.brand'), b)
-    const [light, night] = brandColors(b.color)
-    box.style.setProperty('--act', document.body.classList.contains('dark') ? night : light)
+    const b = draft()
+    paintPreview(b)
     form
       .querySelectorAll<HTMLButtonElement>('[data-tint]')
       .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tint === b.color)))

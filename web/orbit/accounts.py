@@ -7,7 +7,7 @@ import threading
 import time
 from contextlib import closing
 
-from . import auth
+from . import access, auth
 from .auth import (
     CALLBACK,
     SID,
@@ -210,6 +210,8 @@ class Accounts:
                     return self.local_login(c, a, sid)
                 if not p:
                     return self.reply(401)
+                if self.path == '/api/sessions':
+                    return access.manage(self, c, sid, p, a, owner(p), log_event)
                 if self.path == '/api/password':
                     if not p.get('local'):
                         return self.reply(403)
@@ -220,7 +222,11 @@ class Accounts:
                     return self.sso_settings(c, p, a)
                 if self.path == '/api/accounts/list':
                     users = [
-                        member_info(r) for r in c.execute('SELECT * FROM members ORDER BY name')
+                        dict(member_info(r), menus=access.decode_menus(r['menu_data']))
+                        for r in c.execute(
+                            'SELECT m.*, a.value AS menu_data FROM members m LEFT JOIN meta a ON a.key=(? || m.name) ORDER BY m.name',
+                            (access.PREFIX,),
+                        )
                     ]
                     events = [
                         dict(r)
@@ -311,8 +317,12 @@ class Accounts:
             checked_modes(c),
             'DSM 로그인을 먼저 켜세요. 마지막 자체 관리자를 변경할 수 없습니다.',
         )
-        log_event(c, '관리', p['name'], ('생성 ' if not old else '변경 ') + name)
+        changed = access.save_menus(c, a, old)
+        summary = access.member_summary(old, a, changed)
+        log_event(c, '관리', p['name'], summary)
+
         c.commit()
+        access.invalidate_member(name, a['version'] + 1)
         return self.response()
 
     def _sso_summary(self, from_file, linked):
@@ -472,6 +482,7 @@ class Accounts:
                 sessions.pop(sid, None)
                 sessions[key] = dict(
                     **info,
+                    device=access.device_label(self.headers),
                     key=challenge('local|' + name),
                     local=True,
                     migrate=False,
@@ -519,6 +530,8 @@ class Accounts:
                 (digest, name),
             )
             info = member_info(member(c, name))
+            if info['role'] == 'viewer':
+                info['menus'] = access.read_menus(c, name)
             log_event(c, 'Hub', name, '성공')
             c.commit()
             remember = a.get('remember') is True
@@ -528,6 +541,7 @@ class Accounts:
                 sessions.pop(sid, None)
                 sessions[key] = dict(
                     **info,
+                    device=access.device_label(self.headers),
                     key=challenge('local|' + name),
                     local=True,
                     migrate=False,
@@ -562,4 +576,5 @@ class Accounts:
         require(changed.rowcount == 1)
         log_event(c, 'Hub', p['name'], '비밀번호 변경')
         c.commit()
+        access.invalidate_member(p['name'], p['version'] + 1)
         return self.reply(204, headers=[('Set-Cookie', cookie(SID, '', 0))])

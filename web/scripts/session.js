@@ -7,6 +7,7 @@ const account = JSON.parse(
   document.querySelector('meta[name="orbit"]').content
 );
 const admin = account.role === "admin", viewer = account.role === "viewer", monitoring = admin || viewer;
+const canUseMenu = (menu) => admin || viewer && (account.menus?.includes(menu) ?? true);
 if (viewer) {
   document.body.classList.add("viewer");
   $("#docker").hidden = true;
@@ -91,6 +92,10 @@ profile.onclick = () => {
     '<p></p><div class="row"><span>접근 권한</span><b>' + roleLabel[account.role] + '</b></div><div class="row"><span>로그인 만료</span><b>' + new Date(account.until * 1e3).toLocaleString("ko-KR") + '</b></div><p>앱 배치와 테마는 이 브라우저에서 계정별로 저장됩니다. 로그아웃하면 Orbit Hub 세션만 종료됩니다.</p><div class="up-actions"><button class="main" form="logoutForm">로그아웃</button></div><form id="logoutForm" method="post" action="/logout"></form>'
   );
   detail.querySelector("p").textContent = account.name + (account.local ? " · Orbit Hub" : " · Synology DSM");
+  const sessionsLink = make("button", "st-row", "로그인 세션 관리 ›");
+  sessionsLink.id = "mySessions";
+  sessionsLink.onclick = () => sessionPanel();
+  detail.querySelector(".up-actions").before(sessionsLink);
   if (account.local)
     detail.querySelector(".up-actions").insertAdjacentHTML(
       "afterbegin",

@@ -1,0 +1,93 @@
+.sessionItem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.sessionItem > div:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sessionItem small,
+.menuAccess small,
+.startPage small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.endSession {
+  flex: 0 0 100%;
+  padding: 12px;
+  background: var(--track);
+  border-radius: 16px;
+  text-align: right;
+}
+.endSession span {
+  display: block;
+  text-align: left;
+  margin-bottom: 10px;
+}
+.endSession button + button {
+  margin-left: 8px;
+  color: var(--signal, var(--act));
+}
+.menuAccess {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--track);
+}
+.menuAccess[hidden],
+.sessionItem button[hidden] {
+  display: none;
+}
+.grantAll {
+  margin-left: 12px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.activityFilter {
+  margin: 14px 0 0;
+}
+#detail .audit small {
+  font-size: 12px;
+  color: var(--dim);
+}
+.audit div {
+  color: var(--ink);
+  font-weight: 600;
+  margin-top: 3px;
+}
+.startPage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 16px;
+  margin-top: 14px;
+}
+.startPage small {
+  grid-column: 1/-1;
+}
+#branding .brandPreviewMode {
+  margin: 10px 0 16px;
+}
+.brandSample .brand {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .acctTabs button {
+    font-size: 12px;
+    word-break: keep-all;
+    min-height: 42px;
+  }
+  .sessionItem .link {
+    min-height: 40px;
+  }
+}

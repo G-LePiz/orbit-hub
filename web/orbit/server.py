@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from . import (
+    access,
     auth,
     docker_monitor,
     notice_rules,
@@ -125,6 +126,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             '/auth/setup',
             '/auth/local',
             '/api/password',
+            '/api/sessions',
             '/api/accounts/list',
             '/api/accounts/modes',
             '/api/accounts/save',
@@ -223,9 +225,18 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             if not 0 < size <= limit:
                 return self.reply(413)
             save(json.loads(self.rfile.read(size)))
+            try:
+                audit(
+                    '관리',
+                    profile['name'],
+                    '회사 브랜딩 변경' if self.path == '/api/branding' else '감지 설정 변경',
+                )
+            except DBError:
+                # 설정 파일은 이미 저장됐으므로 재시도를 유도하지 않습니다.
+                print('Orbit Hub: could not record settings audit', flush=True)
         except (ValueError, RecursionError):
             return self.reply(400)
-        except OSError:
+        except (OSError, DBError):
             return self.reply(503)
         return self.reply(204)
 
@@ -272,6 +283,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             sid = secrets.token_urlsafe(32)
             profile = dict(
                 name=user,
+                device=access.device_label(self.headers),
                 key=challenge(auth.ISSUER + '|' + str(uid)),
                 role=role,
                 migrate=user == app['owner'],
@@ -362,6 +374,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         if url.path == '/api/storage':
             return storage_analysis.respond(self, profile, query)
         if url.path == '/api/timeline':
+            if not access.permitted(profile, 'timeline'):
+                return self.reply(403)
             return timeline_api.respond(self, profile, query)
         if url.path == '/api/container':
             return docker_monitor.respond(self, profile, query)
@@ -388,7 +402,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         return self.reply(200, data.encode(), 'text/html')
 
     def history_data(self, profile, query):
-        if profile['role'] not in ('admin', 'viewer'):
+        if not access.permitted(profile, 'statistics'):
             return self.reply(403)
         try:
             days = int(query.get('days', ['1'])[0])

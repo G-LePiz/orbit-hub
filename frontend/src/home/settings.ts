@@ -1,4 +1,14 @@
+const pageTitles = admin
+  ? ['홈', '앱', 'Docker', '통계', '서비스']
+  : canUseMenu('statistics')
+    ? ['홈', '앱', '통계']
+    : ['홈', '앱']
+function preferredPage() {
+  const index = pageTitles.indexOf(loadPref('startPage'))
+  return Number.isInteger(index) && pageTitles[index] ? index : 0
+}
 function view(i) {
+  if (!pageTitles[i]) return
   settleAll()
   servicePage.show(admin && i === 4)
   $('#ops').hidden = !admin || i !== 0
@@ -19,19 +29,14 @@ function view(i) {
   scrollTo(0, 0)
   if (dashboardReady) showDashboard(false)
 }
-;(admin
-  ? ['홈', '앱', 'Docker', '통계', '서비스']
-  : viewer
-    ? ['홈', '앱', '통계']
-    : ['홈', '앱']
-).forEach((n, i) => {
+pageTitles.forEach((n, i) => {
   const b = document.createElement('button')
   b.textContent = n
   b.onclick = () => view(i)
   $('nav').append(b)
 })
 $('nav').style.setProperty('--tabs', String($('nav').children.length))
-view(0)
+view(location.hash === '#alerts' ? 0 : preferredPage())
 $('#more').onclick = () => view(2)
 const make = <T extends keyof HTMLElementTagNameMap>(
   tag: T,
@@ -112,6 +117,7 @@ function openSettings() {
       : []),
     ...(account.local ? [['changePassword', '비밀번호 변경', '', () => changePass()]] : []),
   ])
+  startPageChoice()
   clockSetting()
   if (admin && appInfo) autoSetting()
   if (admin) group('로그인 연결', [['launchSso', 'DSM 로그인 연결', '', () => openSso()]])
