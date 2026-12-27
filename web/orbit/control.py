@@ -6,6 +6,7 @@ from contextlib import closing
 
 from . import runtime
 from .accounts import active_profile, audit, operator, owner
+from .agent_link import agent_id, connected, read_state
 from .auth import SID
 from .metrics import app_status
 from .runtime import CONTROL, FRESH_LOGIN
@@ -15,7 +16,7 @@ from .storage import DBError, db
 def dsm_status(now):
     """DSM version and update notice from the NAS agent; None when it has nothing recent."""
     try:
-        d = json.loads((CONTROL / 'out' / 'state.json').read_bytes())['dsm']
+        d = read_state(CONTROL)['dsm']
         fresh = type(d['checked']) is int and now - d['checked'] < 2 * 86400
         latest = d.get('latest')
         return dict(
@@ -51,16 +52,22 @@ class ControlRoutes:
             action = a.get('action')
             fresh = time.time() - profile.get('at', 0) < FRESH_LOGIN
             try:
-                state = json.loads((CONTROL / 'out' / 'state.json').read_bytes())
-                alive = -10 <= time.time() - state['at'] < 90
+                state = read_state(CONTROL)
+                alive = connected(state, time.time())
+                device = agent_id(state)
                 rows = state['containers']
                 jobs = state.get('tasks', [])
                 stacks = state.get('projects', [])
             except (OSError, ValueError, KeyError, TypeError):
-                alive, rows, jobs, stacks = False, [], [], []
+                alive, rows, jobs, stacks, device = False, [], [], [], None
             if action == 'state':
                 return self.response(
-                    agent=alive, fresh=fresh, containers=rows, tasks=jobs, projects=stacks
+                    agent=alive,
+                    deviceId=device,
+                    fresh=fresh,
+                    containers=rows,
+                    tasks=jobs,
+                    projects=stacks,
                 )
             if not fresh:
                 return self.response(
@@ -77,13 +84,15 @@ class ControlRoutes:
                 return self.reply(200, data, 'application/json')
             if action != 'run':
                 return self.reply(400)
-            return self._run_command(profile, a, alive, rows, jobs, stacks)
+            if 'deviceId' in a and a['deviceId'] != device:
+                return self.response(409, error='연결된 NAS가 변경되었습니다. 다시 확인하세요.')
+            return self._run_command(profile, a, alive, rows, jobs, stacks, device)
         except (ValueError, TypeError, AttributeError, RecursionError):
             return self.reply(400)
         except (DBError, OSError):
             return self.reply(503)
 
-    def _run_command(self, profile, a, alive, rows, jobs, stacks):
+    def _run_command(self, profile, a, alive, rows, jobs, stacks, device=None):
         command, name = a.get('command'), a.get('name')
         if command not in (
             'start',
@@ -152,6 +161,8 @@ class ControlRoutes:
             order = dict(action=command, name=name)
         else:
             return self.response(403, error='NAS에서 허용하지 않은 컨테이너입니다.')
+        if device:
+            order['deviceId'] = device
         return self._queue_command(profile, name, order)
 
     def _queue_command(self, profile, name, order):

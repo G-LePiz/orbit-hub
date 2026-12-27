@@ -9,6 +9,7 @@ request files into control/in; this script decides what is allowed (config.json)
 import json
 import os
 import re
+import secrets
 import shutil
 import sqlite3
 import stat
@@ -1235,7 +1236,10 @@ def collect():
         try:
             if path.exists() and time.time() - path.stat().st_mtime < every:
                 continue
-            write_text(name, build())
+            content = build()
+            if name == 'metrics.txt' and DEVICE_ID:
+                content = content.rstrip() + '\ndevice ' + DEVICE_ID + '\n'
+            write_text(name, content)
         except Exception as err:  # one failing source must not stop the others
             print('monitor:', name, type(err).__name__, flush=True)
 
@@ -1432,8 +1436,25 @@ def monitor(stop):
             return
 
 
+# root 전용 설치 경로에서 잠금을 얻은 뒤 한 번만 생성합니다.
+DEVICE_ID = None
+
+
+def installation_id(home):
+    path = home / 'device-id'
+    if not path.exists():
+        value = secrets.token_hex(16)
+        tmp = home / '.device-id.new'
+        tmp.write_text(value, encoding='ascii')
+        tmp.replace(path)
+    value = path.read_text(encoding='ascii').strip()
+    if not re.fullmatch('[0-9a-f]{32}', value):
+        raise ValueError('invalid device-id')
+    return value
+
+
 def publish_state():
-    state = dict(at=int(time.time()))
+    state = dict(at=int(time.time()), protocol=1, deviceId=DEVICE_ID)
     for key, collect in (
         ('containers', containers),
         ('tasks', tasks),
@@ -1473,6 +1494,9 @@ def read_request(path):
 
 
 def perform(request):
+    # 구버전 웹은 대상 ID가 없습니다. ID가 지정된 요청은 해당 설치에서만 처리합니다.
+    if 'deviceId' in request and (not DEVICE_ID or request['deviceId'] != DEVICE_ID):
+        return dict(ok=False, message='요청한 NAS와 연결된 장치가 다릅니다.')
     action, name = request.get('action'), request.get('name')
     if action == 'task':
         number = request.get('task')
@@ -1686,6 +1710,8 @@ def main(duration=57, service=False):
             ensure_service()
         except Exception as err:  # whatever happens, this run still serves the dashboard
             print('agent container:', type(err).__name__, err, flush=True)
+    global DEVICE_ID
+    DEVICE_ID = installation_id(HOME)
     stamp = program_stamp()
     clean()
     cleaned = time.time()

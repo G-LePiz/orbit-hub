@@ -1,15 +1,16 @@
-import json
 import re
 import time
 
+from .agent_link import agent_id, connected, read_state
 from .device import host_file
 from .runtime import CONTROL
 
 
-def add_projects(rows):
+def add_projects(rows, state=None):
     """Which compose project each container belongs to, as the agent last saw it."""
     try:
-        state = json.loads((CONTROL / 'out' / 'state.json').read_bytes())
+        if state is None:
+            state = read_state(CONTROL)
         names = {c['name']: c for c in state['containers']}
         fresh = -10 <= time.time() - state.get('at', 0) < 90
         for row in rows or []:
@@ -31,7 +32,7 @@ def add_projects(rows):
 def app_status(now):
     """Installed and newest version, as the agent last checked them."""
     try:
-        state = json.loads((CONTROL / 'out' / 'state.json').read_bytes())
+        state = read_state(CONTROL)
         u = state['update']
         if now - state['at'] > 300:
             return None
@@ -57,6 +58,16 @@ def host_metrics():
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 524288:
             return result
         lines = path.read_text().splitlines()
+        source = None
+        tags = [line for line in lines if line.split()[:1] == ['device']]
+        if tags:
+            source = read_state(CONTROL)
+            if (
+                not agent_id(source)
+                or tags != ['device ' + agent_id(source)]
+                or not connected(source, time.time())
+            ):
+                return result
         stamp = int(lines[0])
         if not -5 <= time.time() - stamp <= 150:
             return result
@@ -103,7 +114,7 @@ def host_metrics():
             ):
                 rows[fields[1]]['io'] = fields[2:]
         if 'listed' in lines:
-            add_projects(rows.values())
+            add_projects(rows.values(), source)
             result['containers'] = sorted(
                 rows.values(), key=lambda x: (x['state'] == 'running', x['name'])
             )

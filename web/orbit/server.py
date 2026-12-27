@@ -7,7 +7,6 @@ import time
 from contextlib import closing
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
-from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from . import (
@@ -23,6 +22,7 @@ from . import (
     widgets,
 )
 from .accounts import Accounts, active_profile, audit, login_modes, owner, setup_needed
+from .agent_link import read_status
 from .auth import (
     CALLBACK,
     DEVICE,
@@ -428,18 +428,17 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
         if role not in ('admin', 'viewer'):
             return self.reply(200, b'{}', 'application/json', headers)
         try:
-            payload = json.loads(Path('/data/status.json').read_bytes())
-            if abs(time.time() - payload['time']) < 45:
-                payload.update(host_metrics())
-                # "storage" is the second volume; a NAS with one volume has none.
-                second = payload.pop('volume2', None)
-                payload['storage'] = second if len(device_info()['volumes']) > 1 else None
-                payload['dsm'] = dsm_status(time.time())
-                payload['app'] = app_status(time.time()) if role == 'admin' else None
-                payload['health'] = health_snapshot(role == 'admin')
-                if role == 'viewer':
-                    payload['containers'] = None
-                return self.reply(200, json.dumps(payload).encode(), 'application/json', headers)
+            payload = read_status(time.time())
+            payload.update(host_metrics())
+            # "storage" is the second volume; a NAS with one volume has none.
+            second = payload.pop('volume2', None)
+            payload['storage'] = second if len(device_info()['volumes']) > 1 else None
+            payload['dsm'] = dsm_status(time.time())
+            payload['app'] = app_status(time.time()) if role == 'admin' else None
+            payload['health'] = health_snapshot(role == 'admin')
+            if role == 'viewer':
+                payload['containers'] = None
+            return self.reply(200, json.dumps(payload).encode(), 'application/json', headers)
         except (OSError, ValueError, KeyError):
             pass
         return self.reply(

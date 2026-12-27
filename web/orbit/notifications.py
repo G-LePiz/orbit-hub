@@ -1,7 +1,7 @@
-import json
 import re
 
 from . import runtime
+from .agent_link import read_state
 from .metrics import app_status
 from .runtime import CONTROL
 
@@ -9,7 +9,7 @@ from .runtime import CONTROL
 def announce_images():
     """One alert for each new set of images, only for projects that can be updated from here."""
     try:
-        stacks = json.loads((CONTROL / 'out' / 'state.json').read_bytes())['projects']
+        stacks = read_state(CONTROL)['projects']
         rows = sorted(
             (str(r['name']), str(r.get('signature', '')))
             for r in stacks

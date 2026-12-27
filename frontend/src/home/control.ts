@@ -112,11 +112,21 @@ async function controlPaint() {
     return
   }
   if (!list.isConnected || tab !== controlTab) return
+  list.dataset.device = s.deviceId ?? ''
   $('#ctlNote').textContent = !s.agent
     ? 'NAS Agent의 응답이 없습니다. Container Manager에서 orbit-hub-agent를 확인하세요.'
     : !s.fresh
       ? '실행은 로그인 후 30분 안에만 가능합니다. 로그아웃한 뒤 다시 로그인하세요.'
       : 'NAS에서 허용한 항목만 실행할 수 있습니다.'
+  if (s.agent && typeof s.deviceId === 'string' && /^[0-9a-f]{32}$/.test(s.deviceId)) {
+    const info = make(
+      'small',
+      'dim',
+      '로컬 NAS · Agent 연결됨 · ' + s.deviceId.slice(0, 8),
+      $('#ctlNote'),
+    )
+    info.style.display = 'block'
+  }
   list.replaceChildren()
   const add = (title, detail, allowed, actions) => {
     const row = document.createElement('div')
@@ -186,7 +196,8 @@ async function controlPaint() {
 }
 // Sends one request and waits for the NAS to answer it.
 async function controlSend(command, target, seconds = 60) {
-  const { id } = await controlCall('run', { command, ...target }),
+  const deviceId = $('#ctlList')?.dataset.device || undefined
+  const { id } = await controlCall('run', { command, ...target, deviceId }),
     msg = $('#ctlMsg')
   for (const end = Date.now() + seconds * 1000; Date.now() < end && msg.isConnected;) {
     await new Promise((done) => setTimeout(done, 1500))

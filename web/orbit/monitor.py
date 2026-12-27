@@ -1,9 +1,9 @@
-import json
 import time
-from pathlib import Path
 
 from . import dbwatch, notice_rules, reports, runtime, timeline
+from .agent_link import read_status
 from .control import dsm_status
+from .device_samples import record_local
 from .health import assess, hardware, health, health_lock, pending_events, protection, save_health
 from .history import collect_usage
 from .metrics import host_metrics
@@ -47,13 +47,15 @@ def watch_health():
         try:
             now = int(time.time())
             try:
-                d = json.loads(Path('/data/status.json').read_bytes())
-                if abs(now - d['time']) >= 45:
-                    d = None
-                else:
-                    d.update(host_metrics())
+                d = read_status(now)
+                d.update(host_metrics())
             except (OSError, ValueError, KeyError):
                 d = None
+            if d and tick % 60 == 0:
+                try:
+                    record_local(d, now)
+                except Exception as exc:
+                    print('device sample:', type(exc).__name__, flush=True)
             if tick % 6 == 0:
                 try:
                     dbwatch.probe()

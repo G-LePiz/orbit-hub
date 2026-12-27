@@ -2,6 +2,7 @@ import base64
 import json
 import re
 
+from .agent_link import read_state
 from .runtime import CONTROL, ROOT
 
 
@@ -126,7 +127,7 @@ def app_version():
         v = ''
     if not re.fullmatch(r'\d+\.\d+\.\d+', v):
         try:
-            v = str(json.loads((CONTROL / 'out' / 'state.json').read_bytes())['update']['current'])
+            v = str(read_state(CONTROL)['update']['current'])
         except (OSError, ValueError, KeyError, TypeError):
             v = ''
     return v if re.fullmatch(r'\d+\.\d+\.\d+', v) else '—'
