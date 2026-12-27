@@ -27,13 +27,13 @@ jobs:
           dc(){ docker compose -p orbitci "$@"; }
           trap 'dc logs --tail 25; dc down -v' EXIT
           dc -f ../old/docker-compose.yml up -d web collector
-          curl -fsS --retry-connrefused --retry 6 http://127.0.0.1:18761/login >/dev/null
+          curl -fsS --retry-all-errors --retry-delay 2 --retry 10 http://127.0.0.1:18761/login >/dev/null
           dc -f ../old/docker-compose.yml exec -T web python - <<'PY'
           import sqlite3
           with sqlite3.connect('/tmp/orbit-hub.sqlite3') as c:
               c.execute("INSERT INTO meta VALUES('fixture','한글')")
           PY
-          dc up -d --force-recreate web collector
+          timeout 100 docker compose -p orbitci up -d --force-recreate web collector
           curl -fsS http://127.0.0.1:18761/login >/dev/null
           dc exec -T web python -IB - <<'PY'
           import sys,runpy
@@ -57,8 +57,8 @@ jobs:
           with closing(storage.db()) as c:
               assert c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()[0]=='한글'
           PY
-          dc up -d --force-recreate web collector
+          timeout 100 docker compose -p orbitci up -d --force-recreate web collector
           dc exec -T web python -IB /app/web.py backups | grep '^before-'
           dc down -v
-          dc up -d web collector
+          timeout 100 docker compose -p orbitci up -d web collector
           curl -fsS http://127.0.0.1:18761/login >/dev/null
