@@ -1,0 +1,174 @@
+#quickLaunch svg,
+.quickPin svg {
+  width: 19px;
+  height: 19px;
+}
+.quickTop {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  background: var(--card);
+  border-radius: 15px;
+  margin: 10px 0;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.quickTop input[type='search'] {
+  width: 100%;
+  padding: 0 68px 0 14px;
+  font-size: 16px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--ink);
+  background: var(--track);
+  border: 0;
+}
+.quickTop input:focus {
+  outline: 2px solid var(--act);
+}
+#quickCount {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+  color: var(--dim);
+  pointer-events: none;
+}
+#quickNote {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+#quickList {
+  min-height: min(48dvh, 390px);
+}
+.quickHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 0 5px;
+  color: var(--act);
+  font-size: 13px;
+  font-weight: 700;
+}
+.quickRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.quickHeading button,
+.quickRow button {
+  background: none;
+  border: 0;
+  color: var(--dim);
+  box-shadow: none;
+  margin: 0;
+  padding: 0 6px;
+  border-radius: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.quickHeading button {
+  font-size: 12px;
+}
+.quickRow .quickGo {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.quickGo span {
+  overflow-wrap: anywhere;
+}
+.quickGo small {
+  color: var(--dim);
+  font-size: 12px;
+  flex: none;
+  font-weight: 500;
+}
+.quickRow .quickPin {
+  width: 44px;
+  display: grid;
+  place-items: center;
+}
+.quickPin[aria-pressed='true'] svg {
+  color: var(--act);
+  fill: currentColor;
+}
+.quickRow button:is(:hover, :focus-visible),
+.quickHeading button:hover {
+  background: var(--track);
+  color: var(--act);
+}
+.quickEmpty,
+#histStatus:not(:empty),
+#svcNote:not(:empty) {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--track);
+  color: var(--dim);
+  line-height: 1.6;
+}
+#history[aria-busy='true']:has(#histBody[hidden]) #histStatus:after,
+#services[aria-busy='true'] #svcNote:after {
+  content: '';
+  display: block;
+  margin-top: 14px;
+  height: 58px;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--line) 30%, var(--track) 50%, var(--line) 70%);
+  background-size: 250% 100%;
+  mask: repeating-linear-gradient(#000 0 12px, transparent 12px 22px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #histStatus:after,
+  #svcNote:after {
+    animation: quickLoading 1.5s infinite linear;
+  }
+  .quickPin[aria-pressed='true'] svg,
+  #quickList,
+  .quickEmpty {
+    animation: quickIn 0.18s ease-out;
+  }
+}
+@keyframes quickLoading {
+  to {
+    background-position: -170% 0;
+  }
+}
+@keyframes quickIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 393px) {
+  header .brand .wordmark {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  header > div {
+    gap: 3px;
+  }
+  header .icon {
+    width: 36px;
+    height: 38px;
+  }
+}
+@media (min-width: 781px) and (max-width: 995px) {
+  header .demo {
+    display: none;
+  }
+  header nav button {
+    width: 61px;
+  }
+}

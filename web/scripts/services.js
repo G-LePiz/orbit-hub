@@ -34,6 +34,10 @@ function serviceMessage(error) {
 async function loadServices() {
   const seq = ++serviceRequest;
   window.clearTimeout(serviceTimer);
+  if (!serviceSignature) {
+    svcPanel.setAttribute("aria-busy", "true");
+    $("#svcNote").textContent = "서비스 상태를 불러오는 중입니다.";
+  }
   let wait = 3e4;
   try {
     const data = await serviceApi({ action: "list", days: serviceDays });
@@ -60,6 +64,7 @@ async function loadServices() {
     serviceSignature = "";
     svcAdd.hidden = true;
   } finally {
+    if (seq === serviceRequest) svcPanel.removeAttribute("aria-busy");
     if (seq === serviceRequest && !svcPanel.hidden && !document.hidden)
       serviceTimer = window.setTimeout(loadServices, wait);
   }

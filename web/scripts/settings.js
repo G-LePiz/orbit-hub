@@ -25,7 +25,19 @@ function view(i) {
   if (i === 0 && monitoring && data) plot();
   if (admin && (i === 0 || i === 2)) table(i === 2);
   scrollTo(0, 0);
-  if (dashboardReady) showDashboard(false);
+  if (dashboardReady) {
+    showDashboard(false);
+    if (!entryReduced.matches) {
+      const target = i === 0 ? $("#overview") : i === 1 ? $("#launcher") : !historyPanel.hidden ? historyPanel : i === 4 ? $("#services") : $("#docker");
+      target.animate?.(
+        [
+          { opacity: 0.65, transform: "translateY(5px)" },
+          { opacity: 1, transform: "none" }
+        ],
+        { duration: 210, easing: "ease-out" }
+      );
+    }
+  }
 }
 pageTitles.forEach((n, i) => {
   const b = document.createElement("button");

@@ -37,6 +37,7 @@
     /* @include styles/notices.css */
     /* @include styles/mobile.css */
     /* @include styles/access.css */
+    /* @include styles/quick.css */
   </style>
   <header>
     <script>
@@ -91,6 +92,14 @@
       </div>
       <nav></nav>
       <span class="demo">수집 대기</span><span id="time"></span
+      ><button
+        class="icon"
+        id="quickLaunch"
+        aria-label="통합 검색"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+k Meta+k"
+        title="통합 검색 (Ctrl/⌘ + K)"
+      ></button
       ><button class="icon" id="theme" aria-label="테마 전환"></button
       ><button class="icon" id="healthBell" hidden aria-label="알림 센터"></button
       ><button
@@ -410,5 +419,6 @@
     /* @include scripts/picker.js */
     /* @include scripts/install.js */
     /* @include scripts/mobile.js */
+    /* @include scripts/quick.js */
   </script>
 </html>
