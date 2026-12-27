@@ -1,52 +1,108 @@
-const openProjects=new Set();
-function table(all=$('#more').hidden){
-const el=$('#rows'),items=data?.containers;
-el.replaceChildren();
-if(!items){dockerRows.clear();el.textContent='Docker 상태를 기다리는 중입니다. DSM 수집이 지연되면 이전 값은 숨깁니다.';return}
-const labels={running:'실행 중',exited:'중지',created:'생성됨',paused:'일시 정지',restarting:'재시작 중',dead:'오류',removing:'삭제 중'};
-const meta=document.createElement('small');
-meta.textContent='실행 중 '+items.filter(a=>a.state==='running').length+' / 전체 '+items.length+'　·　'+clockText(new Date(data.measured*1000),true)+' 기준';
-el.append(meta);
-function row(values,kind){
- const r=document.createElement('div');r.className='usage '+kind;
- for(const value of values){const cell=document.createElement('span');cell.textContent=value;r.append(cell)}
- el.append(r);return r
-}
-row(['프로젝트','상태','CPU','메모리'],'labels');
-const groups=new Map(),single=[];
-for(const x of items){
- if(!x.project){single.push(x);continue}
- if(!groups.has(x.project))groups.set(x.project,[]);
- groups.get(x.project).push(x)
-}
-const container=x=>{const r=row([x.name,labels[x.state]||'미확인',x.cpu??'—',x.memory??'—'],x.state);dockerMotion(r,x,dockerRows.get(x.name));return r};
-const unit={B:1,KiB:1024,MiB:1048576,GiB:1073741824};
-const entries=[...[...groups].sort((a,b)=>a[0].localeCompare(b[0])),...single.map(x=>[null,x])];
-for(const [name,list] of entries.slice(0,all?entries.length:5)){
- if(!name){container(list);continue}
- const running=list.filter(x=>x.state==='running').length;
- let cpu=null,memory=null;
- for(const x of list){
-  const c=parseFloat(x.cpu),m=/^([\d.]+)\s*(B|KiB|MiB|GiB)$/.exec(x.memory||'');
-  if(Number.isFinite(c))cpu=(cpu||0)+c;
-  if(m)memory=(memory||0)+m[1]*unit[m[2]]
- }
- const open=openProjects.has(name);
- const group=document.createElement('div');group.className='grp'+(open?' open':'');el.append(group);
- const head=document.createElement('button');head.type='button';head.id='project-'+name;
- head.className='usage project '+(running===list.length?'running':running?'partial':'exited');head.setAttribute('aria-expanded',open);
- for(const value of [name,running===list.length?'실행 중':running?running+'/'+list.length+' 실행':'중지',cpu===null?'—':cpu.toFixed(2)+'%',memory===null?'—':memory>=unit.GiB?(memory/unit.GiB).toFixed(2)+'GiB':(memory/unit.MiB).toFixed(1)+'MiB']){const cell=document.createElement('span');cell.textContent=value;head.append(cell)}
- const count=document.createElement('em');count.textContent=list.length;head.firstChild.append(count);
- head.onclick=()=>{
-  open?openProjects.delete(name):openProjects.add(name);table();
-  const next=document.getElementById('project-'+name);next?.focus();
-  if(!open&&!entryReduced.matches)next?.nextElementSibling.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:240,easing:entryEase})
- };
- group.append(head);
- if(open){
-  const kids=document.createElement('div');kids.className='kids';group.append(kids);
-  for(const x of list)kids.append(container(x))
- }
-}
-dockerRows=new Map(items.map(x=>[x.name,x]));
+// Generated from frontend/src/home/docker.ts — npm run build
+const openProjects = /* @__PURE__ */ new Set();
+function table(all = $("#more").hidden) {
+  const el = $("#rows"), items = data?.containers;
+  el.replaceChildren();
+  if (!items) {
+    dockerRows.clear();
+    el.textContent = "Docker 상태를 기다리는 중입니다. DSM 수집이 지연되면 이전 값은 숨깁니다.";
+    return;
+  }
+  const labels = {
+    running: "실행 중",
+    exited: "중지",
+    created: "생성됨",
+    paused: "일시 정지",
+    restarting: "재시작 중",
+    dead: "오류",
+    removing: "삭제 중"
+  };
+  const meta = document.createElement("small");
+  meta.textContent = "실행 중 " + items.filter((a) => a.state === "running").length + " / 전체 " + items.length + "　·　" + clockText(new Date(data.measured * 1e3), true) + " 기준";
+  el.append(meta);
+  function row(values, kind) {
+    const r = document.createElement("div");
+    r.className = "usage " + kind;
+    for (const value of values) {
+      const cell = document.createElement("span");
+      cell.textContent = value;
+      r.append(cell);
+    }
+    el.append(r);
+    return r;
+  }
+  row(["프로젝트", "상태", "CPU", "메모리"], "labels");
+  const groups = /* @__PURE__ */ new Map(), single = [];
+  for (const x of items) {
+    if (!x.project) {
+      single.push(x);
+      continue;
+    }
+    if (!groups.has(x.project)) groups.set(x.project, []);
+    groups.get(x.project).push(x);
+  }
+  const container = (x) => {
+    const r = row([x.name, labels[x.state] || "미확인", x.cpu ?? "—", x.memory ?? "—"], x.state);
+    dockerMotion(r, x, dockerRows.get(x.name));
+    return r;
+  };
+  const unit = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824 };
+  const entries = [...[...groups].sort((a, b) => a[0].localeCompare(b[0])), ...single.map((x) => [null, x])];
+  for (const [name, list] of entries.slice(0, all ? entries.length : 5)) {
+    if (!name) {
+      container(list);
+      continue;
+    }
+    const running = list.filter((x) => x.state === "running").length;
+    let cpu = null, memory = null;
+    for (const x of list) {
+      const c = parseFloat(x.cpu), m = /^([\d.]+)\s*(B|KiB|MiB|GiB)$/.exec(x.memory || "");
+      if (Number.isFinite(c)) cpu = (cpu || 0) + c;
+      if (m) memory = (memory || 0) + Number(m[1]) * unit[m[2]];
+    }
+    const open = openProjects.has(name);
+    const group = document.createElement("div");
+    group.className = "grp" + (open ? " open" : "");
+    el.append(group);
+    const head = document.createElement("button");
+    head.type = "button";
+    head.id = "project-" + name;
+    head.className = "usage project " + (running === list.length ? "running" : running ? "partial" : "exited");
+    head.setAttribute("aria-expanded", String(open));
+    for (const value of [
+      name,
+      running === list.length ? "실행 중" : running ? running + "/" + list.length + " 실행" : "중지",
+      cpu === null ? "—" : cpu.toFixed(2) + "%",
+      memory === null ? "—" : memory >= unit.GiB ? (memory / unit.GiB).toFixed(2) + "GiB" : (memory / unit.MiB).toFixed(1) + "MiB"
+    ]) {
+      const cell = document.createElement("span");
+      cell.textContent = value;
+      head.append(cell);
+    }
+    const count = document.createElement("em");
+    count.textContent = list.length;
+    head.firstElementChild.append(count);
+    head.onclick = () => {
+      open ? openProjects.delete(name) : openProjects.add(name);
+      table();
+      const next = document.getElementById("project-" + name);
+      next?.focus();
+      if (!open && !entryReduced.matches)
+        next?.nextElementSibling.animate(
+          [
+            { opacity: 0, transform: "translateY(-8px)" },
+            { opacity: 1, transform: "none" }
+          ],
+          { duration: 240, easing: entryEase }
+        );
+    };
+    group.append(head);
+    if (open) {
+      const kids = document.createElement("div");
+      kids.className = "kids";
+      group.append(kids);
+      for (const x of list) kids.append(container(x));
+    }
+  }
+  dockerRows = new Map(items.map((x) => [x.name, x]));
 }

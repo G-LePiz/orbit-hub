@@ -1,16 +1,30 @@
 name: PostgreSQL upgrade
 on:
   push:
-    branches: [verify/postgres-192, main]
+    branches: [verify/typescript-1100, main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund && npm run check
+        working-directory: frontend
   upgrade:
     strategy:
       fail-fast: false
       matrix:
-        prior: ['1.8.1','1.9.0','1.9.1']
+        prior: ['1.8.1','1.9.0','1.9.1','1.9.2']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -68,12 +82,12 @@ jobs:
               c.execute("DELETE FROM meta WHERE key='fixture'")
           bad=p.with_name('manual-1111111111-aaaaaaaa.jsonl.gz')
           bad.write_bytes(p.read_bytes()[:-12])
-          try: archive.initialize('1.9.2',bad.name)
+          try: archive.initialize('1.10.0',bad.name)
           except (ValueError,EOFError,OSError): pass
           else: raise AssertionError('corrupt backup')
           with closing(storage.db()) as c:
               assert not c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()
-          archive.initialize('1.9.2',p.name)
+          archive.initialize('1.10.0',p.name)
           with closing(storage.db()) as c:
               assert c.execute("SELECT value FROM meta WHERE key='fixture'").fetchone()[0]=='한글'
           PY

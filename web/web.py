@@ -34,7 +34,7 @@ APP_VERSION = (ROOT / 'VERSION').read_text().strip()
 def main():
     os.umask(0o077)
     # Catch missing release fragments before reporting a healthy startup.
-    for template in ('home.html', 'login.html'):
+    for template in ('home.html', 'login.html', 'db-unavailable.html'):
         page_template(template)
     if len(sys.argv) > 1:
         if len(sys.argv)==2 and sys.argv[1]=='backups':

@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 KEY = Path.home() / '.orbit-hub' / 'release-key.pem'   # never inside the project or a share
 # Not shipped: this tool, and the maker's product photo.
-SKIP = re.compile(r'^(release\.py|\.git.*|web/models/DS220\+\..*)$')
+SKIP = re.compile(r'^(frontend/.*|release\.py|\.git.*|web/models/DS220\+\..*)$')
 
 
 def openssl(*args):
@@ -47,6 +47,8 @@ def build(version, out=None):
         sys.exit('버전은 1.2.3 형식입니다.')
     if not KEY.is_file() or not (ROOT / 'agent' / 'update.pub').is_file():
         sys.exit('먼저 python release.py keygen 을 실행하세요.')
+    # The NAS uses prebuilt scripts. Never sign a release with stale output.
+    subprocess.run([shutil.which('npm') or 'npm', 'run', 'check'], cwd=ROOT / 'frontend', check=True)
     history = [e for e in changelog()][:12]
     if not history or history[0]['version'] != version or not history[0]['sections']:
         sys.exit('CHANGELOG.md 맨 위에 "## %s" 항목을 먼저 적으세요.' % version)

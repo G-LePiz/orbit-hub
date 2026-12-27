@@ -1,0 +1,16 @@
+{
+  "name": "orbit-hub-frontend",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.home.json && tsc -p tsconfig.login.json && tsc -p tsconfig.offline.json && tsc -p tsconfig.sw.json",
+    "build": "npm run typecheck && node build.mjs",
+    "check": "npm run typecheck && node build.mjs --check",
+    "format": "prettier --write src build.mjs"
+  }
+}

@@ -56,7 +56,7 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
     def unavailable(self):
         headers=[('Retry-After','10'),('X-Orbit-Database','offline')]
         if self.command=='GET' and not self.path.startswith('/api/'):
-            return self.reply(503,(ROOT/'db-unavailable.html').read_bytes(),'text/html',headers)
+            return self.reply(503,page_template('db-unavailable.html').encode(),'text/html',headers)
         return self.reply(503,b'{}','application/json',headers)
 
     def log_message(self,*args): pass
