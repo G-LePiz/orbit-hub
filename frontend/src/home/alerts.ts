@@ -56,4 +56,5 @@ function paintHealth() {
     strip.onclick = () => noteDetail(item)
   }
   if (dlg.open && $('#healthItems')) fillHealth()
+  if (dlg.open) refreshGuide()
 }

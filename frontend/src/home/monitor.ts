@@ -111,7 +111,7 @@ function recordUsage() {
   }
   if (dlg.open && $('#monitor')) drawUsage()
 }
-function showUsage(i) {
+function showUsage(i, seconds: 60 | 300 = 60) {
   openBox(
     (i ? '메모리' : 'CPU') + ' 실시간 모니터',
     '<div id="monitor" data-index="' +
@@ -119,6 +119,8 @@ function showUsage(i) {
       '"><div class="usageHead"><span class="pulse"></span><div class="usageRange" role="group" aria-label="모니터 조회 기간"><button data-range="60" aria-pressed="true">1분</button><button data-range="300" aria-pressed="false">5분</button></div></div><div class="readings"></div></div>',
   )
   const ranges = detail.querySelectorAll<HTMLButtonElement>('[data-range]')
+  for (const b of ranges)
+    b.setAttribute('aria-pressed', String(Number(b.dataset.range) === seconds))
   for (const b of ranges)
     b.onclick = () => {
       for (const x of ranges) x.setAttribute('aria-pressed', String(x === b))

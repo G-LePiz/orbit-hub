@@ -90,12 +90,13 @@ function paintScore() {
     line.lastChild.textContent = row.reason;
     rows.append(line);
   }
+  scoreGuide(view);
   view.querySelector(".scoreAlert").textContent = risk ? "활성 알림 " + report.active.length + "건 · 가장 높은 경고를 우선 표시합니다." : "";
 }
 $("#scoreBtn").onclick = () => {
   openBox(
     "NAS 건강 점수",
-    '<div id="scoreView"><div class="scoreSummary"><strong></strong><h3></h3><small></small></div><div class="scoreAlert"></div><div class="scoreRows"></div><p>항목별 가장 높은 경고를 기준으로 주의는 배점의 절반, 위험은 0점으로 계산합니다. 반영된 배점 합계를 100점으로 환산합니다.</p><p>확인할 수 없는 항목은 제외합니다. Docker와 수집 경고는 상태에만 반영합니다.</p></div>'
+    '<div id="scoreView"><div class="scoreSummary"><strong></strong><h3></h3><small></small></div><div class="scoreAlert"></div><button type="button" class="scoreGuide" hidden></button><div class="scoreRows"></div><p>항목별 가장 높은 경고를 기준으로 주의는 배점의 절반, 위험은 0점으로 계산합니다. 반영된 배점 합계를 100점으로 환산합니다.</p><p>확인할 수 없는 항목은 제외합니다. Docker와 수집 경고는 상태에만 반영합니다.</p></div>'
   );
   paintScore();
   detail.scrollTop = 0;

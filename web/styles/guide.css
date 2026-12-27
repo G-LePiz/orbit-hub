@@ -1,0 +1,65 @@
+.healthDetail,
+.scoreGuide {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.scoreGuide {
+  text-align: left;
+  color: var(--act);
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--track);
+  box-shadow: none;
+}
+.diagnosis {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  background: var(--track);
+  font-size: 14px;
+}
+.diagnosis h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.guideCount,
+.diagnosis small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  margin: 6px 0;
+}
+.guideFact {
+  color: var(--act);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.guideLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.guideLinks .link {
+  background: var(--card);
+  padding: 10px 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diagnosis:not([hidden]) {
+    animation: guideEntry 0.2s ease-out;
+  }
+}
+@keyframes guideEntry {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

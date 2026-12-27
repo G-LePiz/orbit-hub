@@ -45,36 +45,41 @@ function acceptHealth(snapshot) {
   }
   paintHealth()
 }
-function noteDetail(x) {
+function noteDetail(x, fromScore = false) {
   markNotes([x])
   openBox(
     '알림 상세',
     '<div class="healthDetail"><strong></strong><h3></h3><small></small><p></p><b></b></div>',
   )
   noteBack()
+  if (fromScore) {
+    const back = $('#toNotes')
+    back.textContent = '‹ 건강 점수'
+    back.onclick = () => $('#scoreBtn').click()
+  }
   const box = $('.healthDetail')
   box.dataset.level = x.level
   box.querySelector('strong').textContent = severity[x.level]
   box.querySelector('h3').textContent = x.title
-  box.querySelector('small').textContent =
-    (x.start && x.start !== x.time ? '최초 감지 ' + stamp({ time: x.start }) + ' · ' : '') +
-    stamp(x)
+  const changed = x.start && x.start !== x.time
+  const prefix = changed ? '최초 감지 ' + stamp({ time: x.start }) + ' · ' : ''
+  const label = !x.level ? '해제 ' : changed ? '단계 변경 ' : ''
+  box.querySelector('small').textContent = prefix + label + stamp(x)
   box.querySelector('p').textContent = x.reason
   box.querySelector('b').textContent = x.level
     ? x.advice
     : '현재 감지 기준에서 벗어나 알림이 해제되었습니다.'
-  if (admin && x.key?.startsWith('app:')) {
-    const target = data?.containers?.find((row) => row.name === x.key.slice(4))
-    if (target)
-      make('button', 'link dkJump', '컨테이너 상태 보기 ›', box).onclick = () =>
-        openDockerDetail(target)
+  if (x.level && x.key !== 'offline') {
+    box.dataset.alert = String(x.id)
+    make('section', 'diagnosis', null, box).hidden = true
+    refreshGuide()
   }
 }
 const diskSlots = () => {
   const n = Object.keys(report?.sensors?.smart || {}).sort((a, b) => Number(a) - Number(b))
   return n.length ? n : ['1', '2']
 }
-function smartDetails() {
+function smartDetails(initialSlot = '') {
   if (!admin) return
   openBox(
     '디스크 S.M.A.R.T.',
@@ -155,8 +160,9 @@ function smartDetails() {
     help.textContent = '— 표시는 미수신 항목입니다. 검사 시각은 디스크 누적 가동 시간 기준입니다.'
     box.append(help)
   }
-  buttons.forEach((btn, i) => (btn.onclick = () => draw(i + 1)))
-  draw(1)
+  const slots = diskSlots()
+  buttons.forEach((btn, i) => (btn.onclick = () => draw(slots[i])))
+  draw(slots.includes(initialSlot) ? initialSlot : slots[0])
 }
 function healthCenter() {
   openBox('알림 센터', '')
@@ -201,7 +207,7 @@ function fillHealth() {
     live = alarmList(),
     box = $('#healthItems')
   const key =
-    items.map((x) => x.id + ':' + seen.includes(x.id)).join(',') +
+    items.map((x) => x.id + ':' + x.reason + ':' + seen.includes(x.id)).join(',') +
     '|' +
     live.length +
     '|' +
