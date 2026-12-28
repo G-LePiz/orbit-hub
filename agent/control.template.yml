@@ -1,0 +1,6 @@
+version: "3.8"
+services:
+  web:
+    volumes:
+      - __ORBIT_AGENT__/control/in:/control/in
+      - __ORBIT_AGENT__/control/out:/control/out:ro

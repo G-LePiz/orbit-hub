@@ -4,20 +4,21 @@ set -eu
 [ "$(id -u)" = 0 ] || { echo "sudo 로 실행하세요."; exit 1; }
 command -v python3 >/dev/null || { echo "python3 를 찾을 수 없습니다."; exit 1; }
 SRC=$(cd "$(dirname "$0")" && pwd)
-DEST=${ORBIT_DEST:-/volume1/@orbit-agent}
-OVERRIDE="$SRC/../docker-compose.override.yml"
-if [ -e "$OVERRIDE" ] && ! cmp -s "$OVERRIDE" "$SRC/compose.control.yml"; then
-  echo "docker-compose.override.yml 이 이미 있습니다. 덮어쓰지 않고 중단합니다."; exit 1
-fi
-# Kept outside shared folders so that only root can change what runs as root.
-mkdir -p "$DEST/control/in" "$DEST/control/out"
-chmod 700 "$DEST"
+DEST=$(python3 "$SRC/install_paths.py")
+export ORBIT_DEST="$DEST"
 if [ "${ORBIT_FIRST:-1}" = 1 ] && [ ! -e "$DEST/auto.json" ] && [ ! -e "$DEST/VERSION" ]; then
   case "${ORBIT_UPDATE_MODE:-manual}" in
     auto) enabled=true ;;
     manual|offline|notify) enabled=false ;;
     *) echo "업데이트 방식을 확인하세요."; exit 1 ;;
   esac
+else
+  enabled=
+fi
+# Kept outside shared folders so that only root can change what runs as root.
+mkdir -p "$DEST/control/in" "$DEST/control/out"
+chmod 700 "$DEST"
+if [ -n "$enabled" ]; then
   printf '{"mode":"%s","on":%s}\n' "${ORBIT_UPDATE_MODE:-manual}" "$enabled" > "$DEST/auto.json"
 fi
 cp "$SRC/agent.py" "$DEST/agent.py"
@@ -40,5 +41,5 @@ fi
 chmod 600 "$DEST/config.json"
 chown 65534:65534 "$DEST/control/in";  chmod 700 "$DEST/control/in"
 chown 0:65534     "$DEST/control/out"; chmod 750 "$DEST/control/out"
-cp "$SRC/compose.control.yml" "$OVERRIDE"
+python3 "$SRC/install_paths.py" --install >/dev/null
 echo "실행 스크립트 설치 완료: $DEST"

@@ -9,6 +9,8 @@ from unittest.mock import Mock, patch
 def unpack(data, fresh):
     (fresh / 'VERSION').write_text('1.21.0')
     (fresh / 'extra').write_bytes(data)
+    (fresh / 'agent').mkdir()
+    (fresh / 'agent/compose.control.yml').write_text('legacy default')
     return ['VERSION', 'extra']
 
 
@@ -21,8 +23,20 @@ def check(outcome):
         (home / 'app.txt').write_text(str(app), encoding='utf8')
         for folder in (app, home):
             (folder / 'VERSION').write_text('1.20.0')
+        override = app / 'docker-compose.override.yml'
+        override.write_bytes(b'/volume3/@orbit-agent/control/in:/control/in')
+        original = override.read_bytes()
         release = dict(version='1.21.0', sha256=hashlib.sha256(b'test').hexdigest())
-        restart = Mock(side_effect=[False, outcome])
+        results = iter([False, outcome])
+
+        def inspect_restart(*args):
+            assert override.read_bytes() == original
+            result = next(results)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        restart = Mock(side_effect=inspect_restart)
         with patch.dict(
             apply.__globals__,
             latest=lambda _: release,
@@ -33,6 +47,7 @@ def check(outcome):
             restart=restart,
         ):
             result = apply(home, None)
+        assert override.read_bytes() == original
         assert restart.call_count == 2
         assert not result['ok']
         assert ('되돌렸습니다' in result['message']) == (outcome is True)

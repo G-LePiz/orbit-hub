@@ -47,7 +47,7 @@
 | NAS | Synology DSM 7 · Intel 또는 AMD 프로세서. ARM 모델은 지원하지 않습니다. |
 | 패키지 | Container Manager와 Python 3. 프론트엔드 실행에 Node.js는 필요하지 않습니다. |
 | 주소 | **제어판 → 외부 액세스 → DDNS**에서 `synology.me` 주소와 인증서를 준비합니다. |
-| 저장 공간 | 실행 스크립트는 `/volume1`에 설치됩니다. 대시보드는 앞의 두 볼륨까지 표시합니다. |
+| 저장 공간 | 신규 NAS Agent는 프로그램이 설치된 볼륨의 `@orbit-agent` 폴더에 설치됩니다. 대시보드는 앞의 두 볼륨까지 표시합니다. |
 
 > [!IMPORTANT]
 > 설치 컨테이너와 NAS Agent는 NAS 전체에 접근할 수 있는 권한(`privileged`)으로 실행됩니다. 설치 폴더의 쓰기 권한은 신뢰하는 관리자에게만 부여하세요.
@@ -57,6 +57,10 @@
 [최신 릴리스의 Assets](https://github.com/G-LePiz/orbit-hub/releases/latest)에서 **`orbit-hub-<버전>.zip`**을 받습니다. GitHub가 자동 생성하는 `Source code (zip)` 대신 서명된 업데이트에 사용하는 배포 ZIP을 선택하세요.
 
 DSM의 File Station에서 `docker` 공유 폴더에 ZIP을 올리고 **여기에 압축 풀기**를 선택합니다. 압축을 푼 뒤 `docker/orbit-hub/installer/docker-compose.yml`이 보이면 됩니다.
+
+예를 들어 `/volume2/docker/dashboard`에 압축을 풀면 설치 프로젝트 경로는 `docker/dashboard/installer`이고 Agent는 `/volume2/@orbit-agent`에 설치됩니다. 설치 로그의 **폴더**와 **NAS Agent** 항목에서 실제 경로를 확인하세요.
+
+기존 NAS에서는 같은 설치 경로를 가리키는 Agent를 우선 사용합니다. 예전 Agent가 다른 볼륨에 있어도 옮기지 않습니다. 중복 기록, 기존 Compose 설정 충돌, 쓰기 권한 또는 공간 부족으로 중단되면 로그를 확인하세요. PostgreSQL은 기존 Docker 관리 볼륨을 사용하며 실제 저장 위치는 Docker 설정에 따릅니다.
 
 ### 2. 설치 프로젝트 생성
 
@@ -87,7 +91,7 @@ sh /volume1/docker/orbit-hub/agent/setup.sh https://orbithub.이름.synology.me
 
 `docker` 공유 폴더가 두 번째 볼륨에 있으면 스크립트 경로의 `volume1`을 `volume2`로 바꿉니다. DSM 접속 주소가 기본 포트 `5001`과 다르면 명령 끝에 DSM의 전체 HTTPS 주소를 두 번째 인수로 추가합니다.
 
-`setup.log`에 Agent 컨테이너를 만들지 못했다는 메시지가 있으면 아래 명령을 `root` 작업으로 **1분마다** 실행합니다.
+`setup.log`에 Agent 컨테이너를 만들지 못했다는 메시지가 있으면 로그에 표시된 실제 Agent 경로를 사용해 아래 예시처럼 `root` 작업으로 **1분마다** 실행합니다.
 
 ```sh
 python3 /volume1/@orbit-agent/agent.py
@@ -260,7 +264,7 @@ python3 /volume1/@orbit-agent/agent.py
 sh /volume1/docker/orbit-hub/agent/setup.sh
 ```
 
-설치 경로가 다르면 실제 경로에 맞춰 바꾸세요. 기존 프로젝트 이름과 데이터 볼륨을 유지합니다.
+설치 경로가 다르면 실제 경로에 맞춰 바꾸세요. 기존 설치 폴더와 Agent 폴더는 직접 옮기지 마세요. 기존 프로젝트 이름과 데이터 볼륨을 유지합니다.
 
 </details>
 

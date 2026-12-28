@@ -492,7 +492,7 @@ def restart(docker, app, project, wait, started=None):
     return True
 
 
-def restore_files(targets, backup, added, override, old_override):
+def restore_files(targets, backup, added):
     for name, target in targets.items():
         saved = backup.joinpath(*name.split('/'))
         if saved.is_file():
@@ -500,8 +500,6 @@ def restore_files(targets, backup, added, override, old_override):
     for target in added:
         if target.is_file():
             target.unlink()
-    if old_override is not None:
-        override.write_bytes(old_override)
 
 
 def offline_release(home, ident):
@@ -537,6 +535,8 @@ def apply(home, docker, wait=20, expected=None, report=None, upload=None):
                 pass  # Progress is only for show; never fail an update over it.
 
     app = Path(read(home, 'app.txt'))
+    if not app.is_absolute() or (app / 'docker-compose.override.yml').is_symlink():
+        return dict(ok=False, message='설치 경로와 Compose 설정을 확인하세요.')
     current = read(home, 'VERSION')
     if not current or not (app / 'web').is_dir():
         return dict(ok=False, message='설치 정보를 찾지 못했습니다. 설치 작업을 다시 실행하세요.')
@@ -588,17 +588,11 @@ def install(home, docker, wait, app, release, data, step):
                 put(target, backup.joinpath(*name.split('/')))
             else:
                 added.append(target)
-        override = app / 'docker-compose.override.yml'
-        old_override = override.read_bytes() if override.is_file() else None
+        # 로컬 override는 Agent가 선택한 볼륨을 가리키므로 교체 및 복구 대상에서 제외한다.
         step('copy', 62)
         try:
             for name, target in targets.items():
                 put(fresh.joinpath(*name.split('/')), target)
-            if old_override is not None and (fresh / 'agent/compose.control.yml').is_file():
-                put(
-                    fresh / 'agent/compose.control.yml',
-                    safe_target(app, 'docker-compose.override.yml'),
-                )
             step('restart', 75)
             ok = restart(docker, app, project, wait, lambda: step('confirm', 88))
         except Exception as err:
@@ -607,7 +601,7 @@ def install(home, docker, wait, app, release, data, step):
         if not ok:
             step('rollback', 90)
             try:
-                restore_files(targets, backup, added, override, old_override)
+                restore_files(targets, backup, added)
                 restored = restart(docker, app, project, wait)
             except Exception as err:
                 print('rollback:', type(err).__name__, flush=True)
