@@ -590,27 +590,6 @@ input[type='checkbox']:checked:after {
 #setup aside:not(:empty) {
   margin: 10px 0 0;
 }
-/* Browser autofill: keep our background and type instead of the browser's pale box. */
-input.field:-webkit-autofill,
-input.field:-webkit-autofill:hover,
-input.field:-webkit-autofill:focus {
-  transition: background-color 100000s 0s;
-  -webkit-text-fill-color: #1c3556;
-  caret-color: #1c3556;
-}
-input.field:-webkit-autofill::first-line {
-  font-family: Pretendard, sans-serif;
-  font-size: 14px;
-}
-@media (prefers-color-scheme: dark) {
-  input.field:-webkit-autofill,
-  input.field:-webkit-autofill:hover,
-  input.field:-webkit-autofill:focus {
-    -webkit-text-fill-color: #eff7ff;
-    caret-color: #eff7ff;
-  }
-}
-
 #planet svg,
 .orbitBridge svg {
   display: block;
@@ -721,5 +700,34 @@ footer {
   #local .field,
   #setup .field {
     transition: none;
+  }
+}
+
+/* 자동완성 배경은 브라우저가 강제로 지정하므로 입력칸 안쪽에 테마 색을 칠합니다. */
+#local .field,
+#setup .field {
+  color-scheme: light;
+  --autofill-bg: #f2f7ff;
+  --autofill-ink: #1c3556;
+}
+@media (prefers-color-scheme: dark) {
+  #local .field,
+  #setup .field {
+    color-scheme: dark;
+    --autofill-bg: #0c2545;
+    --autofill-ink: #f2f8ff;
+  }
+}
+@media (forced-colors: none) {
+  :is(#local, #setup) .field:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: var(--autofill-ink);
+    caret-color: var(--autofill-ink);
+    box-shadow: inset 0 0 0 100px var(--autofill-bg);
+    transition: none;
+  }
+  :is(#local, #setup) .field:is(:autofill, :-webkit-autofill):focus-visible {
+    box-shadow:
+      inset 0 0 0 100px var(--autofill-bg),
+      0 0 0 5px #408cff18;
   }
 }
