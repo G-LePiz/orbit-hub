@@ -1,7 +1,10 @@
+import hashlib
 import json
 import re
 import secrets
+import threading
 import time
+from collections import OrderedDict
 from contextlib import closing
 
 from . import runtime
@@ -11,6 +14,28 @@ from .auth import SID
 from .metrics import app_status
 from .runtime import CONTROL, FRESH_LOGIN
 from .storage import DBError, db
+
+# Docker 제어와 같은 큐를 사용하므로 결과 조회에는 서버가 기록한 요청만 허용한다.
+UPDATE_ACTIONS = ('check', 'update', 'schedule', 'unschedule')
+_update_requests = OrderedDict()
+_update_lock = threading.Lock()
+
+
+def remember_update(key, sid, command):
+    with _update_lock:
+        _update_requests[key] = (hashlib.sha256(sid.encode()).digest(), command)
+        if len(_update_requests) > 512:
+            _update_requests.popitem(last=False)
+
+
+def update_result_allowed(key, sid, profile):
+    if not isinstance(key, str):
+        return False
+    with _update_lock:
+        session, command = _update_requests.get(key, (None, None))
+    return session == hashlib.sha256(sid.encode()).digest() and (
+        command == 'check' or owner(profile)
+    )
 
 
 def dsm_status(now):
@@ -71,7 +96,10 @@ class ControlRoutes:
                     tasks=jobs,
                     projects=stacks,
                 )
-            if not fresh:
+            update_request = action == 'run' and a.get('command') in UPDATE_ACTIONS
+            if action == 'result' and not fresh:
+                update_request = update_result_allowed(a.get('id'), self.getcookie(SID), profile)
+            if not fresh and not update_request:
                 return self.response(
                     403, error='로그인 후 30분이 지났습니다. 다시 로그인한 뒤 실행하세요.'
                 )
@@ -95,7 +123,7 @@ class ControlRoutes:
             return self.reply(503)
 
     def _upload_release(self, profile):
-        if not owner(profile) or time.time() - profile.get('at', 0) >= FRESH_LOGIN:
+        if not owner(profile):
             return self.response(403, error='소유자 계정으로 다시 로그인하세요.')
         if (app_status(time.time()) or {}).get('mode') != 'offline':
             return self.response(409, error='오프라인 방식에서만 파일을 설치할 수 있습니다.')
@@ -252,4 +280,6 @@ class ControlRoutes:
                     tag='control-' + key,
                 )
             )
+        if command in UPDATE_ACTIONS or command == 'offline-install':
+            remember_update(key, self.getcookie(SID), command)
         return self.response(id=key)
