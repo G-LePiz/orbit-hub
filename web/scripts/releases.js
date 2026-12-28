@@ -40,11 +40,12 @@ function showChanges() {
 }
 function paintApp(info) {
   appInfo = info;
-  $("#appUpdate").hidden = !info?.available;
+  $("#appUpdate").hidden = !info?.available && !info?.error;
+  $("#appUpdate").lastChild.textContent = info?.error ? "확인 실패 ›" : "새 버전 ›";
   offerUpdate();
 }
 function offerUpdate() {
-  if (!appInfo?.available || appInfo.scheduled || appInfo.auto && !appInfo.held || appBusy || document.querySelector("dialog[open]"))
+  if (!appInfo?.available || appInfo.scheduled || appInfo.auto && !appInfo.held && !appInfo.error || appBusy || document.querySelector("dialog[open]"))
     return;
   try {
     if (localStorage.getItem("orbitHub.offered") === appInfo.latest) return;
@@ -174,10 +175,22 @@ function ask(title, text, yes, danger = false) {
     no.focus();
   });
 }
-async function appUpdate(button, message) {
+async function uploadRelease(file) {
+  const response = await fetch("/api/control", {
+    method: "POST",
+    headers: { "Content-Type": "application/vnd.orbit.update" },
+    body: file
+  });
+  if (!response.ok)
+    throw Error(
+      (await response.json().catch(() => ({}))).error || "파일을 전송하지 못했습니다. 업로드 제한과 연결을 확인하세요."
+    );
+  return response.json();
+}
+async function appUpdate(button, message, file) {
   const other = $("#schedule") || $("#unschedule");
   if (!await ask(
-    "Orbit Hub를 업데이트할까요?",
+    file ? file.name + " 파일을 검증하고 설치할까요?" : "Orbit Hub를 업데이트할까요?",
     "1~2분 동안 접속이 끊기고, 다시 로그인해야 합니다. NAS는 재부팅되지 않습니다.",
     "지금 설치"
   ))
@@ -186,7 +199,7 @@ async function appUpdate(button, message) {
   if (other) other.disabled = true;
   message.textContent = "업데이트를 요청하는 중…";
   try {
-    const { id } = await controlCall("run", { command: "update" });
+    const { id } = file ? await uploadRelease(file) : await controlCall("run", { command: "update" });
     appBusy = true;
     window.hubUpdating = true;
     if (await watchUpdate(id, message)) return;

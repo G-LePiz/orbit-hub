@@ -12,5 +12,7 @@ services:
     environment:
       # Leave empty to use https://orbithub.<your synology.me DDNS name>
       ADDRESS: ""
+      # manual (기본), offline, notify (GitHub 주기적 조회), auto (GitHub 조회 및 자동 설치)
+      ORBIT_UPDATE_MODE: "manual"
     volumes:
       - ./:/installer:ro

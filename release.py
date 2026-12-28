@@ -104,7 +104,14 @@ def build(version, out=None):
     openssl(
         'dgst', '-sha256', '-sign', str(KEY), '-out', str(out / 'latest.json.sig'), str(manifest)
     )
-    print('만든 파일: %s, latest.json, latest.json.sig  (%s)' % (name, out))
+    raw = manifest.read_bytes()
+    sig = (out / 'latest.json.sig').read_bytes()
+    archive_path = out / name
+    if len(raw) > 65536 or len(sig) > 4096 or archive_path.stat().st_size > 50 << 20:
+        sys.exit('업데이트 파일 크기 제한을 초과했습니다.')
+    header = b'OH26' + len(raw).to_bytes(4, 'big') + len(sig).to_bytes(4, 'big')
+    archive_path.with_suffix('.orbit').write_bytes(header + raw + sig + archive_path.read_bytes())
+    print('배포 ZIP, 오프라인 패키지와 서명 생성 완료', out)
 
 
 if __name__ == '__main__':

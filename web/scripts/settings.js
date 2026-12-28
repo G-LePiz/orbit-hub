@@ -122,7 +122,7 @@ function openSettings() {
   ]);
   startPageChoice();
   clockSetting();
-  if (admin && appInfo) autoSetting();
+  if (admin && account.dbOwner && appInfo) autoSetting();
   if (admin) group("로그인 연결", [["launchSso", "DSM 로그인 연결", "", () => openSso()]]);
   group(
     "업데이트",
@@ -130,7 +130,7 @@ function openSettings() {
       [
         "checkUpdate",
         "소프트웨어 업데이트",
-        appInfo?.available ? "새 버전 있음" : "자동으로 확인합니다",
+        appInfo?.available ? "새 버전 있음" : appInfo?.error ? "확인 실패" : "버전 및 설치 관리",
         () => openUpdate()
       ],
       ["showChanges", "변경 내역", "", showChanges]
@@ -138,38 +138,68 @@ function openSettings() {
   );
 }
 $("#settings").onclick = openSettings;
+const updatePolicies = [
+  [
+    "auto",
+    "자동 설치",
+    "auto-on",
+    "GitHub에서 주기적으로 확인하고 새 버전을 받아 NAS 현지 시간 오전 3시에 설치합니다."
+  ],
+  [
+    "notify",
+    "알림만",
+    "auto-off",
+    "GitHub에서 주기적으로 확인하고 새 버전을 알립니다. 설치는 직접 선택합니다."
+  ],
+  [
+    "manual",
+    "수동",
+    "auto-manual",
+    "업데이트 확인 또는 지금 설치를 누를 때만 GitHub에 접속합니다."
+  ],
+  [
+    "offline",
+    "오프라인",
+    "auto-offline",
+    "GitHub에 접속하지 않습니다. 소프트웨어 업데이트에서 서명된 .orbit 파일로 설치하세요."
+  ]
+];
+function updatePolicy(info) {
+  return updatePolicies.find(([key]) => key === info?.mode) || updatePolicies[info?.auto ? 0 : 1];
+}
 function autoSetting() {
-  make("span", "st-title", "자동 업데이트", detail);
+  make("span", "st-title", "업데이트 방식", detail);
   const choice = make("div", "options", null, detail);
+  choice.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px";
   choice.setAttribute("role", "group");
-  choice.setAttribute("aria-label", "자동 업데이트");
-  const note = make("p", "up-note", null, detail);
+  choice.setAttribute("aria-label", "업데이트 방식");
+  const note = make("p", "up-note", updatePolicy(appInfo)[3], detail);
   note.setAttribute("role", "status");
-  const say = (on) => on ? "새 버전을 미리 받아 두고 새벽 3시에 설치합니다." : "새 버전이 나오면 알려만 드립니다.";
-  note.textContent = say(appInfo.auto);
-  for (const [on, label] of [
-    [true, "켜기"],
-    [false, "끄기"]
-  ]) {
+  for (const [mode, label, command, description] of updatePolicies) {
     const b = make("button", "", label, choice);
     b.type = "button";
-    b.dataset.auto = String(on);
-    b.setAttribute("aria-pressed", String(on === !!appInfo.auto));
+    b.dataset.mode = mode;
+    b.setAttribute("aria-pressed", String(mode === updatePolicy(appInfo)[0]));
     b.onclick = async () => {
+      if (mode === updatePolicy(appInfo)[0]) return;
+      const cancel = appInfo.scheduled && mode !== "auto" ? " 기존 자동 예약은 취소됩니다. 수동·오프라인은 직접 예약도 취소합니다." : "";
+      if (!await ask(label + " 방식으로 변경할까요?", description + cancel, "변경")) return;
       const buttons = [...choice.querySelectorAll("button")];
       buttons.forEach((x) => x.disabled = true);
       note.textContent = "저장하는 중…";
       try {
-        const r = await askNas(on ? "auto-on" : "auto-off", note);
-        if (r?.ok) {
-          await refreshApp((app) => app.auto === on);
-          buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-          note.textContent = say(on);
-        } else note.textContent = r ? r.message : "응답이 없습니다. 잠시 후 다시 확인하세요.";
+        const result = await askNas(command, note);
+        if (!result?.ok) throw Error(result?.message || "응답이 없습니다. 다시 확인하세요.");
+        await refreshApp((app) => app.mode === mode);
+        if (appInfo?.mode !== mode)
+          throw Error("설정 반영을 확인하지 못했습니다. 잠시 후 다시 열어 주세요.");
+        buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        note.textContent = description;
       } catch (err) {
         note.textContent = err.message;
+      } finally {
+        buttons.forEach((x) => x.disabled = false);
       }
-      buttons.forEach((x) => x.disabled = false);
     };
   }
 }

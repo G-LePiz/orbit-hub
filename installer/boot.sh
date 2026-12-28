@@ -10,4 +10,4 @@ if [ "$PROJECT" = orbit-hub ]; then
   echo "실패: 이 프로젝트 이름은 대시보드가 씁니다. orbit-hub-installer 라는 이름으로 다시 만드세요."
   exit 1
 fi
-exec $HOST sh "$DIR/host.sh" "${ADDRESS:-}"
+exec $HOST "ORBIT_UPDATE_MODE=${ORBIT_UPDATE_MODE:-manual}" sh "$DIR/host.sh" "${ADDRESS:-}"

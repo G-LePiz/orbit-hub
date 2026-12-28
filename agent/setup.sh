@@ -44,7 +44,7 @@ else
 fi
 echo "프로젝트: $PROJECT"
 
-sh "$SRC/install.sh" || fail "설치 단계에서 중단했습니다."
+ORBIT_FIRST="$FIRST" sh "$SRC/install.sh" || fail "설치 단계에서 중단했습니다."
 cd "$APP" || fail "폴더 이동 실패"
 # The containers run without privileges and only need to read these.
 chmod -R a+rX web collector

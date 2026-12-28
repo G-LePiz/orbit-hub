@@ -37,6 +37,8 @@ class ControlRoutes:
             return self.reply(401)
         if not operator(profile):
             return self.reply(403)
+        if self.headers.get_content_type() == 'application/vnd.orbit.update':
+            return self._upload_release(profile)
         if self.headers.get_content_type() != 'application/json':
             return self.reply(415)
         # Installed only when the NAS agent folders are mounted.
@@ -92,6 +94,33 @@ class ControlRoutes:
         except (DBError, OSError):
             return self.reply(503)
 
+    def _upload_release(self, profile):
+        if not owner(profile) or time.time() - profile.get('at', 0) >= FRESH_LOGIN:
+            return self.response(403, error='소유자 계정으로 다시 로그인하세요.')
+        if (app_status(time.time()) or {}).get('mode') != 'offline':
+            return self.response(409, error='오프라인 방식에서만 파일을 설치할 수 있습니다.')
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 12 < size <= (50 << 20) + 65536 + 4096 + 12:
+                return self.reply(413)
+            folder = CONTROL / 'in'
+            if len(list(folder.iterdir())) >= 9:
+                return self.reply(429)
+            key = secrets.token_hex(16)
+            package = folder / (key + '.orbit')
+            with package.open('xb') as dest:
+                while size:
+                    chunk = self.rfile.read(min(size, 65536))
+                    if not chunk:
+                        raise ValueError('incomplete upload')
+                    dest.write(chunk)
+                    size -= len(chunk)
+            return self._queue_command(profile, 'Orbit Hub', dict(action='offline-install'), key)
+        except ValueError:
+            return self.reply(400)
+        except (DBError, OSError):
+            return self.reply(503)
+
     def _run_command(self, profile, a, alive, rows, jobs, stacks, device=None):
         command, name = a.get('command'), a.get('name')
         if command not in (
@@ -108,6 +137,8 @@ class ControlRoutes:
             'unschedule',
             'auto-on',
             'auto-off',
+            'auto-manual',
+            'auto-offline',
         ):
             return self.reply(400)
         if not alive:
@@ -124,7 +155,14 @@ class ControlRoutes:
             name, order = 'Orbit Hub', dict(action=command)
         elif command == 'images':
             name, order = '이미지 확인', dict(action=command)
-        elif command in ('schedule', 'unschedule', 'auto-on', 'auto-off'):
+        elif command in (
+            'schedule',
+            'unschedule',
+            'auto-on',
+            'auto-off',
+            'auto-manual',
+            'auto-offline',
+        ):
             if not owner(profile):
                 return self.response(403, error='업데이트는 소유자만 할 수 있습니다.')
             name, order = 'Orbit Hub', dict(action=command)
@@ -165,11 +203,11 @@ class ControlRoutes:
             order['deviceId'] = device
         return self._queue_command(profile, name, order)
 
-    def _queue_command(self, profile, name, order):
+    def _queue_command(self, profile, name, order, key=None):
         command = order['action']
         if len(list((CONTROL / 'in').iterdir())) >= 10:
             return self.reply(429)
-        key = secrets.token_hex(16)
+        key = key or secrets.token_hex(16)
         tmp = CONTROL / 'in' / ('.' + key + '.tmp')
         detail = command + ' ' + name
         if command == 'project':
@@ -199,7 +237,13 @@ class ControlRoutes:
                 schedule='업데이트 예약',
                 unschedule='업데이트 예약 취소',
                 rollback='이전 버전으로 되돌리기',
-                **{'auto-on': '자동 업데이트 켜기', 'auto-off': '자동 업데이트 끄기'},
+                **{
+                    'auto-on': '자동 업데이트 켜기',
+                    'auto-off': '업데이트 알림만 받기',
+                    'auto-manual': '수동 업데이트로 전환',
+                    'auto-offline': '오프라인으로 전환',
+                    'offline-install': '파일로 설치',
+                },
             ).get(order.get('op', command), command)
             runtime.push_service.notify(
                 dict(

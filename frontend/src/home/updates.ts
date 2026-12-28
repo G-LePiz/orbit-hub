@@ -92,21 +92,38 @@ function openUpdate() {
   make(
     'span',
     'up-state',
-    !available ? '최신 버전입니다' : scheduled ? '설치가 예약됐습니다' : '업데이트 설치 준비 완료',
+    info?.mode === 'offline'
+      ? '파일로 업데이트'
+      : info?.error
+        ? '업데이트 확인 실패'
+        : !info?.latest
+          ? '설치된 버전'
+          : !available
+            ? '마지막 확인 기준 최신 버전입니다'
+            : scheduled
+              ? '설치가 예약됐습니다'
+              : '업데이트 설치 준비 완료',
     detail,
   )
   make(
     'p',
     'up-note',
-    !available
-      ? '새 버전은 자동으로 확인합니다. 지금 바로 확인할 수도 있습니다.'
-      : (scheduled
-          ? scheduled + '에 자동으로 설치합니다. '
-          : info.held
-            ? '이 버전은 자동으로 설치하지 않습니다. '
-            : info.auto
-              ? '새 파일을 받아 새벽 설치를 예약하는 중입니다. '
-              : '') +
+    info?.error
+      ? '연결 또는 파일 검증에 실패했습니다. ' +
+          (info.auto || info.mode === 'notify'
+            ? '설정은 유지되며 자동으로 다시 시도합니다.'
+            : '다시 확인해 주세요.')
+      : !available
+        ? info
+          ? updatePolicy(info)[3]
+          : 'NAS Agent 연결을 확인하세요.'
+        : (scheduled
+            ? scheduled + '에 자동으로 설치합니다. '
+            : info.held
+              ? '이 버전은 자동으로 설치하지 않습니다. '
+              : info.auto
+                ? '새 파일을 받아 새벽 설치를 예약하는 중입니다. '
+                : '') +
           '설치하는 1~2분 동안 대시보드가 다시 켜지며, 다시 로그인해야 합니다. NAS는 재부팅되지 않습니다.',
     detail,
   )
@@ -120,6 +137,9 @@ function openUpdate() {
       more.remove()
     }
   }
+  updateActions(info, available, scheduled)
+}
+function updateActions(info, available, scheduled) {
   const message = make('p', 'up-note', '', detail)
   message.setAttribute('role', 'status')
   const actions = make('div', 'up-actions', null, detail)
@@ -129,11 +149,45 @@ function openUpdate() {
     b.id = id
     b.onclick = () => run(b)
   }
+  if (!info) return
+  if (info.mode === 'offline') {
+    if (!account.dbOwner) {
+      message.textContent = '소유자만 파일로 설치할 수 있습니다.'
+      return
+    }
+    const input = make('input', '', null, detail)
+    input.type = 'file'
+    input.accept = '.orbit'
+    input.hidden = true
+    button('uploadUpdate', '파일 선택', true, (b) => {
+      input.value = ''
+      input.onchange = () => {
+        const file = input.files?.[0]
+        if (!file) return
+        if (
+          !file.name.endsWith('.orbit') ||
+          file.size < 13 ||
+          file.size > 50 * 1024 * 1024 + 69644
+        ) {
+          message.textContent = '올바른 .orbit 업데이트 파일을 선택하세요.'
+          return
+        }
+        void appUpdate(b, message, file)
+      }
+      input.click()
+    })
+    return
+  }
+  if (available && !account.dbOwner) {
+    message.textContent = '소유자만 설치할 수 있습니다.'
+    return
+  }
   if (!available) button('checkNow', '업데이트 확인', true, (b) => checkUpdate(b, message))
   else {
     if (scheduled)
       button('unschedule', '예약 취소', false, (b) => scheduleUpdate(b, message, 'unschedule'))
-    else button('schedule', '설치 예약', false, (b) => scheduleUpdate(b, message, 'schedule'))
+    else if (info.mode !== 'manual')
+      button('schedule', '설치 예약', false, (b) => scheduleUpdate(b, message, 'schedule'))
     button('appGo', '지금 설치', true, (b) => appUpdate(b, message))
   }
 }
@@ -165,6 +219,7 @@ async function checkUpdate(button, message) {
   try {
     const r = await askNas('check', message)
     if (!r) message.textContent = '응답이 없습니다. NAS의 실행 작업이 켜져 있는지 확인하세요.'
+    else if (!r.ok) message.textContent = r.message
     else {
       const found = r.message.startsWith('새 버전')
       await refreshApp((app) => app.available || !found)

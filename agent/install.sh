@@ -12,6 +12,14 @@ fi
 # Kept outside shared folders so that only root can change what runs as root.
 mkdir -p "$DEST/control/in" "$DEST/control/out"
 chmod 700 "$DEST"
+if [ "${ORBIT_FIRST:-1}" = 1 ] && [ ! -e "$DEST/auto.json" ] && [ ! -e "$DEST/VERSION" ]; then
+  case "${ORBIT_UPDATE_MODE:-manual}" in
+    auto) enabled=true ;;
+    manual|offline|notify) enabled=false ;;
+    *) echo "업데이트 방식을 확인하세요."; exit 1 ;;
+  esac
+  printf '{"mode":"%s","on":%s}\n' "${ORBIT_UPDATE_MODE:-manual}" "$enabled" > "$DEST/auto.json"
+fi
 cp "$SRC/agent.py" "$DEST/agent.py"
 chmod 700 "$DEST/agent.py"
 # What the one-click update needs, kept where only root can change it.

@@ -782,7 +782,7 @@ def update_status():
     return updater.status(HOME)
 
 
-def update_action(ident=None):
+def update_action(ident=None, offline=False):
     def report(step, percent, **extra):
         if ident:
             write('progress-' + ident + '.json', dict(step=step, percent=percent, **extra))
@@ -791,9 +791,9 @@ def update_action(ident=None):
 
     try:
         print(time.strftime('%F %T'), 'update requested', flush=True)
-        result = updater.apply(HOME, docker, report=report)
+        result = updater.apply(HOME, docker, report=report, upload=ident if offline else None)
     except Exception as err:
-        print('update:', type(err).__name__, err, flush=True)
+        print('update:', type(err).__name__, flush=True)
         result = dict(
             ok=False, message='업데이트를 받거나 확인하지 못했습니다. 기존 버전은 그대로입니다.'
         )
@@ -810,7 +810,7 @@ def check_action():
     try:
         return updater.check(HOME)
     except Exception as err:
-        print('update check:', type(err).__name__, err, flush=True)
+        print('update check:', type(err).__name__, flush=True)
         return dict(
             ok=False, message='새 버전을 확인하지 못했습니다. NAS의 인터넷 연결을 확인하세요.'
         )
@@ -819,8 +819,16 @@ def check_action():
 def schedule_action(action):
     import updater
 
-    if action in ('auto-on', 'auto-off'):
-        return updater.set_auto(HOME, action == 'auto-on')
+    if action.startswith('auto-'):
+        return updater.set_mode(
+            HOME,
+            {
+                'auto-on': 'auto',
+                'auto-off': 'notify',
+                'auto-manual': 'manual',
+                'auto-offline': 'offline',
+            }[action],
+        )
     return updater.schedule(HOME) if action == 'schedule' else updater.cancel(HOME)
 
 
@@ -834,7 +842,7 @@ def run_scheduled():
         elif updater.plan_auto(HOME):
             print(time.strftime('%F %T'), 'new release fetched, installing tonight', flush=True)
     except Exception as err:
-        print('scheduled update:', type(err).__name__, err, flush=True)
+        print('scheduled update:', type(err).__name__, flush=True)
 
 
 def project_action(request):
@@ -1516,14 +1524,14 @@ def perform(request):
             ok=True,
             message='새 이미지가 있는 프로젝트 %d개' % count if count else '모두 최신입니다.',
         )
-    if action in ('schedule', 'unschedule', 'auto-on', 'auto-off'):
+    if action in ('schedule', 'unschedule', 'auto-on', 'auto-off', 'auto-manual', 'auto-offline'):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
         return schedule_action(action)
-    if action == 'update':
+    if action in ('update', 'offline-install'):
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
-        return update_action(request.get('id'))
+        return update_action(request.get('id'), action == 'offline-install')
     if action == 'project':
         if not -10 <= time.time() - float(request.get('at', 0)) <= 60:
             return dict(ok=False, message='요청 시간이 지나 실행하지 않았습니다.')
@@ -1596,6 +1604,7 @@ def clean():
         ('out', 'progress-*.json'),
         ('out', '.*.tmp'),
         ('in', '.*.tmp'),
+        ('in', '*.orbit'),
     ):
         for path in (CONTROL / folder).glob(pattern):
             try:

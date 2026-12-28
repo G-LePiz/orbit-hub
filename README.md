@@ -236,7 +236,18 @@ python3 /volume1/@orbit-agent/agent.py
 
 **Orbit Hub 자체를 업데이트하려면** 소유자 계정으로 **설정 → 소프트웨어 업데이트**를 열거나 홈 화면의 **Orbit Hub 새 버전** 버튼을 누릅니다. 설치 전에 배포 서명과 새 Agent의 동작을 검사합니다. 실행에 실패하면 이전 버전으로 돌아갑니다.
 
-자동 업데이트는 기본으로 켜져 있습니다. 새 버전을 미리 내려받고 NAS의 현지 시간으로 **오전 3시**에 설치합니다. **설정 → 자동 업데이트**에서 끌 수 있으며, 특정 버전의 예약을 취소하면 해당 버전을 자동 설치하지 않습니다.
+신규 설치는 **수동**으로 시작합니다. 설치 전에 `installer/docker-compose.yml`의 `ORBIT_UPDATE_MODE`를 바꾸거나 설치 후 소유자가 **설정 → 업데이트 방식**에서 선택하세요. 작업 스케줄러로 처음 설치할 때도 같은 환경 변수를 지정할 수 있습니다.
+
+| 방식 | 설치 설정 | GitHub 통신과 설치 |
+| --- | --- | --- |
+| 자동 설치 | `auto` | 주기적으로 확인한 뒤 미리 받고 NAS 현지 시간 오전 3시에 설치 |
+| 알림만 | `notify` | 주기적으로 확인하고 사용자가 설치하거나 예약 |
+| 수동 | `manual` | 업데이트 확인 또는 지금 설치를 누를 때만 접속 |
+| 오프라인 | `offline` | 업데이트 서버에 접속하지 않고 파일로 설치 |
+
+**기존 NAS**는 켜기를 자동 설치로, 끄기를 알림만으로 유지합니다. 꺼져 있다면 소유자가 **설정 → 소프트웨어 업데이트 → 업데이트 확인 → 지금 설치**로 한 번 올리세요. 새 버전이 이미 보이면 바로 설치하면 됩니다. 업데이트 메뉴가 없거나 GitHub 연결이 차단됐다면 아래 ZIP 절차를 사용하세요. 업그레이드 전에 데이터베이스와 설치 폴더를 백업하세요.
+
+**오프라인 설치**는 2.6.0 이상에서 지원합니다. 인터넷이 되는 기기에서 최신 릴리스의 `orbit-hub-버전.orbit`를 받아 NAS에 접속한 브라우저에서 **오프라인 → 소프트웨어 업데이트 → 파일 선택**으로 올리세요. 설치된 버전보다 높은 서명 패키지만 허용합니다. Docker 이미지가 미리 있어야 합니다. [통신 범위와 검증 절차](SECURITY.md)를 확인하세요.
 
 <details>
 <summary><strong>수동 업데이트 또는 Agent 설정 다시 적용</strong></summary>
@@ -330,9 +341,9 @@ PostgreSQL은 외부 포트를 열지 않고 web 전용 소켓과 OS 사용자 �
 <summary><strong>배포자용 · 서명 키와 릴리스 파일</strong></summary>
 
 1. 새 배포 채널을 처음 만들 때만 `python release.py keygen`으로 서명 키를 생성합니다. 기존 채널은 원래 키를 유지합니다. 개인 키 `~/.orbit-hub/release-key.pem`은 별도로 백업하고 공유하지 마세요.
-2. `agent/update.conf`의 `url`에 `latest.json`을 게시할 HTTPS 주소를 지정합니다.
+2. `agent/update.conf`의 `url`에 `latest.json`을 게시할 HTTPS 주소와 agent/updater.py의 ORIGIN 및 허용 호스트를 함께 검토합니다.
 3. [변경 내역](CHANGELOG.md) 맨 위에 새 버전을 기록하고 변경 사항을 커밋합니다. 검사와 프론트엔드 빌드를 마친 뒤 `python release.py build X.Y.Z`를 실행합니다. `X.Y.Z`는 실제 버전 번호로 바꾸세요.
-4. `../orbit-hub-release`에 생성된 `latest.json`, `latest.json.sig`, `orbit-hub-<버전>.zip`을 같은 위치에 게시합니다. 처음 설치할 때도 이 ZIP을 사용해야 홈페이지 업데이트가 작동합니다.
+4. `../orbit-hub-release`에 생성된 `latest.json`, `latest.json.sig`, `orbit-hub-<버전>.zip`, `orbit-hub-<버전>.orbit`을 같은 위치에 게시합니다. 처음 설치할 때도 이 ZIP을 사용해야 홈페이지 업데이트가 작동합니다.
 
 </details>
 

@@ -44,6 +44,8 @@ def app_status(now):
             scheduled=u.get('scheduled'),
             available=u['available'] is True,
             auto=u.get('auto') is True,
+            mode=u.get('mode') or ('auto' if u.get('auto') else 'notify'),
+            error=u.get('error') is True,
             held=u.get('held') is True,
             last=u.get('last'),
         )

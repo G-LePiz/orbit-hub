@@ -13,8 +13,8 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
-from urllib.parse import urljoin
-from urllib.request import urlopen
+from urllib.parse import urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener
 
 VERSION = re.compile(r'\d{1,4}\.\d{1,4}\.\d{1,4}')
 FILE_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.zip')
@@ -31,12 +31,29 @@ KEEP = (
 )
 
 
+ORIGIN = 'https://github.com/G-LePiz/orbit-hub/releases/latest/download/latest.json'
+MODES = ('auto', 'notify', 'manual', 'offline')
+
+
+def trusted(url):
+    parts = urlsplit(url)
+    if parts.scheme != 'https' or parts.netloc not in (
+        'github.com',
+        'release-assets.githubusercontent.com',
+        'objects.githubusercontent.com',
+    ):
+        raise ValueError('untrusted release address')
+    return url
+
+
+class ReleaseRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return super().redirect_request(req, fp, code, msg, headers, trusted(newurl))
+
+
 def fetch(url, limit):
-    if not url.startswith('https://'):
-        raise ValueError('update address must be https')
-    with urlopen(url, timeout=60) as reply:
-        if not reply.geturl().startswith('https://'):
-            raise ValueError('redirected away from https')
+    with build_opener(ReleaseRedirect()).open(trusted(url), timeout=60) as reply:
+        trusted(reply.geturl())
         data = reply.read(limit + 1)
     if len(data) > limit:
         raise ValueError('download too large')
@@ -109,11 +126,19 @@ def clean_history(value):
 
 def latest(home):
     """The signed description of the newest release."""
+    if mode(home) == 'offline':
+        raise ValueError('offline')
     url = source(home)
+    if url and url != ORIGIN:
+        raise ValueError('unexpected release source')
     if not url or not (home / 'update.pub').is_file():
         return None
     raw = fetch(url, MAX_MANIFEST)
-    if not signed(home, raw, fetch(url + '.sig', 4096)):
+    return verified(home, raw, fetch(url + '.sig', 4096))
+
+
+def verified(home, raw, signature):
+    if not signed(home, raw, signature):
         raise ValueError('bad signature')
     info = json.loads(raw.decode('utf-8'))
     if not (
@@ -128,35 +153,39 @@ def latest(home):
         sha256=info['sha256'],
         notes=str(info.get('notes', ''))[:2000],
         history=clean_history(info.get('history')),
-        url=urljoin(url, info['file']),
+        url=urljoin(ORIGIN, info['file']),
     )
 
 
+def cache(home, found):
+    seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', []))
+    (home / 'release.json').write_text(json.dumps(seen), encoding='utf-8')
+    return seen
+
+
 def status(home, cached=True):
-    """What the dashboard shows. Checked at most every ten minutes."""
     current = read(home, 'VERSION')
-    if not current or not source(home):
+    if not current:
         return None
+    policy = mode(home)
     store = home / 'release.json'
-    try:
-        if cached and time.time() - store.stat().st_mtime < 600:
-            seen = json.loads(store.read_text(encoding='utf-8'))
-        else:
-            raise OSError
-    except (OSError, ValueError):
+    seen = {}
+    if policy != 'offline':
         try:
-            found = latest(home)
-            seen = (
-                dict(
-                    version=found['version'], notes=found['notes'], history=found.get('history', [])
-                )
-                if found
-                else {}
-            )
-        except Exception as err:
-            print('update check:', type(err).__name__, err, flush=True)
-            seen = {}
-        store.write_text(json.dumps(seen), encoding='utf-8')
+            seen = json.loads(read(home, 'release.json'))
+            if not isinstance(seen, dict):
+                seen = {}
+        except ValueError:
+            pass
+        if policy in ('auto', 'notify') and (
+            not cached or not store.exists() or time.time() - store.stat().st_mtime >= 600
+        ):
+            try:
+                seen = cache(home, latest(home))
+            except Exception as err:
+                print('update check:', type(err).__name__, flush=True)
+                seen = dict(error=True)
+                store.write_text(json.dumps(seen), encoding='utf-8')
     version = seen.get('version', '')
     return dict(
         current=current,
@@ -164,7 +193,9 @@ def status(home, cached=True):
         notes=seen.get('notes', ''),
         history=seen.get('history', []),
         scheduled=(planned(home) or {}).get('at'),
-        auto=auto_on(home),
+        auto=policy == 'auto',
+        mode=policy,
+        error=bool(seen.get('error') or (policy == 'auto' and (home / 'stage.error').exists())),
         held=bool(version) and version == read(home, 'held.txt'),
         last=outcome(home),
         available=bool(version) and newer(version, current),
@@ -172,13 +203,13 @@ def status(home, cached=True):
 
 
 def check(home):
-    """Looks for a new release now instead of waiting for the six-hourly check."""
+    if mode(home) == 'offline':
+        return dict(ok=False, message='오프라인에서는 파일로 설치하세요.')
     current = read(home, 'VERSION')
     if not current or not source(home) or not (home / 'update.pub').is_file():
         return dict(ok=False, message='업데이트 설정이 없습니다. 설치 작업을 다시 실행하세요.')
     found = latest(home)
-    seen = dict(version=found['version'], notes=found['notes'], history=found.get('history', []))
-    (home / 'release.json').write_text(json.dumps(seen), encoding='utf-8')
+    cache(home, found)
     if newer(found['version'], current):
         return dict(ok=True, message='새 버전 ' + short(found['version']) + '이 있습니다.')
     return dict(ok=True, message='최신 버전입니다 (' + current + ').')
@@ -199,12 +230,26 @@ def next_night(now):
     return int(at if at > now else at + 86400)
 
 
-def auto_on(home):
-    """Automatic updates are on unless the owner turned them off."""
+def mode(home):
+    # 이전 설치는 별도 설정 파일이 없으면 자동 설치가 기본이었다.
     try:
-        return json.loads((home / 'auto.json').read_text(encoding='utf-8'))['on'] is not False
-    except (OSError, ValueError, KeyError, TypeError):
-        return True
+        config = json.loads((home / 'auto.json').read_text(encoding='utf-8'))
+        if isinstance(config, dict):
+            if 'mode' in config:
+                return config['mode'] if config['mode'] in MODES else 'manual'
+            if config.get('on') is False:
+                return 'notify'
+            if config.get('on') is True:
+                return 'auto'
+    except FileNotFoundError:
+        return 'auto'
+    except (OSError, ValueError):
+        pass
+    return 'manual'
+
+
+def auto_on(home):
+    return mode(home) == 'auto'
 
 
 def outcome(home):
@@ -222,15 +267,20 @@ def remove(home, name):
         pass
 
 
-def set_auto(home, on):
-    (home / 'auto.json').write_text(json.dumps(dict(on=on)), encoding='utf-8')
-    remove(home, 'held.txt')
-    remove(home, 'stage.try')
-    if not on:
-        if (planned(home) or {}).get('auto'):
+def set_mode(home, policy):
+    if policy not in MODES:
+        raise ValueError('unknown mode')
+    tmp = home / 'auto.new'
+    tmp.write_text(json.dumps(dict(mode=policy, on=policy == 'auto')), encoding='utf-8')
+    os.replace(str(tmp), str(home / 'auto.json'))
+    for filename in ('stage.try', 'stage.error', 'release.json'):
+        remove(home, filename)
+    if policy != 'auto':
+        if policy in ('manual', 'offline') or (planned(home) or {}).get('auto'):
             unschedule(home)
         remove(home, 'staged.zip')
-    return dict(ok=True, message='자동 업데이트를 ' + ('켰습니다.' if on else '껐습니다.'))
+    print('update mode:', policy, flush=True)
+    return dict(ok=True, message='업데이트 방식을 저장했습니다.')
 
 
 def cancel(home):
@@ -270,12 +320,14 @@ def plan_auto(home, now=None):
     except OSError:
         pass
     tried.write_text(seen['latest'], encoding='utf-8')
+    (home / 'stage.error').touch()
     release = latest(home)
     if not release or not newer(release['version'], seen['current']):
         return None
     data = download(home, release)
     if hashlib.sha256(data).hexdigest() != release['sha256']:
         raise ValueError('download does not match the signed description')
+    remove(home, 'stage.error')
     (home / 'staged.new').write_bytes(data)
     os.replace(str(home / 'staged.new'), str(home / 'staged.zip'))
     plan = dict(at=next_night(now), version=release['version'], auto=True)
@@ -302,6 +354,8 @@ def selftest(home, fresh):
 
 
 def schedule(home, now=None):
+    if mode(home) in ('manual', 'offline'):
+        return dict(ok=False, message='현재 방식에서는 예약할 수 없습니다.')
     seen = status(home)
     if not seen or not seen['available']:
         return dict(ok=False, message='설치할 새 버전이 없습니다.')
@@ -324,6 +378,9 @@ def run_due(home, docker, now=None):
     plan = planned(home)
     now = now or time.time()
     if not plan or now < plan['at']:
+        return None
+    if mode(home) in ('manual', 'offline'):
+        unschedule(home)
         return None
     if plan['auto']:
         if not auto_on(home):
@@ -419,7 +476,8 @@ def restart(docker, app, project, wait, started=None):
     ]
     if (app / 'docker-compose.override.yml').is_file():
         command += ['-f', str(app / 'docker-compose.override.yml')]
-    if docker(*command, 'up', '-d', '--force-recreate', 'web', 'collector', timeout=900)[0]:
+    pull = ['--pull', 'never'] if mode(Path(__file__).parent) == 'offline' else []
+    if docker(*command, 'up', '-d', *pull, '--force-recreate', 'web', 'collector', timeout=900)[0]:
         return False
     if started:
         started()
@@ -446,7 +504,31 @@ def restore_files(targets, backup, added, override, old_override):
         override.write_bytes(old_override)
 
 
-def apply(home, docker, wait=20, expected=None, report=None):
+def offline_release(home, ident):
+    if not re.fullmatch('[a-f0-9]{32}', ident):
+        raise ValueError('bad id')
+    path = home / 'control' / 'in' / (ident + '.orbit')
+    try:
+        fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError('bad upload')
+            if stream.read(4) != b'OH26':
+                raise ValueError('bad package')
+            size = int.from_bytes(stream.read(4), 'big')
+            sigsize = int.from_bytes(stream.read(4), 'big')
+            if not 0 < size <= MAX_MANIFEST or not 0 < sigsize <= 4096:
+                raise ValueError('bad size')
+            release = verified(home, stream.read(size), stream.read(sigsize))
+            data = stream.read(MAX_ZIP + 1)
+            if len(data) > MAX_ZIP:
+                raise ValueError('bad zip')
+            return release, data
+    finally:
+        remove(path.parent, path.name)
+
+
+def apply(home, docker, wait=20, expected=None, report=None, upload=None):
     def step(name, percent):
         if report:
             try:
@@ -458,17 +540,24 @@ def apply(home, docker, wait=20, expected=None, report=None):
     current = read(home, 'VERSION')
     if not current or not (app / 'web').is_dir():
         return dict(ok=False, message='설치 정보를 찾지 못했습니다. 설치 작업을 다시 실행하세요.')
-    release = latest(home)
+    if (mode(home) == 'offline') != bool(upload):
+        return dict(ok=False, message='업데이트 방식을 확인하세요.')
+    release, data = offline_release(home, upload) if upload else (latest(home), None)
     if not release or not newer(release['version'], current):
         return dict(ok=False, message='설치할 새 버전이 없습니다.')
     if expected and release['version'] != expected:
         # Only what the owner saw when booking; a newer one waits for a new decision.
         return dict(ok=False, message='더 새로운 버전이 나와 예약 설치를 건너뛰었습니다.')
     step('download', 10)
-    data = download(home, release)
+    if data is None:
+        data = download(home, release)
     step('verify', 40)
     if hashlib.sha256(data).hexdigest() != release['sha256']:
         return dict(ok=False, message='받은 파일이 서명된 내용과 달라 설치하지 않았습니다.')
+    return install(home, docker, wait, app, release, data, step)
+
+
+def install(home, docker, wait, app, release, data, step):
     project = web_project(docker, app)
 
     def failed(message):
@@ -536,7 +625,7 @@ def apply(home, docker, wait=20, expected=None, report=None):
             os.replace(str(staged), str(home / name))
     (home / 'VERSION').write_text(release['version'] + '\n', encoding='utf-8')
     remove(home, 'release.json')
-    for name in ('held.txt', 'staged.zip', 'stage.try'):
+    for name in ('held.txt', 'staged.zip', 'stage.try', 'stage.error'):
         remove(home, name)
     (home / 'last.json').write_text(
         json.dumps(dict(version=release['version'], ok=True, at=int(time.time()))), encoding='utf-8'
