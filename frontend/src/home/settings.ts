@@ -141,6 +141,7 @@ function openSettings() {
       ? [
           ['launchNotices', '알림 발송 설정', '채널 · 방해 금지', noticeSettings],
           ['launchSystemCheck', '시스템 진단', '상태 확인 및 복구', systemCheckPanel],
+          ['launchPortable', '통합 백업 및 복원', '암호화 파일', portablePanel],
           ['launchDatabase', '데이터베이스 관리', 'PostgreSQL', databasePanel],
         ]
       : []),

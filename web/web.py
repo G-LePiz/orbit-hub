@@ -69,6 +69,9 @@ def main():
         if waiting:
             waiting.server_close()
     archive.initialize(APP_VERSION)
+    from orbit import portable_settings
+
+    portable_settings.finish()
     dbwatch.read_state()
     init_accounts()
     threading.Thread(target=maintenance.automatic, daemon=True).start()

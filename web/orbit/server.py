@@ -15,6 +15,7 @@ from . import (
     docker_monitor,
     fleet,
     notice_rules,
+    portable_api,
     reports,
     runtime,
     services,
@@ -143,6 +144,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return notice_rules.action(self)
         if self.path == '/api/layout':
             return widgets.save_layout(self)
+        if self.path == '/api/portable':
+            return portable_api.action(self)
         if self.path == '/api/system-check':
             return system_check.action(self)
         if self.path == '/api/database':

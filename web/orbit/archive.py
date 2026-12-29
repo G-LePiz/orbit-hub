@@ -132,30 +132,33 @@ def read(path):
         raise ValueError('missing trailer')
 
 
-def load(c, path):
-    def insert(table, batch):
-        fields = TABLES[table].split()
-        tpl = '(' + ','.join('?' for _ in fields) + ')'
-        c.execute(
-            'INSERT INTO '
-            + table
-            + ' ('
-            + ','.join(fields)
-            + ') VALUES '
-            + ','.join([tpl] * len(batch)),
-            [v for row in batch for v in row[1:]],
-        )
+def insert(c, table, batch):
+    if table not in TABLES:
+        raise ValueError
+    fields = TABLES[table].split()
+    tpl = '(' + ','.join('?' for _ in fields) + ')'
+    c.execute(
+        'INSERT INTO '
+        + table
+        + ' ('
+        + ','.join(fields)
+        + ') VALUES '
+        + ','.join([tpl] * len(batch)),
+        [v for row in batch for v in row[1:]],
+    )
 
+
+def load(c, path):
     def stream():
         batch = []
         for row in read(path):
             if batch and (batch[0][0] != row[0] or len(batch) >= 128):
-                insert(batch[0][0], batch)
+                insert(c, batch[0][0], batch)
                 batch = []
             batch.append(row)
             yield row
         if batch:
-            insert(batch[0][0], batch)
+            insert(c, batch[0][0], batch)
 
     expected = summary(stream())
     if summary(pgrows(c)) != expected:
