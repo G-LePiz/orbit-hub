@@ -99,9 +99,9 @@ def container_details(item):
     )
 
 
-def containers():
+def containers(items=None):
     rows, own = [], set()
-    for item in inspect_all():
+    for item in inspect_all() if items is None else items:
         project = (item['Config'].get('Labels') or {}).get('com.docker.compose.project')
         # The dashboard itself is never controllable: stopping it would cut off the way back.
         if (item['Config'].get('Labels') or {}).get('orbit.agent') or any(
@@ -1461,10 +1461,57 @@ def installation_id(home):
     return value
 
 
+def install_status(items):
+    # 관리 화면에 필요한 이 설치의 경로와 포트만 추려낸다. Docker 원본은 전달하지 않는다.
+    app = Path((HOME / 'app.txt').read_text(encoding='utf-8').strip())
+    if not app.is_absolute():
+        raise ValueError('missing application path')
+    result = dict(
+        app=str(app),
+        agent=str(HOME),
+        files=all(
+            (app / name).is_file()
+            for name in (
+                'docker-compose.yml',
+                'docker-compose.override.yml',
+                'web/web.py',
+                'collector/collector.py',
+            )
+        ),
+        writable=os.access(str(app), os.W_OK) and os.access(str(HOME), os.W_OK),
+    )
+    for item in items:
+        mounts = {m.get('Destination'): m.get('Source') for m in item.get('Mounts') or []}
+        service = (item['Config'].get('Labels') or {}).get('com.docker.compose.service')
+        if service == 'web' and mounts.get('/app') == str(app / 'web'):
+            ports = (item.get('NetworkSettings', {}).get('Ports') or {}).get('8080/tcp') or []
+            result['port'] = (
+                len(ports) == 1
+                and ports[0].get('HostIp') == '127.0.0.1'
+                and ports[0].get('HostPort') == '18761'
+            )
+            result['mounts'] = all(
+                mounts.get('/control/' + side) == str(CONTROL / side) for side in ('in', 'out')
+            )
+            result['branding'] = mounts.get('/tmp')
+        if service == 'postgres' and mounts.get('/orbit-pg') == str(app / 'web/postgres'):
+            result['postgres'] = mounts.get('/var/lib/postgresql/data')
+    try:
+        result['checked'] = int((HOME / 'release.json').stat().st_mtime)
+    except OSError:
+        pass
+    return result
+
+
 def publish_state():
     state = dict(at=int(time.time()), protocol=1, deviceId=DEVICE_ID)
+    try:
+        items = inspect_all()
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        items = []
     for key, collect in (
-        ('containers', containers),
+        ('containers', lambda: containers(items)),
+        ('installation', lambda: install_status(items)),
         ('tasks', tasks),
         ('projects', project_rows),
         ('update', update_status),

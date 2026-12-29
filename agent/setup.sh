@@ -49,6 +49,7 @@ else
   FOUND=$(docker ps -aq --filter label=com.docker.compose.project=$PROJECT) || fail "기존 프로젝트를 확인하지 못했습니다."
   [ -z "$FOUND" ] ||
     fail "다른 폴더의 $PROJECT 프로젝트가 이미 있습니다. 아무것도 바꾸지 않았습니다."
+  python3 "$SRC/install_paths.py" --check-port >/dev/null || fail "설치 전 진단에 실패했습니다."
   python3 "$SRC/firstrun.py" "$@" || fail "설정을 만들지 못했습니다."
 fi
 echo "프로젝트: $PROJECT"

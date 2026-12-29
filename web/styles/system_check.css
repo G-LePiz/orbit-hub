@@ -1,0 +1,111 @@
+dialog:has(#sysCheck) {
+  width: min(520px, 94vw);
+}
+#sysCheck {
+  padding-top: 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sysBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px;
+  border-radius: 18px;
+  background: var(--track);
+  color: var(--act);
+}
+.sysBar small {
+  display: block;
+  margin-top: 5px;
+}
+#sysCheck small,
+.sysNote {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.sysNote:empty {
+  display: none;
+}
+.sysLine {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 3px;
+}
+.sysLine b:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  vertical-align: 2px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #15b99b;
+}
+.sysLine.warn b:before {
+  background: #ed9633;
+}
+.sysLine.info b:before {
+  background: var(--dim);
+}
+.sysLine span {
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.sysLine.warn span,
+.sysBar.warn b {
+  color: var(--ink);
+}
+.sysLine.warn span:before {
+  content: '주의 · ';
+  font-weight: 800;
+}
+.sysLine small,
+.sysLine button,
+.sysPaths span {
+  grid-column: 1/-1;
+}
+.sysLine small {
+  padding-left: 16px;
+}
+.sysLine button {
+  justify-self: end;
+}
+.sysPaths summary {
+  padding: 15px 3px;
+  cursor: pointer;
+  color: var(--act);
+  font-weight: 700;
+}
+.sysPaths span {
+  text-align: left;
+  color: var(--dim);
+  font-size: 13px;
+  padding-left: 16px;
+}
+#sysCheck button {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sysBody {
+    transition: opacity 0.16s ease;
+  }
+  #sysCheck[aria-busy='true'] .sysBody {
+    opacity: 0.65;
+  }
+  .sysLine {
+    animation: sysReveal 0.2s ease-out;
+  }
+  @keyframes sysReveal {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+}

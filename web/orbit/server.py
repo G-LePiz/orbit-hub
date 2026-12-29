@@ -19,6 +19,7 @@ from . import (
     runtime,
     services,
     storage_analysis,
+    system_check,
     timeline_api,
     widgets,
 )
@@ -142,6 +143,8 @@ class Web(BackupRoutes, Accounts, PushRoutes, ControlRoutes, BaseHTTPRequestHand
             return notice_rules.action(self)
         if self.path == '/api/layout':
             return widgets.save_layout(self)
+        if self.path == '/api/system-check':
+            return system_check.action(self)
         if self.path == '/api/database':
             return self.database_action()
         if self.path == '/api/push':

@@ -3,6 +3,7 @@
 import os
 import re
 import shutil
+import socket
 import sys
 from pathlib import Path
 
@@ -135,9 +136,21 @@ def control_config(app, home, install=False):
             output.write(content)
 
 
+def check_port():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.bind(('127.0.0.1', 18761))
+    except OSError as err:
+        raise ValueError(
+            '127.0.0.1의 18761 포트를 사용할 수 없습니다. Container Manager에서 포트 사용 현황을 확인하세요.'
+        ) from err
+
+
 def main():
     app = Path(__file__).resolve().parent.parent
     home = agent_home(app, os.environ.get('ORBIT_DEST', ''))
+    if '--check-port' in sys.argv:
+        check_port()
     check_storage(app, home)
     control_config(app, home, '--install' in sys.argv)
     print(home)
