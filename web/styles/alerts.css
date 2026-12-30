@@ -132,7 +132,7 @@
 #launchHealth span {
   float: right;
 }
-@media (max-width: 1150px) {
+@media (max-width: 1260px) {
   #time,
   header #profile span {
     display: none;
@@ -234,7 +234,7 @@ body.guest header nav:before {
     margin-left: 2%;
   }
 }
-@media (min-width: 781px) and (max-width: 1010px) {
+@media (min-width: 781px) and (max-width: 1050px) {
   header nav button {
     width: 60px;
   }

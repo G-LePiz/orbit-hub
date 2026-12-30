@@ -181,7 +181,7 @@ main:has(#services:not([hidden])) #healthStrip {
 }
 @media (min-width: 781px) {
   header nav:has(button:nth-child(5)) button {
-    width: clamp(51px, 6.2vw, 72px);
+    width: clamp(51px, 6.2vw, 66px);
   }
 }
 @media (max-width: 780px) {
